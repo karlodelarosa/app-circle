@@ -77,7 +77,7 @@ export function FeedComposer({ onCreated, onPrayer }: { onCreated: (item?: Commu
 
   return (
     <form
-      className="paper-panel p-4 sm:p-6"
+      className={`paper-panel ${expanded ? "p-4 sm:p-6" : "p-3 sm:p-4"}`}
       onSubmit={submit}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(false);
