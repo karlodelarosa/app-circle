@@ -18,6 +18,11 @@
   .nav-link:hover { @apply bg-parchment text-ink; }
   .nav-link-active { @apply bg-olive text-paper shadow-sm; }
   .nav-link-active:hover { @apply bg-olive text-paper; }
+  .nav-link.bible-nav-link { @apply bg-sage/40 font-semibold text-ink; }
+  .nav-link.bible-nav-link:hover { @apply bg-sage/60; }
+  .nav-link.bible-nav-link.nav-link-active { @apply bg-sage/60 ring-1 ring-olive/30; }
+  .mobile-nav-link.bible-mobile-nav-link { @apply mx-1 rounded-xl bg-sage/40 font-bold text-ink; }
+  .bible-mobile-nav-link[aria-current="page"] { @apply bg-sage/60 ring-1 ring-olive/30; }
   .mobile-nav-link { @apply flex min-h-14 flex-col items-center justify-center gap-1 text-[10px] font-medium; }
 
   .icon-button { @apply grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-parchment hover:text-ink; }
@@ -207,3 +212,60 @@
 @media (hover: hover) { .bible-verse:hover { background: #F3EFE5; } }
 .bible-landscape { pointer-events: none; position: absolute; bottom: -1px; left: 0; right: 0; height: 2.5rem; background: #aab09b; opacity: .45; clip-path: polygon(0 70%,12% 55%,24% 80%,42% 35%,54% 55%,68% 20%,78% 35%,100% 0,100% 100%,0 100%); }
 .bible-landscape::after { content: ''; position: absolute; inset: .7rem 0 0; background: #596047; clip-path: polygon(0 90%,20% 60%,35% 75%,55% 30%,70% 45%,90% 5%,100% 25%,100% 100%,0 100%); }
+
+/* Gatherings: a quiet table, with the next invitation in focus. */
+.gatherings-heading { position: relative; isolation: isolate; min-height: 132px; padding-bottom: 24px; }
+.gatherings-heading > div, .gatherings-heading > button { position: relative; z-index: 1; }
+.gatherings-heading h1 { font-size: clamp(3rem, 5vw, 4.5rem); }
+.gatherings-landscape { position: absolute; right: 0; bottom: 0; width: 70%; height: 110px; z-index: -1; }
+.gatherings-section-title { display: flex; align-items: center; gap: 18px; }
+.gatherings-section-title > svg { width: 30px; height: 30px; color: #596047; flex-shrink: 0; stroke-width: 1.6; }
+.gatherings-upcoming { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.gatherings-page .gathering-card { position: relative; grid-template-columns: 32% minmax(0, 1fr); gap: 0 22px; padding: 3px; border-radius: 18px; }
+.gathering-cover { grid-row: 1 / 3; overflow: hidden; border-radius: 15px; min-height: 178px; }
+.gathering-cover img { width: 100%; height: 100%; object-fit: cover; }
+.gatherings-page .gathering-card-heading { padding: 14px 10px 0 0; }
+.gatherings-page .gathering-card h3 { font-size: 1.5rem; }
+.next-gathering-badge { display: inline-block; margin-bottom: 6px; padding: 3px 12px; border-radius: 20px; background: #E0E2D3; color: #3D442E; font-size: 12px; }
+.gatherings-page .gathering-card-body { grid-column: 2; padding: 0 14px 12px 0; }
+.gatherings-page .gathering-card-body > div:first-child { margin-top: 7px; display: flex; flex-direction: column; gap: 4px; }
+.gatherings-page .gathering-card-body > div:first-child span { display: flex; align-items: center; gap: 7px; }
+.gatherings-page .gathering-card-body > div:first-child span:last-child { font-size: 12px; }
+.gathering-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.gathering-topic { border-radius: 20px; background: #F0EDE5; padding: 3px 10px; font-size: 11px; }
+.gatherings-page .gathering-share-actions { gap: 6px; }
+.gatherings-page .gathering-share-actions button { min-height: 34px; padding: 6px 9px; font-size: 11px; }
+.gatherings-attention { display: flex; align-items: center; gap: 22px; margin-top: 26px; padding: 14px 18px; border-radius: 18px; background: #EAE8DB; }
+.gatherings-attention .section-heading { margin: 0; align-items: center; gap: 18px; flex: 0 1 36%; }
+.gatherings-attention .section-heading > svg { width: 32px; height: 40px; flex-shrink: 0; color: #596047; }
+.gatherings-attention h2 { font-size: 1.65rem; white-space: nowrap; }
+.gatherings-attention .section-heading p { font-size: 12px; }
+.gatherings-attention > .space-y-3 { flex: 1; min-width: 0; }
+.gatherings-attention article { padding: 12px 16px; border: 0; box-shadow: 0 2px 8px #292b2405; }
+.gatherings-attention article h3 { font-size: 1.2rem; }
+.gatherings-attention article .primary-button { white-space: nowrap; font-size: 12px; padding: 8px 12px; }
+.gatherings-history .section-heading p { margin-left: 48px; }
+.gatherings-history .study-row { padding: 7px 0; }
+.gatherings-history .study-row > a { display: flex; align-items: center; gap: 22px; }
+.study-cover { width: 132px; height: 76px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+.study-copy { position: relative; flex: 1; min-width: 0; }
+.gatherings-history .study-row h3 { font-size: 1.3rem; margin-top: 2px; }
+.gatherings-history .study-row p { margin-top: 2px; }
+.gatherings-history .study-copy .status-badge { margin-top: 6px; }
+@media (max-width: 1100px) {
+  .gatherings-upcoming { grid-template-columns: minmax(0, 1fr); }
+  .gatherings-attention { flex-direction: column; align-items: stretch; }
+}
+@media (max-width: 639px) {
+  .gatherings-heading { padding-bottom: 20px; }
+  .gatherings-landscape { width: 100%; opacity: .65; }
+  .gatherings-section-title { gap: 12px; font-size: 1.65rem; }
+  .gatherings-page .gathering-card { gap: 0 12px; grid-template-columns: 27% minmax(0, 1fr); }
+  .gatherings-page .gathering-card h3 { font-size: 1.35rem; }
+  .gatherings-page .gathering-card-heading { padding-right: 2px; }
+  .gatherings-page .gathering-card-body { padding-right: 8px; }
+  .gatherings-page .gathering-card-body > div:first-child { font-size: 12px; }
+  .study-cover { width: 84px; height: 76px; }
+  .gatherings-history .study-row > a { gap: 12px; }
+  .gatherings-history .section-heading p { margin-left: 0; }
+}

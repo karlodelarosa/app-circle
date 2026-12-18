@@ -1,8 +1,9 @@
 import {
+  BookOpen,
+  ClipboardCheck,
   CalendarDays,
   CalendarX2,
   ChevronRight,
-  Clock3,
   Copy,
   MapPin,
   MoreHorizontal,
@@ -22,6 +23,7 @@ import { MeetingForm } from "../components/MeetingForm";
 import { Modal } from "../components/Modal";
 import { formatDate, formatTime } from "../lib/format";
 import { gatheringLifecycle, gatheringRelativeStatus } from "../lib/gatheringLifecycle";
+import { gatheringCoverImage } from "../lib/images";
 import { gatheringShareUrl } from "../lib/publicLinks";
 import { copyText, shareLink } from "../lib/share";
 import type { Meeting } from "../types";
@@ -206,8 +208,9 @@ export function GatheringsPage() {
   };
 
   return (
-    <div>
-      <div className="page-heading">
+    <div className="gatherings-page">
+      <div className="page-heading gatherings-heading">
+        <svg className="gatherings-landscape" viewBox="0 0 900 130" preserveAspectRatio="none" aria-hidden="true"><path d="M0 130C140 110 180 130 290 85S420 130 520 70 650 5 730 30 850 50 900 90V130Z" fill="#A8AD91" opacity=".22"/><path d="M0 130C130 110 140 125 220 95S310 80 380 100 460 70 530 70 650 110 720 95 830 100 900 120V130Z" fill="#969F7E" opacity=".3"/></svg>
         <div>
           <p className="page-kicker">Time around the table</p>
           <h1>Gatherings</h1>
@@ -225,9 +228,9 @@ export function GatheringsPage() {
         </p>
       )}
       <section className="mt-8">
-        <h2 className="subheading">Coming up</h2>
+        <h2 className="subheading gatherings-section-title"><CalendarDays aria-hidden="true" /> Upcoming gatherings</h2>
         {upcoming.length ? (
-          <div className="mt-4 space-y-4">
+          <div className="gatherings-upcoming mt-5">
             {upcoming.map((meeting, index) => {
               const lifecycle = gatheringLifecycle(meeting);
               const attending = Object.values(meeting.rsvps).filter(
@@ -239,16 +242,14 @@ export function GatheringsPage() {
                   key={meeting.id}
                   className={`gathering-card ${meeting.status === "cancelled" ? "opacity-60" : ""}`}
                 >
-                  <div className="date-block">
-                    <span>
-                      {formatDate(meeting.meetingDate, { month: "short" })}
-                    </span>
-                    <strong>{new Date(meeting.meetingDate).getDate()}</strong>
-                  </div>
+                  <Link className="gathering-cover" to={`${base}/gatherings/${meeting.id}`} aria-label={`View ${meeting.title}`}>
+                    <img src={gatheringCoverImage(meeting.id, meeting.coverUrl)} alt="" />
+                  </Link>
                   <div className="gathering-card-heading">
                       <div className="min-w-0">
+                        {index === 0 && <span className="next-gathering-badge">Next gathering</span>}
                         <div className="flex items-center gap-2">
-                          <h3>{meeting.title}</h3>
+                          <h3><Link to={`${base}/gatherings/${meeting.id}`}>{meeting.title}</Link></h3>
                           {meeting.status === "cancelled" && (
                             <span className="status-badge">Cancelled</span>
                           )}
@@ -256,19 +257,14 @@ export function GatheringsPage() {
                             <span className="status-badge">Happening now</span>
                           )}
                         </div>
-                        <p className="mt-1 font-display text-lg text-olive">
-                          {meeting.studyTopic}
-                        </p>
-                        <span className="status-badge mt-2 inline-flex">
-                          {destinationLabel(meeting)}
-                        </span>
+
                       </div>
                       {actionMenu(meeting, true)}
                   </div>
                   <div className="gathering-card-body">
                     <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
                       <span>
-                        <Clock3 size={15} /> {formatTime(meeting.meetingDate)}–{formatTime(meeting.endsAt)}
+                        <CalendarDays size={15} /> {formatDate(meeting.meetingDate, { month: "short", day: "numeric", year: "numeric" })} · {formatTime(meeting.meetingDate)}
                       </span>
                       <span>
                         <MapPin size={15} /> {meeting.location}
@@ -277,6 +273,7 @@ export function GatheringsPage() {
                         <Users size={15} /> {attending} going
                       </span>
                     </div>
+                    <div className="gathering-tags"><span className="status-badge">{destinationLabel(meeting)}</span>{meeting.studyTopic && <span className="gathering-topic">{meeting.studyTopic}</span>}</div>
                     {canManage &&
                       meeting.status === "scheduled" &&
                       meeting.visibility === "public" &&
@@ -303,11 +300,6 @@ export function GatheringsPage() {
                           </button>
                         </div>
                       )}
-                    {index === 0 && (
-                      <p className="mt-4 line-clamp-2 max-w-2xl text-sm leading-6 text-muted">
-                        {meeting.notes}
-                      </p>
-                    )}
                     <Link
                       to={`${base}/gatherings/${meeting.id}`}
                       className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-olive"
@@ -332,8 +324,9 @@ export function GatheringsPage() {
         )}
       </section>
       {needsAttention.length > 0 && (
-        <section className="mt-12" aria-labelledby="needs-attention-heading">
+        <section className="gatherings-attention" aria-labelledby="needs-attention-heading">
           <div className="section-heading">
+            <ClipboardCheck aria-hidden="true" />
             <div>
               <h2 id="needs-attention-heading">Needs attention</h2>
               <p>Review attendance and close out these gatherings.</p>
@@ -367,20 +360,22 @@ export function GatheringsPage() {
           </div>
         </section>
       )}
-      <section className="mt-12">
+      <section className="gatherings-history mt-7" id="study-table">
         <div className="section-heading">
           <div>
-            <h2>From our study table</h2>
+            <h2 className="gatherings-section-title"><BookOpen aria-hidden="true" /> From our study table</h2>
             <p>Notes and passages from previous gatherings.</p>
           </div>
         </div>
-        <div className="divide-y divide-line border-y border-line">
+        <div className="divide-y divide-line">
           {previous.map((meeting) => (
             <div key={meeting.id} className="study-row">
               <Link
                 to={`${base}/gatherings/${meeting.id}`}
                 className="min-w-0 flex-1"
               >
+                <img className="study-cover" src={gatheringCoverImage(meeting.id, meeting.coverUrl)} alt="" loading="lazy" />
+                <div className="study-copy">
                 <div className="text-xs text-muted">
                   {formatDate(meeting.meetingDate, {
                     month: "long",
@@ -393,6 +388,7 @@ export function GatheringsPage() {
                 <span className="status-badge mt-2 inline-flex">
                   {destinationLabel(meeting)}
                 </span>
+                </div>
               </Link>
               <div className="flex items-center gap-2">
                 {actionMenu(meeting)}

@@ -48,10 +48,16 @@ function AccountMenu({
   person,
   demoMode,
   signOut,
+  canLead,
+  connectionAttentionCount,
+  signupAttentionCount,
 }: {
   person: { id: string; personId?: string; fullName: string; avatarUrl?: string; role: string };
   demoMode: boolean;
   signOut: () => Promise<void>;
+  canLead: boolean;
+  connectionAttentionCount?: number;
+  signupAttentionCount?: number;
 }) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -107,6 +113,23 @@ function AccountMenu({
               {person.role}
             </p>
           </div>
+          <div className="mb-2 border-b border-line pb-2">
+            {[
+              { to: "/members", label: "Members", icon: Users, badge: 0 },
+              { to: "/prayer", label: "Prayer", icon: Heart, badge: 0 },
+              ...(canLead ? [
+                { to: "/connections", label: "Guest connections", icon: HeartHandshake, badge: connectionAttentionCount },
+                { to: "/signups", label: "Cell Group signups", icon: ClipboardList, badge: signupAttentionCount },
+                { to: "/content", label: "Publish", icon: FileText, badge: 0 },
+              ] : []),
+            ].map(({ to, label, icon: Icon, badge }) => (
+              <Link key={to} to={to} role="menuitem" className="flex min-h-11 w-full items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm hover:bg-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive" onClick={() => setOpen(false)}>
+                <Icon size={16} aria-hidden="true" />
+                {label}
+                {Boolean(badge) && <span className="ml-auto rounded-full bg-parchment px-2 py-0.5 text-[10px] text-olive">{badge}</span>}
+              </Link>
+            ))}
+          </div>
           {person.personId && <Link to={`/members/${person.personId}`} role="menuitem" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-parchment" onClick={()=>setOpen(false)}><CircleUserRound size={16}/>Community profile</Link>}
           <Link to="/community-settings" role="menuitem" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-parchment" onClick={()=>setOpen(false)}><Settings size={16}/>Community settings</Link>
           {demoMode ? (
@@ -157,30 +180,27 @@ export function AppShell() {
     label: string;
     mobileLabel: string;
     icon: LucideIcon;
-    badge?: number;
+    badge?: number | "NEW";
   };
   const leaderLinks: NavigationItem[] = [
     { to: base, label: "Dashboard", mobileLabel: "Home", icon: Home },
     { to: "/circles", label: "My Circles", mobileLabel: "Circles", icon: CircleUserRound },
     { to: "/gatherings", label: "Gatherings", mobileLabel: "Gatherings", icon: CalendarDays },
     { to: "/prayer", label: "Prayer", mobileLabel: "Prayer", icon: Heart },
-    { to: "/bible", label: "Bible", mobileLabel: "Bible", icon: BookOpen },
-    { to: "/members", label: "Members", mobileLabel: "Members", icon: Users },
-    { to: "/connections", label: "Guest connections", mobileLabel: "Guests", icon: HeartHandshake, badge: data.connectionAttentionCount },
-    { to: "/signups", label: "Cell Group signups", mobileLabel: "Signups", icon: ClipboardList, badge: data.signupAttentionCount },
-    { to: "/content", label: "Publish", mobileLabel: "Publish", icon: FileText },
+    { to: "/bible", label: "Bible", mobileLabel: "Bible", icon: BookOpen, badge: "NEW" },
   ];
   const memberLinks: NavigationItem[] = [
     { to: base, label: "Home", mobileLabel: "Home", icon: Home },
     { to: memberHome, label: "My Circle", mobileLabel: "My Circle", icon: CircleUserRound },
     { to: "/gatherings", label: "Gatherings", mobileLabel: "Gatherings", icon: CalendarDays },
     { to: "/prayer", label: "Prayer", mobileLabel: "Prayer", icon: Heart },
-    { to: "/bible", label: "Bible", mobileLabel: "Bible", icon: BookOpen },
-    { to: "/members", label: "Members", mobileLabel: "Members", icon: Users },
+    { to: "/bible", label: "Bible", mobileLabel: "Bible", icon: BookOpen, badge: "NEW" },
     { to: "/community", label: "Community", mobileLabel: "Community", icon: Globe2 },
   ];
   const links = isMember ? memberLinks : leaderLinks;
-  const mobileLinks: NavigationItem[] = isMember ? memberLinks.filter((item) => !["/community", "/bible"].includes(item.to)) : leaderLinks.slice(0,4).concat([{to:"/more",label:"More",mobileLabel:"More",icon:MoreHorizontal}]);
+  const mobileLinks: NavigationItem[] = isMember
+    ? memberLinks.filter((item) => item.to !== "/prayer")
+    : leaderLinks.filter((item) => item.to !== "/prayer").concat([{ to: "/more", label: "More", mobileLabel: "More", icon: MoreHorizontal }]);
   const topLevel = ["/", "/circles", "/gatherings", "/prayer", "/bible", "/members", "/share-testimony", "/connections", "/signups", "/content", "/more", "/community", "/community-settings", "/moderation"];
   const standaloneFallback = pathname.startsWith("/gatherings/")
     ? "/gatherings"
@@ -250,13 +270,13 @@ export function AppShell() {
               to={to}
               end={to === base}
               className={({ isActive }) =>
-                `nav-link ${isActive ? "nav-link-active" : ""}`
+                `nav-link ${to === "/bible" ? "bible-nav-link" : ""} ${isActive ? "nav-link-active" : ""}`
               }
             >
               <Icon size={18} />
               {label}
               {"badge" in item && item.badge ? (
-                <span className="ml-auto rounded-full bg-paper px-2 py-0.5 text-[10px] text-olive">
+                <span className="ml-auto rounded-full bg-olive px-2.5 py-1 text-[10px] font-bold tracking-wide text-paper">
                   {item.badge}
                 </span>
               ) : null}
@@ -283,6 +303,9 @@ export function AppShell() {
               person={data.currentUser}
               demoMode={demoMode}
               signOut={signOut}
+              canLead={Boolean(canLead)}
+              connectionAttentionCount={data.connectionAttentionCount}
+              signupAttentionCount={data.signupAttentionCount}
             />
           </div>
         </header>
@@ -293,7 +316,7 @@ export function AppShell() {
           backLabel={standaloneBack.label}
           hidden={topLevel.includes(pathname) || (isMember && pathname === memberHome)}
         />
-        <ContentContainer className="mx-auto max-w-6xl px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8">
+        <ContentContainer className={`mx-auto ${pathname === "/gatherings" ? "max-w-[1480px]" : "max-w-6xl"} px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8`}>
           <RouteOutlet />
         </ContentContainer>
       </div>
@@ -307,13 +330,13 @@ export function AppShell() {
             to={to}
             end={to === base}
             className={({ isActive }) =>
-              `mobile-nav-link relative ${isActive ? "text-olive" : "text-muted"}`
+              `mobile-nav-link relative ${to === "/bible" ? "bible-mobile-nav-link" : ""} ${isActive ? "text-olive" : "text-muted"}`
             }
           >
             <Icon size={20} />
             <span>{mobileLabel}</span>
             {"badge" in item && item.badge ? (
-              <span className="absolute right-[22%] top-0 grid h-4 min-w-4 place-items-center rounded-full bg-olive px-1 text-[9px] text-paper">
+              <span className="absolute right-1 top-0 rounded-full bg-olive px-1.5 py-0.5 text-[8px] font-bold tracking-wide text-paper">
                 {item.badge}
               </span>
             ) : null}

@@ -16,7 +16,7 @@ describe("community identity and deep-link pages", () => {
   it("lists authenticated community members without exposing contact details", async () => {
     renderPage("/members", "/members", <MembersPage />);
     expect(await screen.findByRole("heading", { name: "Members" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Mara Santos/ })).toHaveAttribute("href", "/members/member-2");
+    expect(await screen.findByRole("link", { name: /Mara Santos/ })).toHaveAttribute("href", "/members/member-2");
     expect(screen.queryByText("mara@example.com")).not.toBeInTheDocument();
   });
 

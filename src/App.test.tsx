@@ -352,9 +352,15 @@ describe("Circles MVP", () => {
     expect(
       screen.getByRole("button", { name: "Place in Circle" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /Cell Group signups/ }),
-    ).toHaveAttribute("href", "/signups");
+    expect(screen.queryByRole("link", { name: /Cell Group signups/ })).not.toBeInTheDocument();
+    for (const link of screen.getAllByRole("link", { name: "Bible NEW" })) {
+      expect(link).toHaveAttribute("href", "/bible");
+    }
+    fireEvent.click(screen.getByRole("button", { name: /Open account menu/ }));
+    for (const [name, href] of [["Members", "/members"], ["Guest connections", "/connections"], ["Cell Group signups", "/signups"], ["Publish", "/content"]]) {
+      expect(screen.getByRole("menuitem", { name: new RegExp(name) })).toHaveAttribute("href", href);
+    }
+    fireEvent.click(screen.getByRole("button", { name: /Open account menu/ }));
 
     fireEvent.click(screen.getByRole("button", { name: "Place in Circle" }));
     expect(
