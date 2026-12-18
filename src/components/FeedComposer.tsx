@@ -76,11 +76,27 @@ export function FeedComposer({ onCreated, onPrayer }: { onCreated: (item?: Commu
   };
 
   return (
-    <form className="paper-panel p-3 sm:p-4" onSubmit={submit} aria-label="Create a community post">
-      <div className="flex items-start gap-3">
+    <form
+      className="paper-panel p-4 sm:p-6"
+      onSubmit={submit}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(false);
+      }}
+      aria-label="Create a community post"
+    >
+      <div className={expanded ? "" : "flex items-center gap-3"}>
+      <div className={`flex items-center gap-3 ${expanded ? "border-b border-line pb-4" : ""}`}>
         <Avatar person={data.currentUser} />
-        <label className="sr-only" htmlFor="feed-update">Share an update</label>
-        <textarea ref={textareaRef} id="feed-update" rows={expanded ? 3 : 1} onFocus={() => setExpanded(true)} onClick={() => setExpanded(true)} className={`field mt-0 flex-1 min-w-0 ${expanded ? "min-h-24 resize-y" : "h-11 min-h-11 resize-none overflow-hidden py-2.5"}`} maxLength={5000} value={body} onChange={(event) => { setBody(event.target.value); setExpanded(true); }} placeholder="Share something…" />
+        {expanded && <div className="min-w-0 flex-1">
+          <p className="mb-1 font-semibold text-ink">{data.currentUser.fullName}</p>
+          <select className="max-w-full rounded-full border border-line bg-paper px-3 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-sage" aria-label="Post audience" value={audience} onChange={(event) => setAudience(event.target.value)}>
+            <option value="organization">Entire organization</option>
+            {data.groups.map((group) => <option value={group.id} key={group.id}>{group.name}</option>)}
+          </select>
+        </div>}
+      </div>
+      <label className="sr-only" htmlFor="feed-update">Share an update</label>
+      <textarea ref={textareaRef} id="feed-update" rows={expanded ? 7 : 1} onFocus={() => setExpanded(true)} onClick={() => setExpanded(true)} className={expanded ? "mt-4 block min-h-56 w-full resize-y rounded-lg border-0 bg-transparent p-1 text-lg text-ink placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-sage" : "h-11 min-h-11 min-w-0 flex-1 resize-none overflow-hidden rounded-lg border-0 bg-transparent px-2 py-2.5 text-ink placeholder:text-muted focus:outline-none"} maxLength={5000} value={body} onChange={(event) => { setBody(event.target.value); setExpanded(true); }} placeholder="Share something with your community…" />
       </div>
       {expanded && photos.length > 0 && (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -95,27 +111,20 @@ export function FeedComposer({ onCreated, onPrayer }: { onCreated: (item?: Commu
           ))}
         </div>
       )}
-      {expanded && <div className="mt-3 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="field-label text-xs">
-            Audience
-            <select className="field mt-1 min-w-48 bg-paper text-sm" aria-label="Post audience" value={audience} onChange={(event) => setAudience(event.target.value)}>
-              <option value="organization">Entire organization</option>
-              {data.groups.map((group) => <option value={group.id} key={group.id}>{group.name}</option>)}
-            </select>
-          </label>
+      {expanded && <div className="mt-4 border-t border-line">
+        <div className="flex items-center justify-between gap-3 py-3">
           <button className="secondary-button" type="button" disabled={photos.length >= 4} onClick={() => inputRef.current?.click()}>
-            <ImagePlus size={16} /> Add photos
-          </button>
-          <button className="secondary-button" type="button" onClick={onPrayer}>
-            <Heart size={16} /> Prayer request
+            <ImagePlus size={20} /> Add photos
           </button>
           <input ref={inputRef} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { choosePhotos(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
+          <button className="primary-button justify-center" disabled={busy || (!body.trim() && !photos.length)}>
+            {photos.length ? <MessageSquareText size={16} /> : <Send size={16} />} {busy ? "Sharing…" : "Post update"}
+          </button>
         </div>
-        <button className="primary-button justify-center" disabled={busy || (!body.trim() && !photos.length)}>
-          {photos.length ? <MessageSquareText size={16} /> : <Send size={16} />} {busy ? "Sharing…" : "Post update"}
+        <button className="flex min-h-14 w-full items-center gap-3 border-t border-line py-3 text-left text-ink hover:text-sage" type="button" onClick={onPrayer}>
+          <Heart size={22} /> Add to prayer requests
+          <span aria-hidden="true" className="ml-auto text-xl">›</span>
         </button>
-        <button type="button" className="min-h-11 text-sm text-muted hover:text-ink" disabled={busy} onClick={() => { textareaRef.current?.focus(); setExpanded(false); }}>Collapse</button>
       </div>}
       {error && <p className="form-error mt-3" role="alert">{error}</p>}
     </form>

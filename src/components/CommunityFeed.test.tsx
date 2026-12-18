@@ -43,11 +43,22 @@ describe("CommunityFeed", () => {
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: "An unfinished thought" } });
     fireEvent.change(screen.getByLabelText("Post audience"), { target: { value: "demo-group" } });
-    fireEvent.click(screen.getByRole("button", { name: "Collapse" }));
+    fireEvent.blur(input, { relatedTarget: screen.getByRole("heading", { name: "Community feed" }) });
     expect(screen.queryByRole("button", { name: "Post update" })).not.toBeInTheDocument();
     expect(input).toHaveValue("An unfinished thought");
     fireEvent.focus(input);
     expect(screen.getByLabelText("Post audience")).toHaveValue("demo-group");
+  });
+
+  it("keeps composer actions open while focus moves inside, and collapses on outside blur", () => {
+    renderFeed();
+    const input = screen.getByLabelText("Share an update");
+    fireEvent.focus(input);
+    const audience = screen.getByLabelText("Post audience");
+    fireEvent.blur(input, { relatedTarget: audience });
+    expect(screen.getByRole("button", { name: "Post update" })).toBeInTheDocument();
+    fireEvent.blur(audience, { relatedTarget: null });
+    expect(screen.queryByRole("button", { name: "Post update" })).not.toBeInTheDocument();
   });
 
   it("keeps search tucked away until requested", () => {
@@ -88,7 +99,7 @@ describe("CommunityFeed", () => {
   it("supports reactions and one-level comments", async () => {
     renderFeed();
     const article = screen.getByRole("article", { name: /small acts of kindness/i });
-    fireEvent.click(within(article).getByRole("button", { name: /choose a reaction/i }));
+    fireEvent.click(within(article).getByRole("button", { name: /show reaction counts and choices/i }));
     fireEvent.click(within(article).getByRole("menuitemradio", { name: "Like" }));
     expect(within(article).getByRole("button", { name: /^Like/ })).toBeInTheDocument();
     fireEvent.change(within(article).getByLabelText("Write a comment"), { target: { value: "This encouraged me." } });
@@ -100,7 +111,7 @@ describe("CommunityFeed", () => {
     renderFeed();
     const article = screen.getByRole("article", { name: /small acts of kindness/i });
 
-    fireEvent.click(within(article).getByRole("button", { name: /choose a reaction/i }));
+    fireEvent.click(within(article).getByRole("button", { name: /show reaction counts and choices/i }));
     fireEvent.click(within(article).getByRole("menuitemradio", { name: "Amen" }));
     expect(within(article).getByRole("button", { name: /Amen/ })).toBeInTheDocument();
 
@@ -123,7 +134,7 @@ describe("CommunityFeed", () => {
       </MemoryRouter>,
     );
     const article = screen.getByRole("article", { name: /small acts of kindness/i });
-    expect(within(article).getByRole("button", { name: /choose a reaction/i })).toBeDisabled();
+    expect(within(article).getByRole("button", { name: /show reaction counts and choices/i })).toBeDisabled();
     fireEvent.click(within(article).getByRole("button", { name: "Post actions" }));
     expect(within(article).queryByRole("menuitem", { name: "Save post" })).not.toBeInTheDocument();
     expect(within(article).queryByRole("menuitem", { name: "Report post" })).not.toBeInTheDocument();

@@ -318,7 +318,7 @@ export function PrayerPage() {
         </div>
       )}
       {composer && (
-        <Modal title="Please pray with me" onClose={() => setComposer(false)}>
+        <Modal title="Prayer Request" subtitle="Let’s pray together." wide onClose={() => setComposer(false)}>
           <PrayerForm onDone={() => setComposer(false)} />
         </Modal>
       )}

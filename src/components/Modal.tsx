@@ -2,7 +2,7 @@ import { X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
-export function Modal({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+export function Modal({ title, children, onClose, subtitle, wide = false }: { title: string; children: ReactNode; onClose: () => void; subtitle?: string; wide?: boolean }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const returnFocusRef = useRef<HTMLElement | null>(document.activeElement as HTMLElement | null)
   const onCloseRef = useRef(onClose)
@@ -39,10 +39,10 @@ export function Modal({ title, children, onClose }: { title: string; children: R
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex h-[100dvh] items-end justify-center bg-ink/35 backdrop-blur-[2px] sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-labelledby={titleId} onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div ref={panelRef} className="modal-panel">
+      <div ref={panelRef} className={`modal-panel ${wide ? "sm:!max-w-3xl" : ""}`}>
         <div className="modal-header">
-          <h2 id={titleId} className="font-display text-3xl text-ink">{title}</h2>
-          <button className="icon-button" onClick={onClose} aria-label="Close" autoFocus><X size={19} /></button>
+          <div><h2 id={titleId} className="font-display text-3xl text-ink">{title}</h2>{subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}</div>
+          <button className="icon-button self-start shrink-0" onClick={onClose} aria-label="Close" autoFocus><X size={19} /></button>
         </div>
         <div
           role="document"

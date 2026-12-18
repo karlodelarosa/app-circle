@@ -1,8 +1,10 @@
+import { Globe, Info, Send, Tag } from 'lucide-react'
+import { Avatar } from './Avatar'
 import { useState } from 'react'
 import { useCircles } from '../AppContext'
 import type { PrayerCategory, PrayerScope } from '../types'
 
-const categories: PrayerCategory[] = ['Family', 'Work or School', 'Health', 'Spiritual Growth', 'Other']
+const categories: PrayerCategory[] = ['Spiritual Growth', 'Family', 'Work or School', 'Health', 'Other']
 
 export function PrayerForm({ onDone }: { onDone: () => void }) {
   const { addPrayer, data } = useCircles()
@@ -14,10 +16,6 @@ export function PrayerForm({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const canChooseCircle = data?.currentUser.role === 'leader' || data?.currentUser.role === 'admin'
-  const chooseCircle = () => {
-    setScope('circle')
-    setGroupId((current) => current || data?.group?.id || data?.groups[0]?.id || '')
-  }
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     setBusy(true); setError('')
@@ -27,58 +25,37 @@ export function PrayerForm({ onDone }: { onDone: () => void }) {
   }
   return (
     <form onSubmit={submit} className="space-y-5">
-      <label className="field-label">What can we pray for?<input className="field" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={100} placeholder="A short, clear title" /></label>
-      <label className="field-label">Share a little more<textarea className="field min-h-28 resize-y" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={800} placeholder="Details your circle can hold in prayer" /></label>
-      <fieldset>
-        <legend className="field-label">Who should see this prayer?</legend>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          <div className={`rounded-2xl border p-4 ${data?.group ? '' : 'opacity-60'} ${scope === 'circle' ? 'border-olive bg-parchment' : 'border-line'}`}>
-            <label className={`flex items-center gap-2 text-sm font-medium ${data?.group ? 'cursor-pointer' : 'cursor-not-allowed'}`}>
-              <input
-                type="radio"
-                name="prayer-scope"
-                value="circle"
-                checked={scope === 'circle'}
-                disabled={!data?.group}
-                onChange={chooseCircle}
-              />
-              {canChooseCircle ? 'A Circle' : `My Circle — ${data?.group?.name ?? 'select a Circle first'}`}
-            </label>
-            {canChooseCircle && data?.group && (
-              <label className="mt-3 block text-xs font-medium text-muted" htmlFor="prayer-circle">
-                Choose Circle
-                <select
-                  id="prayer-circle"
-                  className="field mt-1 bg-paper text-sm"
-                  value={groupId}
-                  disabled={scope !== 'circle'}
-                  onChange={(event) => { setScope('circle'); setGroupId(event.target.value) }}
-                >
-                  {data.groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
-                </select>
-              </label>
-            )}
-            <span className="mt-2 block text-xs leading-5 text-muted">Only members of this Circle can see it.</span>
+      {data && <div className="flex items-center gap-3">
+        <Avatar person={data.currentUser} size="lg" />
+        <div className="min-w-0">
+          <p className="mb-1 font-semibold text-ink">{data.currentUser.fullName}</p>
+          <div className="relative inline-flex max-w-full items-center">
+            <Globe size={16} className="pointer-events-none absolute left-3 text-ink" />
+            <select aria-label="Prayer audience" className="min-h-11 max-w-full rounded-full border border-line bg-transparent py-2 pl-9 pr-3 text-sm text-ink" value={scope === 'organization' ? 'organization' : groupId} onChange={(event) => {
+              const value = event.target.value
+              setScope(value === 'organization' ? 'organization' : 'circle')
+              setGroupId(value === 'organization' ? '' : value)
+            }}>
+              <option value="organization">Entire organization</option>
+              {(canChooseCircle ? data.groups : data.group ? [data.group] : []).map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+            </select>
           </div>
-          <label className={`cursor-pointer rounded-2xl border p-4 ${scope === 'organization' ? 'border-olive bg-parchment' : 'border-line'}`}>
-            <span className="flex items-center gap-2 text-sm font-medium">
-              <input
-                type="radio"
-                name="prayer-scope"
-                value="organization"
-                checked={scope === 'organization'}
-                onChange={() => { setScope('organization'); setGroupId('') }}
-              />
-              Entire organization — {data?.organization.name}
-            </span>
-            <span className="mt-2 block text-xs leading-5 text-muted">Every active member in the organization can see it.</span>
-          </label>
         </div>
+      </div>}
+      <div className="rounded-2xl border border-line p-4 sm:p-5 focus-within:border-olive">
+        <label className="sr-only" htmlFor="prayer-title">What can we pray for?</label>
+        <input id="prayer-title" className="w-full min-w-0 border-0 bg-transparent font-display text-2xl text-ink placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-olive sm:text-3xl" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={100} placeholder="What can we pray for?" />
+        <label className="sr-only" htmlFor="prayer-description">Share a little more</label>
+        <textarea id="prayer-description" className="mt-3 min-h-28 w-full resize-y rounded-md border-0 bg-transparent text-ink placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-olive" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={800} placeholder="Share what’s on your heart…" />
+      </div>
+      <fieldset className="flex flex-wrap items-center gap-3">
+        <legend className="sr-only">Category</legend>
+        <span aria-hidden="true" className="inline-flex items-center gap-2 text-sm text-ink"><Tag size={18} /> Category</span>
+        <div className="flex flex-wrap gap-2">{categories.map((item) => <button type="button" key={item} aria-pressed={category === item} onClick={() => setCategory(item)} className={`choice-chip ${category === item ? 'choice-chip-active' : ''}`}>{item}</button>)}</div>
       </fieldset>
-      <fieldset><legend className="field-label mb-2">Category</legend><div className="flex flex-wrap gap-2">{categories.map((item) => <button type="button" key={item} onClick={() => setCategory(item)} className={`choice-chip ${category === item ? 'choice-chip-active' : ''}`}>{item}</button>)}</div></fieldset>
-      {error && <p className="form-error">{error}</p>}
-      <button disabled={busy} className="primary-button w-full">{busy ? 'Sharing…' : 'Share request'}</button>
-      <p className="text-center text-xs text-muted">This prayer stays private inside Circles.</p>
+      <p className="flex items-start gap-3 border-t border-line pt-4 text-sm text-muted"><Info size={18} className="mt-0.5 shrink-0" /><span>{scope === 'organization' ? `Visible to everyone in ${data?.organization.name ?? 'your organization'}.` : `Only members of ${data?.groups.find((group) => group.id === groupId)?.name ?? data?.group?.name ?? 'your Circle'} can see this prayer.`}</span></p>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <button disabled={busy} className="primary-button min-h-12 w-full justify-center rounded-full"><Send size={18} />{busy ? 'Sharing…' : 'Share Prayer Request'}</button>
     </form>
   )
 }

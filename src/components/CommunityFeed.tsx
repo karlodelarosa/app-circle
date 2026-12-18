@@ -166,7 +166,7 @@ export function CommunityFeed() {
       {cursor && !hasSearch && <button className="secondary-button mx-auto mt-6 flex" disabled={loadingMore} onClick={() => void load(true, cursor)}>{loadingMore ? "Loading…" : "Load more"}</button>}
       <p className="mt-5 flex items-center justify-center gap-2 text-xs text-muted"><Heart size={13} /> Visible only to signed-in members with the selected audience.</p>
       {prayerOpen && (
-        <Modal title="Share a prayer request" onClose={() => setPrayerOpen(false)}>
+        <Modal title="Prayer Request" subtitle="Let’s pray together." wide onClose={() => setPrayerOpen(false)}>
           <PrayerForm onDone={() => { setPrayerOpen(false); void load(false); }} />
         </Modal>
       )}

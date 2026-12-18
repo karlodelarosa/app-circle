@@ -828,19 +828,11 @@ describe("Circles MVP", () => {
     fireEvent.click(screen.getByRole("button", { name: "Share a request" }));
 
     expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
-    expect(screen.getByRole("radio", { name: /entire organization/i })).toBeChecked();
-    expect(screen.getByRole("combobox", { name: "Choose Circle" })).toHaveValue(
-      "demo-group",
-    );
-    fireEvent.click(
-      screen.getByRole("radio", {
-        name: /entire organization.*ministry lens church/i,
-      }),
-    );
+    expect(screen.getByRole("combobox", { name: "Prayer audience" })).toHaveValue("organization");
     fireEvent.change(screen.getByLabelText("What can we pray for?"), {
       target: { value: "Wisdom for our church" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Share request" }));
+    fireEvent.click(screen.getByRole("button", { name: "Share Prayer Request" }));
 
     const card = (
       await screen.findByRole("heading", {
@@ -1242,7 +1234,7 @@ describe("Circles MVP", () => {
     ).toBeGreaterThan(0);
     fireEvent.focus(screen.getByLabelText("Share an update"));
     expect(screen.getByLabelText("Post audience")).toHaveValue("organization");
-    expect(screen.getByRole("button", { name: "Prayer request" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add to prayer requests" })).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Publish" }),
     ).not.toBeInTheDocument();

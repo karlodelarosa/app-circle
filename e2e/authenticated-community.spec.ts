@@ -110,7 +110,7 @@ test("compact feed keeps posts in view and expands tools on demand", async ({ pa
   await page.screenshot({ path: "/tmp/circles-feed-mobile.png" });
   await input.fill("A thought to finish later");
   await page.getByLabel("Post audience").selectOption("demo-group");
-  await composer.getByRole("button", { name: "Collapse" }).click();
+  await page.getByRole("heading", { name: "Community feed" }).click();
   await expect(page.getByLabel("Post audience")).toHaveCount(0);
   await input.click();
   await expect(input).toHaveValue("A thought to finish later");
@@ -128,4 +128,46 @@ test("compact feed keeps posts in view and expands tools on demand", async ({ pa
   await page.getByRole("button", { name: "Close community search" }).click();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.screenshot({ path: "/tmp/circles-feed-desktop.png" });
+});
+
+test("composer preserves its draft when focus leaves and keeps audience controls usable", async ({ page }) => {
+  await page.goto("/");
+  const composer = page.getByRole("form", { name: "Create a community post" });
+  const input = page.getByLabel("Share an update");
+  await input.fill("A draft for our community");
+  await page.getByLabel("Post audience").selectOption("demo-group");
+  await expect(composer.getByRole("button", { name: "Post update" })).toBeVisible();
+  await page.screenshot({ path: "/tmp/circles-composer-expanded.png" });
+  await page.getByRole("heading", { name: "Community feed" }).click();
+  await expect(page.getByLabel("Post audience")).toHaveCount(0);
+  await expect(input).toHaveValue("A draft for our community");
+  await input.click();
+  await expect(page.getByLabel("Post audience")).toHaveValue("demo-group");
+  await composer.getByRole("button", { name: "Post update" }).click();
+  await expect(page.getByRole("article", { name: /A draft for our community/ })).toBeVisible();
+});
+
+test("prayer composer shows the new layout and closes from the top right", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Share an update").click();
+  await page.getByRole("button", { name: "Add to prayer requests" }).click();
+  const dialog = page.getByRole("dialog", { name: "Prayer Request" });
+  await expect(dialog.getByText("Let’s pray together.")).toBeVisible();
+  await expect(dialog.getByLabel("Prayer audience")).toHaveValue("organization");
+  const close = dialog.getByRole("button", { name: "Close", exact: true });
+  const panelBounds = await dialog.getByRole("heading").boundingBox();
+  const closeBounds = await close.boundingBox();
+  expect(closeBounds!.x).toBeGreaterThan(panelBounds!.x + panelBounds!.width);
+  await expect(dialog.getByRole("button", { name: "Spiritual Growth", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await close.click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByLabel("Share an update").click();
+  await page.getByRole("button", { name: "Add to prayer requests" }).click();
+  await dialog.getByLabel("What can we pray for?").fill("Peace for our family");
+  await dialog.getByLabel("Share a little more").fill("Please pray for wisdom this week.");
+  await dialog.getByRole("button", { name: "Family", exact: true }).click();
+  await dialog.screenshot({ path: `/tmp/circles-prayer-${page.viewportSize()!.width}.png` });
+  expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await dialog.getByRole("button", { name: "Share Prayer Request", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
 });

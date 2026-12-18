@@ -30,16 +30,12 @@ describe("PrayerForm", () => {
       </MemoryRouter>,
     );
 
-    expect(
-      screen.getByRole("radio", { name: /entire organization/i }),
-    ).toBeChecked();
-    expect(
-      screen.getByRole("radio", { name: /a circle/i }),
-    ).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: "Prayer audience" })).toHaveValue("organization");
+    expect(screen.getAllByRole("option")).toHaveLength(2);
     fireEvent.change(screen.getByLabelText("What can we pray for?"), {
       target: { value: "Prayer without a selected Circle" },
     });
-    expect(screen.getByRole("button", { name: "Share request" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Share Prayer Request" })).toBeEnabled();
   });
 
   it("defaults a regular member to the organization while keeping the active Circle available", () => {
@@ -60,10 +56,10 @@ describe("PrayerForm", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.queryByRole("combobox", { name: /choose circle/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /my circle/i })).not.toBeChecked();
-    expect(screen.getByText(data.group!.name, { exact: false })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /entire organization/i })).toBeChecked();
+    expect(screen.getByRole("combobox", { name: "Prayer audience" })).toHaveValue("organization");
+    expect(screen.getByRole("option", { name: data.group!.name })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Second Circle" })).not.toBeInTheDocument();
+
   });
 
   it("lets leaders choose any accessible Circle and defaults to the active one", () => {
@@ -84,8 +80,8 @@ describe("PrayerForm", () => {
       </MemoryRouter>,
     );
 
-    const destination = screen.getByRole("combobox", { name: /choose circle/i });
-    expect(destination).toHaveValue(data.group!.id);
+    const destination = screen.getByRole("combobox", { name: /prayer audience/i });
+    expect(destination).toHaveValue("organization");
     expect(screen.getByRole("option", { name: data.group!.name })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Second Circle" })).toBeInTheDocument();
   });
@@ -119,13 +115,13 @@ describe("PrayerForm", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.change(screen.getByRole("combobox", { name: /choose circle/i }), {
+    fireEvent.change(screen.getByRole("combobox", { name: /prayer audience/i }), {
       target: { value: "second-group" },
     });
     fireEvent.change(screen.getByLabelText("What can we pray for?"), {
       target: { value: "Prayer for Second Circle" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Share request" }));
+    fireEvent.click(screen.getByRole("button", { name: "Share Prayer Request" }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(screen.getByText("Second Circle:Prayer for Second Circle")).toBeInTheDocument();
