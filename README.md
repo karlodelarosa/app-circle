@@ -30,6 +30,52 @@ npm run dev
 
 The signed-in area requires a SheepCount account or a Member ID created by a Circle leader. Public community pages and gathering invitations remain available without signing in.
 
+### Bible reader
+
+Signed-in members can open **Bible** from navigation, the dashboard card, or
+**More** on leader mobile navigation. The reader supports book/chapter selection,
+previous/next chapter, text sizing, and a per-member last-opened location on the
+current device. A thin toolbar stays below the app header while scrolling;
+**Aa** opens the text-size controls. Chapter completion tracking is a later step.
+
+In the Tagalog reader, tap a whole verse to highlight it and automatically share
+it to the **entire organization**. Tap again to remove both the highlight and
+its shared update. Personal highlights are saved per member and translation in
+Supabase, so they restore across devices. Deleting a feed post keeps its personal
+highlight. Demo mode simulates highlights and feed cards in session storage only.
+
+Apply `supabase/migrations/20261219010000_bible_highlights.sql` before enabling
+highlighting in a production build. The authenticated RPC saves the personal
+highlight and organization feed post in one transaction; direct client writes to
+the highlights table are not permitted. The feed retains its existing post type
+and social permissions, with additional Scripture metadata for the reading card.
+Run `supabase/tests/bible_highlights.sql` against a staging database after migration.
+Without the migration, reading remains available and highlighting displays a retry
+message. NIV access is still pending app registration/license acceptance; its
+current plain-text reader does not yet provide selectable verses for highlighting.
+
+Tagalog uses **Biblica® Open Ang Salita ng Diyos™** (`tgl_bib`) from the
+[Free Use Bible API](https://bible.helloao.org/docs/), with attribution and a
+CC BY-SA 4.0 license link displayed in the reader.
+
+English uses **NIV** through [YouVersion Platform](https://platform.youversion.com/).
+Its public documentation offers free developer access including NIV; access for
+Circles is not activated until its app has been registered and the appropriate
+Bible license accepted:
+
+1. Register Circles as a web application in YouVersion Platform.
+2. Accept the NIV license and enable NIV for that app.
+3. Add its web app key as `VITE_YOUVERSION_APP_KEY` in `.env.local` and the
+   Cloudflare build variables, then rebuild. Vite values are browser-visible;
+   use the Platform app key, never a user access token.
+
+The reader discovers the NIV version from the app's licensed English catalog;
+it does not assume an ID or substitute another translation. Without a key,
+Tagalog is the initial reading language and choosing NIV explains its availability.
+An invalid key or missing license produces an actionable error. NIV text is fetched
+as plain text with the provider's copyright notice and is not stored locally.
+See [YouVersion API setup](https://developers.youversion.com/api-usage).
+
 ## Deploying to Cloudflare
 
 Build the Cloudflare version:

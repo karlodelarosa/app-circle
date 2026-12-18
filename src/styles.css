@@ -35,6 +35,8 @@
   .section-heading p { @apply mt-1 text-sm text-muted; }
 
   .paper-panel { @apply rounded-3xl border border-line bg-paper; }
+  .bible-hero-shade { background: linear-gradient(90deg, rgba(49, 57, 36, .98), rgba(49, 57, 36, .9) 36%, rgba(49, 57, 36, .25)); }
+  .bible-chapter { overflow-wrap: anywhere; }
   .quick-action { @apply flex w-full items-center gap-3 rounded-2xl border border-line bg-paper p-4 text-left transition-colors hover:border-sage; }
   .quick-action strong { @apply block text-sm font-medium; }
   .quick-action small { @apply mt-0.5 block text-xs text-muted; }
@@ -190,3 +192,18 @@
   .gathering-share-actions .primary-button,
   .gathering-share-actions .secondary-button { @apply min-h-10 px-4; }
 }
+
+@media (max-width: 639px) {
+  .bible-page .page-heading { gap: 0; }
+  .bible-page .page-heading h1 { font-size: 2rem; }
+  .bible-page .page-heading > div > p:last-child { margin-top: .375rem; font-size: .8125rem; line-height: 1.5; }
+  .bible-page .paper-panel { border-radius: 1rem; }
+}
+
+.bible-toolbar-select { min-height: 44px; border: 0; border-radius: .5rem; background: transparent; padding: .25rem; color: #292B24; font-size: 16px; text-overflow: ellipsis; }
+.bible-toolbar-select:disabled { opacity: .5; }
+.bible-highlight { background: #e8df9e; color: #292B24; border-radius: .2rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: .1rem 0; }
+.bible-verse { white-space: pre-line; }
+@media (hover: hover) { .bible-verse:hover { background: #F3EFE5; } }
+.bible-landscape { pointer-events: none; position: absolute; bottom: -1px; left: 0; right: 0; height: 2.5rem; background: #aab09b; opacity: .45; clip-path: polygon(0 70%,12% 55%,24% 80%,42% 35%,54% 55%,68% 20%,78% 35%,100% 0,100% 100%,0 100%); }
+.bible-landscape::after { content: ''; position: absolute; inset: .7rem 0 0; background: #596047; clip-path: polygon(0 90%,20% 60%,35% 75%,55% 30%,70% 45%,90% 5%,100% 25%,100% 100%,0 100%); }

@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  BookOpen,
   ChevronDown,
   CircleUserRound,
   ClipboardList,
@@ -163,6 +164,7 @@ export function AppShell() {
     { to: "/circles", label: "My Circles", mobileLabel: "Circles", icon: CircleUserRound },
     { to: "/gatherings", label: "Gatherings", mobileLabel: "Gatherings", icon: CalendarDays },
     { to: "/prayer", label: "Prayer", mobileLabel: "Prayer", icon: Heart },
+    { to: "/bible", label: "Bible", mobileLabel: "Bible", icon: BookOpen },
     { to: "/members", label: "Members", mobileLabel: "Members", icon: Users },
     { to: "/connections", label: "Guest connections", mobileLabel: "Guests", icon: HeartHandshake, badge: data.connectionAttentionCount },
     { to: "/signups", label: "Cell Group signups", mobileLabel: "Signups", icon: ClipboardList, badge: data.signupAttentionCount },
@@ -173,12 +175,13 @@ export function AppShell() {
     { to: memberHome, label: "My Circle", mobileLabel: "My Circle", icon: CircleUserRound },
     { to: "/gatherings", label: "Gatherings", mobileLabel: "Gatherings", icon: CalendarDays },
     { to: "/prayer", label: "Prayer", mobileLabel: "Prayer", icon: Heart },
+    { to: "/bible", label: "Bible", mobileLabel: "Bible", icon: BookOpen },
     { to: "/members", label: "Members", mobileLabel: "Members", icon: Users },
     { to: "/community", label: "Community", mobileLabel: "Community", icon: Globe2 },
   ];
   const links = isMember ? memberLinks : leaderLinks;
-  const mobileLinks: NavigationItem[] = isMember ? memberLinks.filter((item) => item.to !== "/community") : leaderLinks.slice(0,4).concat([{to:"/more",label:"More",mobileLabel:"More",icon:MoreHorizontal}]);
-  const topLevel = ["/", "/circles", "/gatherings", "/prayer", "/members", "/share-testimony", "/connections", "/signups", "/content", "/more", "/community", "/community-settings", "/moderation"];
+  const mobileLinks: NavigationItem[] = isMember ? memberLinks.filter((item) => !["/community", "/bible"].includes(item.to)) : leaderLinks.slice(0,4).concat([{to:"/more",label:"More",mobileLabel:"More",icon:MoreHorizontal}]);
+  const topLevel = ["/", "/circles", "/gatherings", "/prayer", "/bible", "/members", "/share-testimony", "/connections", "/signups", "/content", "/more", "/community", "/community-settings", "/moderation"];
   const standaloneFallback = pathname.startsWith("/gatherings/")
     ? "/gatherings"
     : pathname.startsWith("/circles/")

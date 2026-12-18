@@ -337,7 +337,18 @@ export interface CommunityMemberProfile {
   canEdit: boolean;
 }
 
+export interface BibleReadingHighlight {
+  translation: "niv" | "asd";
+  book: string;
+  chapter: number;
+  verse: number;
+  reference: string;
+  text: string;
+  copyright: string;
+}
+
 export interface CommunityFeedItem {
+  bibleReading?: BibleReadingHighlight;
   id: string;
   type: FeedItemType;
   sourceId?: string;

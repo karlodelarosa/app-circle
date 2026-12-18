@@ -9,6 +9,8 @@ import { supabase } from "../lib/supabase";
 import { deleteFeedPost, removeFeedPhoto, reportFeedItem, setFeedCommentsEnabled, setFeedItemHidden, setFeedPersonallyHidden, setFeedPinned, setFeedReaction, setFeedSaved, updateFeedPost } from "../services/feed";
 import type { CommunityFeedItem, FeedComment, FeedReactionType, FeedReportReason } from "../types";
 import { Avatar } from "./Avatar";
+import { BibleHighlightCard } from "./BibleHighlightCard";
+import { removeDemoBiblePost } from "../lib/demoBibleHighlights";
 import { FeedComments } from "./FeedComments";
 import { PrayerJourney } from "./PrayerJourney";
 import { ReactionPicker } from "./ReactionPicker";
@@ -107,7 +109,7 @@ export function FeedCard({ item, onUpdate, onRemove }: { item: CommunityFeedItem
   const remove = async () => {
     if (!window.confirm("Delete this update and its comments?")) return;
     setBusy(true); setError("");
-    try { if (supabase && !demoMode && item.sourceId) await deleteFeedPost(supabase, item.sourceId); onRemove(); }
+    try { if (supabase && !demoMode && item.sourceId) await deleteFeedPost(supabase, item.sourceId); else if (item.bibleReading) removeDemoBiblePost(data.organization.id, item.id); onRemove(); }
     catch (cause) { setError(getErrorMessage(cause, "This update could not be deleted.")); }
     finally { setBusy(false); }
   };
@@ -144,7 +146,7 @@ export function FeedCard({ item, onUpdate, onRemove }: { item: CommunityFeedItem
     finally { setBusy(false); }
   };
   const updateComments = (comments: FeedComment[], commentCount = comments.length) => onUpdate({ ...item, comments, commentCount });
-  const label = item.type === "reflection" && item.gatheringTitle ? `${labels[item.type]} from ${item.gatheringTitle}` : labels[item.type];
+  const label = item.bibleReading ? "Bible Reading" : item.type === "reflection" && item.gatheringTitle ? `${labels[item.type]} from ${item.gatheringTitle}` : labels[item.type];
 
   return (
     <article className="paper-panel" aria-label={`${label}: ${item.title || item.body || item.authorName}`}>
@@ -167,7 +169,7 @@ export function FeedCard({ item, onUpdate, onRemove }: { item: CommunityFeedItem
               <button role="menuitem" disabled={busy} onClick={() => void copyLink()}><Copy size={14} /> Copy link</button>
               {canParticipate && <button role="menuitem" disabled={busy} onClick={() => void hideForMe()}><EyeOff size={14} /> Hide this post</button>}
               {canParticipate && <button role="menuitem" disabled={busy} onClick={() => { setReporting(true); setMenu(false); }}><Flag size={14} /> Report post</button>}
-              {item.type === "post" && item.canEdit && <button role="menuitem" disabled={busy} onClick={() => { setEditing(true); setMenu(false); }}><Pencil size={14} /> Edit update</button>}
+              {item.type === "post" && item.canEdit && !item.bibleReading && <button role="menuitem" disabled={busy} onClick={() => { setEditing(true); setMenu(false); }}><Pencil size={14} /> Edit update</button>}
               {item.type === "post" && (item.canEdit || item.canModerate) && <button role="menuitem" disabled={busy} onClick={() => void remove()}><Trash2 size={14} /> Delete update</button>}
               {(item.canEdit || item.canModerate) && <button role="menuitem" disabled={busy} onClick={() => void toggleComments()}><MessageCircle size={14} /> {item.commentsEnabled === false ? "Reopen comments" : "Close comments"}</button>}
               {(item.canPin ?? item.canModerate) && <button role="menuitem" disabled={busy} onClick={() => void togglePinned()}><Pin size={14} /> {item.isPinned ? "Unpin post" : "Pin post"}</button>}
@@ -190,7 +192,7 @@ export function FeedCard({ item, onUpdate, onRemove }: { item: CommunityFeedItem
               <button type="button" className="primary-button" disabled={busy || !draft.trim()} onClick={() => void save()}><Check size={15} /> Save</button>
             </div>
           </div>
-        ) : item.body ? <p className={`${item.title ? "mt-3" : ""} whitespace-pre-line break-words leading-7 text-[#45483F]`}>{item.body}</p> : null}
+        ) : item.bibleReading ? <BibleHighlightCard reading={item.bibleReading} /> : item.body ? <p className={`${item.title ? "mt-3" : ""} whitespace-pre-line break-words leading-7 text-[#45483F]`}>{item.body}</p> : null}
         {item.photos.length > 0 && (
           <div className={`mt-4 grid gap-1 overflow-hidden rounded-xl ${item.photos.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
             {item.photos.map((photo) => <div className="group relative" key={photo.id}>

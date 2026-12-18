@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useCircles } from "../AppContext";
 import { getErrorMessage } from "../lib/errors";
 import { getDemoFeedPreferenceIds } from "../lib/demoFeedPreferences";
+import { demoBibleFeed } from "../lib/demoBibleHighlights";
 import { supabase } from "../lib/supabase";
 import { loadCommunityFeed, markCommunityFeedSeen, searchCommunityFeed } from "../services/feed";
 import type { CommunityFeedItem, FeedCursor } from "../types";
@@ -36,7 +37,7 @@ export function CommunityFeed() {
     if (demoMode || !supabase) {
       const savedIds = new Set(getDemoFeedPreferenceIds("saved"));
       const hiddenIds = new Set(getDemoFeedPreferenceIds("hidden"));
-      const source = (demoFeed ?? [])
+      const source = [...demoBibleFeed(organizationId), ...(demoFeed ?? [])]
         .filter((item) => !hiddenIds.has(item.id))
         .filter((item) => filter === "all" || (filter === "organization" ? item.audience === "organization" : item.groupId === filter))
         .map((item) => savedIds.has(item.id) ? { ...item, savedByMe: true } : item);

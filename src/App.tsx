@@ -34,6 +34,7 @@ import {
 
 const MembersPage = lazy(() => import("./pages/CommunityPages").then((module) => ({ default: module.MembersPage })));
 const HomePage = lazy(() => import("./pages/HomePage").then((module) => ({ default: module.HomePage })));
+const BiblePage = lazy(() => import("./pages/BiblePage").then((module) => ({ default: module.BiblePage })));
 const MemberProfilePage = lazy(() => import("./pages/CommunityPages").then((module) => ({ default: module.MemberProfilePage })));
 const FeedItemPage = lazy(() => import("./pages/CommunityPages").then((module) => ({ default: module.FeedItemPage })));
 const CommunitySettingsPage = lazy(() => import("./pages/CommunityPages").then((module) => ({ default: module.CommunitySettingsPage })));
@@ -138,6 +139,7 @@ export default function App() {
         <Route path="/gatherings/:id/:mode" element={<GatheringDetailPage />} />
         <Route path="/people" element={<Navigate to="/circles" replace />} />
         <Route path="/prayer" element={<PrayerPage />} />
+        <Route path="/bible" element={<DeferredPage><BiblePage /></DeferredPage>} />
         <Route path="/members" element={<DeferredPage><MembersPage /></DeferredPage>} />
         <Route path="/members/:personId" element={<DeferredPage><MemberProfilePage /></DeferredPage>} />
         <Route path="/feed/:feedItemId" element={<DeferredPage><FeedItemPage /></DeferredPage>} />
