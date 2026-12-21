@@ -1,3 +1,4 @@
+import { cleanupChallengeUploads } from "./challengeCleanup";
 import { GATHERING_SHARE_PREVIEW_VERSION } from "../src/lib/sharePreview";
 
 interface AssetFetcher {
@@ -8,6 +9,7 @@ export interface WorkerEnv {
   ASSETS: AssetFetcher;
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
 }
 
 interface WorkerContext {
@@ -507,4 +509,4 @@ export async function handleRequest(
   return secureResponse(await env.ASSETS.fetch(request), id);
 }
 
-export default { fetch: handleRequest };
+export default { fetch: handleRequest, scheduled: (_event: unknown, env: WorkerEnv, context: WorkerContext) => { context.waitUntil(cleanupChallengeUploads(env).then(removed => { console.info(JSON.stringify({event:"challenge_upload_cleanup",removed})); })); } };
