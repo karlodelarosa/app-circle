@@ -1,7 +1,7 @@
 {
   "name": "circles-cell-group",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -55,5 +55,10 @@
     "vite-plugin-pwa": "^0.21.1",
     "vitest": "^5.0.5",
     "wrangler": "^4.103.0"
+  },
+  "overrides": {
+    "@rollup/plugin-terser": {
+      "serialize-javascript": "^7.1.3"
+    }
   }
 }
