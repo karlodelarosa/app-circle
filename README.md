@@ -30,6 +30,43 @@ npm run dev
 
 The signed-in area requires a SheepCount account or a Member ID created by a Circle leader. Public community pages and gathering invitations remain available without signing in.
 
+### Weekly challenges
+
+The first five weekly missions start December 21, 2026, using Monday–Sunday
+weeks in Asia/Manila. The home feed and Circle overview show a challenge preview;
+**Challenges** opens the schedule, mission details, and achievement previews.
+Mobile users can also open Challenges from the account menu or leader **More**.
+Released challenges open the existing sharing composer. Publishing a valid story
+creates a tagged feed post and one completion; upcoming missions stay locked.
+Completed missions earn profile achievements and a completion celebration. Home
+shows personal/Circle progress, and gatherings link to their challenge and icebreaker.
+
+Apply `supabase/migrations/20261219020000_weekly_challenge_schedule.sql` before
+using the live schedule. It seeds existing organizations with the feature **off**.
+An authenticated organization administrator can call
+`set_circle_weekly_challenges_enabled(p_organization_id, p_enabled)` to enable or
+disable their own organization; this also seeds missions for new organizations.
+Apply `supabase/migrations/20261220010000_weekly_challenge_completion.sql` as well
+before enabling submission. Direct client writes to challenge settings and
+completion records are not allowed. Demo mode shows the five dated missions
+without database writes. Live release states use the RPC's server time.
+
+Run `supabase/tests/weekly_challenge_schedule.sql` and
+`supabase/tests/weekly_challenge_completion.sql` in a safe test database after the
+migrations. Challenge photos use a dedicated `organization/person/challenges/`
+namespace. Finalization accepts uploads less than 24 hours old; retrying an uncertain
+publish result reuses the upload and returns an existing completion when appropriate.
+Abandoned objects older than 48 hours can be removed with
+`node scripts/cleanup-challenge-uploads.mjs` in a server environment containing
+`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Never expose the service-role key
+through Vite/browser variables. The worker removes up to 100 unreferenced objects per run. The Cloudflare Worker
+also runs the same maintenance hourly at minute 17, using its runtime-only secret.
+Apply `supabase/migrations/20261221010000_challenge_progress_and_gatherings.sql`
+for profile/progress reads, persistent gathering links and media-link guards.
+See [release and rollback operations](docs/weekly-challenges-release.md). The approved behavior and build sequence are recorded in
+[the challenge specification](SPEC-weekly-challenges.md) and
+[the implementation checklist](tasks/weekly-challenges-plan.md).
+
 ### Bible reader
 
 Signed-in members can open **Bible** from navigation, the dashboard card, or

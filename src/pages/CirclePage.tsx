@@ -20,6 +20,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useCircles } from "../AppContext";
 import { Avatar } from "../components/Avatar";
+import { HomeChallengeCard } from "../components/WeeklyChallengeCard";
 import { Modal } from "../components/Modal";
 import { MeetingForm } from "../components/MeetingForm";
 import { supabase } from "../lib/supabase";
@@ -815,6 +816,7 @@ export function CirclePage() {
           Previous gatherings
         </button>
       </div>
+      {activeTab === "overview" && <div className="mt-6"><HomeChallengeCard /></div>}
       {activeTab === "history" && (
         <section className="mt-8 border-b border-line pb-8">
           <div className="section-heading">

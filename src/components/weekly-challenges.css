@@ -1,0 +1,50 @@
+.challenge-banner {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #ddd7ca;
+  border-radius: 1.5rem;
+  background: linear-gradient(135deg, #eeece3, #f8f5ed 65%, #e4e4d8);
+  box-shadow: inset 0 0 0 4px #fcfaf5, 0 2px 5px rgb(52 48 37 / 5%);
+}
+.challenge-banner::before,
+.challenge-banner::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 32%;
+  background: #aab09b;
+  opacity: .4;
+  clip-path: polygon(0 48%, 15% 37%, 29% 54%, 48% 30%, 62% 44%, 80% 20%, 100% 40%, 100% 100%, 0 100%);
+}
+.challenge-banner::after {
+  height: 26%;
+  opacity: .5;
+  clip-path: polygon(0 34%, 24% 56%, 45% 41%, 61% 49%, 85% 16%, 100% 24%, 100% 100%, 0 100%);
+}
+.challenge-banner-footer {
+  border: 1px solid rgb(221 215 202 / 75%);
+  border-radius: 1.1rem;
+  background: rgb(252 250 245 / 96%);
+  box-shadow: 0 2px 3px rgb(52 48 37 / 8%);
+}
+.challenge-artwork { position: relative; flex: 0 0 6rem; height: 7rem; margin: .75rem .5rem 0 0; }
+.challenge-photo { position: absolute; inset: .25rem .25rem .75rem .25rem; padding: .5rem .5rem 1rem; background: #fcfaf5; box-shadow: 0 3px 6px rgb(52 48 37 / 16%); transform: rotate(-7deg); }
+.challenge-photo > span { display: grid; height: 100%; place-items: center; color: #73765c; background: #e3e1d4; }
+.challenge-photo svg { width: 70%; height: 70%; }
+.challenge-photo-back { transform: translate(.75rem, .75rem) rotate(16deg); background: #e8e4d9; border: .5rem solid #fcfaf5; }
+.challenge-badge { position: relative; display: grid; flex: 0 0 4.5rem; width: 4.5rem; height: 5rem; place-items: center; color: #fcfaf5; background: #b6ab7d; clip-path: polygon(50% 0, 96% 24%, 96% 76%, 50% 100%, 4% 76%, 4% 24%); }
+.challenge-badge::before { position: absolute; inset: 3px; content: ""; background: #fcfaf5; clip-path: inherit; }
+.challenge-badge::after { position: absolute; inset: 6px; content: ""; background: linear-gradient(145deg, #a69d6f, #737854); clip-path: inherit; }
+.challenge-badge svg { position: relative; z-index: 1; }
+@media (max-width: 400px) {
+  .challenge-artwork { flex-basis: 3.5rem; height: 5rem; margin-right: .25rem; }
+  .challenge-photo { padding: .25rem .25rem .75rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .challenge-banner { transition: box-shadow 150ms ease; }
+  .challenge-banner:hover { box-shadow: inset 0 0 0 4px #fcfaf5, 0 3px 10px rgb(52 48 37 / 10%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+ .challenge-celebration { animation: challenge-award 350ms ease-out both; }
+ @keyframes challenge-award { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+}

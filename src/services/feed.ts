@@ -26,7 +26,7 @@ const cleanBody = (body: string, maximum: number, label: string) => {
   return value;
 };
 
-async function signFeedPhotos(client: SupabaseClient, items: CommunityFeedItem[]) {
+export async function signFeedPhotos(client: SupabaseClient, items: CommunityFeedItem[]) {
   const paths = items.flatMap((item) =>
     item.photos.map((photo) => photo.url).filter((url) => !/^https?:|^\//.test(url) && url.includes("/")),
   );
@@ -77,6 +77,7 @@ export async function uploadFeedPhotos(
   organizationId: string,
   personId: string,
   photos: Array<{ file: File; altText: string }>,
+  namespace?: "challenges",
 ) {
   validateFeedPhotos(photos.map((photo) => photo.file));
   if (photos.some((photo) => !photo.altText.trim() || photo.altText.trim().length > 300))
@@ -85,7 +86,7 @@ export async function uploadFeedPhotos(
   try {
     for (const [displayOrder, photo] of photos.entries()) {
       const blob = await optimizeFeedPhoto(photo.file);
-      const storagePath = `${organizationId}/${personId}/${crypto.randomUUID()}.webp`;
+      const storagePath = `${organizationId}/${personId}/${namespace ? `${namespace}/` : ""}${crypto.randomUUID()}.webp`;
       const { error } = await client.storage.from("circle-feed-media").upload(storagePath, blob, {
         contentType: "image/webp",
         upsert: false,

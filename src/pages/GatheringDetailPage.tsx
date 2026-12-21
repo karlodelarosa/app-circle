@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useCircles } from "../AppContext";
+import { GatheringChallenge } from "../components/GatheringChallenge";
 import { Avatar } from "../components/Avatar";
 import { AttendancePersonPickerModal } from "../components/AttendancePersonPickerModal";
 import { GatheringReflections } from "../components/GatheringReflections";
@@ -427,6 +428,7 @@ export function GatheringDetailPage() {
                 <span>{meeting.location}</span>
               </p>
             </div>
+            <div className="mt-6"><GatheringChallenge meeting={meeting}/></div>
             <div className="mt-8 border-l-2 border-sage pl-5">
               <h2 className="font-display text-2xl">A note for the evening</h2>
               <p className="mt-2 leading-7 text-muted">{meeting.notes}</p>

@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { lazy, Suspense, type ReactNode } from "react";
 import { useCircles } from "./AppContext";
+import { ChallengeScheduleProvider } from "./hooks/useChallengeSchedule";
 import { AppShell } from "./components/AppShell";
 import { CirclePage } from "./pages/CirclePage";
 import { ContentPage } from "./pages/ContentPage";
@@ -35,6 +36,9 @@ import {
 const MembersPage = lazy(() => import("./pages/CommunityPages").then((module) => ({ default: module.MembersPage })));
 const HomePage = lazy(() => import("./pages/HomePage").then((module) => ({ default: module.HomePage })));
 const BiblePage = lazy(() => import("./pages/BiblePage").then((module) => ({ default: module.BiblePage })));
+const ChallengeComposePage = lazy(() => import("./pages/ChallengeComposePage").then((module) => ({ default: module.ChallengeComposePage })));
+const ChallengesPage = lazy(() => import("./pages/ChallengesPage").then((module) => ({ default: module.ChallengesPage })));
+const ChallengeDetailPage = lazy(() => import("./pages/ChallengesPage").then((module) => ({ default: module.ChallengeDetailPage })));
 const MemberProfilePage = lazy(() => import("./pages/CommunityPages").then((module) => ({ default: module.MemberProfilePage })));
 const FeedItemPage = lazy(() => import("./pages/CommunityPages").then((module) => ({ default: module.FeedItemPage })));
 const CommunitySettingsPage = lazy(() => import("./pages/CommunityPages").then((module) => ({ default: module.CommunitySettingsPage })));
@@ -105,7 +109,7 @@ function ProtectedApp() {
       />
     );
   if (!data) return <LoadingScreen />;
-  return <AppShell />;
+  return <ChallengeScheduleProvider><AppShell /></ChallengeScheduleProvider>;
 }
 function HomeEntry() {
   return <DeferredPage><HomePage /></DeferredPage>;
@@ -140,6 +144,9 @@ export default function App() {
         <Route path="/people" element={<Navigate to="/circles" replace />} />
         <Route path="/prayer" element={<PrayerPage />} />
         <Route path="/bible" element={<DeferredPage><BiblePage /></DeferredPage>} />
+        <Route path="/challenges" element={<DeferredPage><ChallengesPage /></DeferredPage>} />
+        <Route path="/challenges/:challengeId/complete" element={<DeferredPage><ChallengeComposePage /></DeferredPage>} />
+        <Route path="/challenges/:challengeId" element={<DeferredPage><ChallengeDetailPage /></DeferredPage>} />
         <Route path="/members" element={<DeferredPage><MembersPage /></DeferredPage>} />
         <Route path="/members/:personId" element={<DeferredPage><MemberProfilePage /></DeferredPage>} />
         <Route path="/feed/:feedItemId" element={<DeferredPage><FeedItemPage /></DeferredPage>} />

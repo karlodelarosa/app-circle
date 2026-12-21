@@ -6,16 +6,28 @@ import { validateFeedPhotos } from "../lib/images";
 import { supabase } from "../lib/supabase";
 import { createFeedPost, uploadFeedPhotos } from "../services/feed";
 import type { CommunityFeedItem, FeedAudience } from "../types";
+import { Link } from "react-router-dom";
+import { completeChallenge, type ChallengeCompletion, type ChallengeContext } from "../services/challengeCompletion";
+import { demoChallengePhotos, saveDemoChallengePost } from "../lib/demoChallenges";
+import type { WeeklyChallenge } from "../types/challenges";
 import { Avatar } from "./Avatar";
 
-export function FeedComposer({ onCreated, onPrayer }: { onCreated: (item?: CommunityFeedItem) => void; onPrayer: () => void }) {
+export function FeedComposer({ onCreated, onPrayer, challenge, onChallengeCreated, onCancel }: {
+  onCreated: (item?: CommunityFeedItem) => void; onPrayer: () => void;
+  challenge?: { mission: WeeklyChallenge; circles: ChallengeContext['circles']; now: number };
+  onChallengeCreated?: (completion: ChallengeCompletion) => void; onCancel?: () => void;
+}) {
   const { data, demoMode } = useCircles();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(Boolean(challenge));
   const [body, setBody] = useState("");
-  const [audience, setAudience] = useState("organization");
+  const initialCircle = challenge?.circles.find((circle) => circle.id === data?.group?.id)?.id ?? challenge?.circles[0]?.id ?? "";
+  const [participatingCircle, setParticipatingCircle] = useState(initialCircle);
+  const [audience, setAudience] = useState(challenge ? initialCircle : "organization");
   const [photos, setPhotos] = useState<Array<{ file: File; altText: string }>>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const publishing = useRef(false);
+  const uploadedAttempt = useRef<{ files: typeof photos; uploaded: Awaited<ReturnType<typeof uploadFeedPhotos>> }>();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   if (!data) return null;
@@ -32,16 +44,43 @@ export function FeedComposer({ onCreated, onPrayer }: { onCreated: (item?: Commu
   };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (publishing.current) return;
     const value = body.trim();
+    if (challenge && (!value || !participatingCircle || !data.currentUser.personId)) {
+      setError("Write your story and choose a Circle you belong to."); return;
+    }
+    if (challenge?.mission.requiresPhoto && !photos.length) { setError("Add a photo to complete this challenge."); return; }
     if (!value && !photos.length) return;
     if (photos.some((photo) => !photo.altText.trim())) {
       setError("Describe each photo before sharing.");
       return;
     }
     const scope: FeedAudience = audience === "organization" ? "organization" : "circle";
+    publishing.current = true;
     setBusy(true);
     setError("");
     try {
+      if (challenge) {
+        let completion: ChallengeCompletion;
+        if (demoMode || !supabase) {
+          const id = crypto.randomUUID();
+          const post = saveDemoChallengePost(data.organization.id, {
+            id, sourceId: id, type: "post", audience: scope, groupId: scope === "circle" ? participatingCircle : undefined,
+            destinationName: scope === "circle" ? challenge.circles.find((circle) => circle.id === participatingCircle)!.name : "Entire organization",
+            authorPersonId: data.currentUser.personId, authorName: data.currentUser.fullName, authorAvatarUrl: data.currentUser.avatarUrl,
+            body: value, createdAt: new Date().toISOString(), photos: await demoChallengePhotos(photos), challengeCircleId: participatingCircle,
+            challenge: { id: challenge.mission.id, week: challenge.mission.week, title: challenge.mission.title, requiresPhoto: challenge.mission.requiresPhoto, late: challenge.now >= Date.parse(challenge.mission.endsAt) },
+            comments: [], commentCount: 0, likeCount: 0, likedByMe: false, canEdit: true, canModerate: data.currentUser.role === "admin",
+          });
+          completion = { feedItemId: post.id, completedAt: post.createdAt, suspended: Boolean(post.isHidden), late: Boolean(post.challenge?.late) };
+        } else {
+          if (uploadedAttempt.current?.files !== photos) uploadedAttempt.current = { files: photos, uploaded: await uploadFeedPhotos(supabase, data.organization.id, data.currentUser.personId!, photos, "challenges") };
+          completion = await completeChallenge(supabase, { challengeId: challenge.mission.id, participatingCircleId: participatingCircle, audience: scope, body: value, photos: uploadedAttempt.current.uploaded });
+        }
+        window.dispatchEvent(new Event("circles:challenge-change"));
+        onChallengeCreated?.(completion);
+        return;
+      }
       if (demoMode || !supabase) {
         onCreated({
           id: crypto.randomUUID(), type: "post", sourceId: crypto.randomUUID(), audience: scope,
@@ -71,6 +110,7 @@ export function FeedComposer({ onCreated, onPrayer }: { onCreated: (item?: Commu
     } catch (cause) {
       setError(getErrorMessage(cause, "Your update could not be shared."));
     } finally {
+      publishing.current = false;
       setBusy(false);
     }
   };
@@ -80,10 +120,12 @@ export function FeedComposer({ onCreated, onPrayer }: { onCreated: (item?: Commu
       className={`paper-panel ${expanded ? "p-4 sm:p-6" : "p-3 sm:p-4"}`}
       onSubmit={submit}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(false);
+        if (!challenge && !event.currentTarget.contains(event.relatedTarget)) setExpanded(false);
       }}
       aria-label="Create a community post"
     >
+      {challenge && <div className="mb-4 rounded-xl bg-parchment p-4"><Link className="text-sm font-medium text-olive hover:underline" to={`/challenges/${challenge.mission.id}`}>Weekly Challenge · Week {String(challenge.mission.week).padStart(2, "0")} · {challenge.mission.title}</Link><p className="mt-2 text-sm leading-6 text-muted">{challenge.mission.mission}</p><label className="field-label mt-3 text-xs">Participating Circle<select className="field mt-1" value={participatingCircle} disabled={busy} onChange={(event) => { setParticipatingCircle(event.target.value); if (audience !== "organization") setAudience(event.target.value); }}>{challenge.circles.map((circle) => <option key={circle.id} value={circle.id}>{circle.name}</option>)}</select></label></div>}
+      <fieldset disabled={busy} className="min-w-0">
       <div className={expanded ? "" : "flex items-center gap-3"}>
       <div className={`flex items-center gap-3 ${expanded ? "border-b border-line pb-4" : ""}`}>
         <Avatar person={data.currentUser} />
@@ -91,12 +133,12 @@ export function FeedComposer({ onCreated, onPrayer }: { onCreated: (item?: Commu
           <p className="mb-1 font-semibold text-ink">{data.currentUser.fullName}</p>
           <select className="max-w-full rounded-full border border-line bg-paper px-3 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-sage" aria-label="Post audience" value={audience} onChange={(event) => setAudience(event.target.value)}>
             <option value="organization">Entire organization</option>
-            {data.groups.map((group) => <option value={group.id} key={group.id}>{group.name}</option>)}
+            {(challenge ? challenge.circles.filter((circle) => circle.id === participatingCircle) : data.groups).map((group) => <option value={group.id} key={group.id}>{group.name}</option>)}
           </select>
         </div>}
       </div>
       <label className="sr-only" htmlFor="feed-update">Share an update</label>
-      <textarea ref={textareaRef} id="feed-update" rows={expanded ? 7 : 1} onFocus={() => setExpanded(true)} onClick={() => setExpanded(true)} className={expanded ? "mt-4 block min-h-56 w-full resize-y rounded-lg border-0 bg-transparent p-1 text-lg text-ink placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-sage" : "h-11 min-h-11 min-w-0 flex-1 resize-none overflow-hidden rounded-lg border-0 bg-transparent px-2 py-2.5 text-ink placeholder:text-muted focus:outline-none"} maxLength={5000} value={body} onChange={(event) => { setBody(event.target.value); setExpanded(true); }} placeholder="Share something with your community…" />
+      <textarea ref={textareaRef} id="feed-update" rows={expanded ? 7 : 1} onFocus={() => setExpanded(true)} onClick={() => setExpanded(true)} className={expanded ? "mt-4 block min-h-56 w-full resize-y rounded-lg border-0 bg-transparent p-1 text-lg text-ink placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-sage" : "h-11 min-h-11 min-w-0 flex-1 resize-none overflow-hidden rounded-lg border-0 bg-transparent px-2 py-2.5 text-ink placeholder:text-muted focus:outline-none"} maxLength={5000} value={body} onChange={(event) => { setBody(event.target.value); setExpanded(true); }} placeholder={challenge ? "Share your experience with your Circle…" : "Share something with your community…"} />
       </div>
       {expanded && photos.length > 0 && (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -116,17 +158,19 @@ export function FeedComposer({ onCreated, onPrayer }: { onCreated: (item?: Commu
           <button className="secondary-button" type="button" disabled={photos.length >= 4} onClick={() => inputRef.current?.click()}>
             <ImagePlus size={20} /> Add photos
           </button>
-          <input ref={inputRef} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { choosePhotos(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
-          <button className="primary-button justify-center" disabled={busy || (!body.trim() && !photos.length)}>
-            {photos.length ? <MessageSquareText size={16} /> : <Send size={16} />} {busy ? "Sharing…" : "Post update"}
+          <input ref={inputRef} className="sr-only" aria-label="Choose photos" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { choosePhotos(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
+          <button className="primary-button justify-center" disabled={busy || (!body.trim() && !photos.length) || Boolean(challenge && !participatingCircle)}>
+            {photos.length ? <MessageSquareText size={16} /> : <Send size={16} />} {busy ? "Sharing…" : challenge ? "Share & complete challenge" : "Post update"}
           </button>
         </div>
-        <button className="flex min-h-14 w-full items-center gap-3 border-t border-line py-3 text-left text-ink hover:text-sage" type="button" onClick={onPrayer}>
+        {!challenge && <button className="flex min-h-14 w-full items-center gap-3 border-t border-line py-3 text-left text-ink hover:text-sage" type="button" onClick={onPrayer}>
           <Heart size={22} /> Add to prayer requests
           <span aria-hidden="true" className="ml-auto text-xl">›</span>
-        </button>
+        </button>}
+        {challenge && onCancel && <button type="button" className="secondary-button mb-3" disabled={busy} onClick={onCancel}>Cancel</button>}
       </div>}
       {error && <p className="form-error mt-3" role="alert">{error}</p>}
+      </fieldset>
     </form>
   );
 }

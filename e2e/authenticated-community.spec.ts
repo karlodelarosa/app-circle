@@ -1,6 +1,60 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+test("weekly challenge previews, mission details, and responsive navigation", async ({ page }, testInfo) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install({ time: new Date("2026-12-19T04:00:00Z") });
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /Week 01 .*Hello, Circles!/ })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("challenge-home.png"), fullPage: true });
+  await page.getByRole("link", { name: /Week 01 .*Hello, Circles!/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Circles!" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Complete challenge" })).toBeDisabled();
+  await expect(page.getByText("Opens Dec 21, 2026 · Manila time")).toBeVisible();
+  await expect(page.getByText("Share a selfie of yourself.")).toBeVisible();
+
+  for (const width of [320, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  await page.screenshot({ path: testInfo.outputPath("challenge-detail-desktop.png"), fullPage: true });
+  const detailAccessibility = await new AxeBuilder({ page }).analyze();
+  expect(detailAccessibility.violations).toEqual([]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: testInfo.outputPath("challenge-detail-mobile.png"), fullPage: true });
+  await page.getByRole("link", { name: "Weekly challenges", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Weekly challenges" })).toBeVisible();
+  await expect(page.getByText("0 of 5 challenges released")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Week 03 · Jan 4–10, 2027/ })).toBeVisible();
+  const listAccessibility = await new AxeBuilder({ page }).analyze();
+  expect(listAccessibility.violations).toEqual([]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open account menu" }).click();
+  await expect(page.getByRole("menuitem", { name: "Challenges", exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("weekly challenge releases and archive retain correct dates and Bible links", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install({ time: new Date("2027-01-06T04:00:00Z") });
+  await page.goto("/challenges");
+  await expect(page.getByText("3 of 5 challenges released")).toBeVisible();
+  await page.getByRole("link", { name: /Week 03 .*Into the Word/ }).click();
+  await expect(page.getByRole("link", { name: "Read John 4" })).toHaveAttribute("href", "/bible?book=JHN&chapter=4");
+  await expect(page.getByText("Not completed")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Complete challenge" })).toBeEnabled();
+  await page.clock.setFixedTime(new Date("2027-01-25T04:00:00Z"));
+  await page.goto("/challenges");
+  await expect(page.getByText("5 of 5 challenges released")).toBeVisible();
+  await expect(page.getByText("More challenges coming soon")).toBeVisible();
+  await page.getByRole("link", { name: /Week 01 · Dec 21–27, 2026/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Circles!" })).toBeVisible();
+  await expect(page.getByText("Past challenge · Catch up anytime")).toBeVisible();
+});
+
 test("members can react, follow prayers, save, search, and open deep links", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -9,10 +63,11 @@ test("members can react, follow prayers, save, search, and open deep links", asy
   await expect(page.getByRole("heading", { name: "Community feed" })).toBeVisible();
   await page.getByLabel("Share an update").click();
   await expect(page.getByLabel("Post audience")).toHaveValue("organization");
+  await page.getByRole("heading", { name: "Community feed" }).click();
 
-  await page.getByRole("button", { name: /choose a reaction/i }).first().click();
+  await page.getByRole("button", { name: /show reaction counts and choices/i }).first().click();
   await page.getByRole("menuitemradio", { name: "Amen" }).click();
-  await expect(page.getByRole("button", { name: /Amen · 2/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Amen\. 2 people reacted/ })).toBeVisible();
 
   const prayer = page.getByRole("article", { name: /Prayer request: Wisdom for a new season/ });
   await prayer.getByRole("button", { name: "Follow updates" }).click();
@@ -95,7 +150,7 @@ test("action menus keep icons, labels, and links in compact aligned rows", async
   );
 });
 
-test("compact feed keeps posts in view and expands tools on demand", async ({ page }) => {
+test("compact feed keeps posts next to the composer and expands tools on demand", async ({ page }) => {
   await page.goto("/");
   const composer = page.getByRole("form", { name: "Create a community post" });
   const input = page.getByLabel("Share an update");
@@ -103,8 +158,16 @@ test("compact feed keeps posts in view and expands tools on demand", async ({ pa
     await page.setViewportSize({ width, height: 900 });
     await expect(input).toBeVisible();
     expect((await composer.boundingBox())!.height).toBeLessThan(90);
-    expect((await page.getByRole("article").first().boundingBox())!.y).toBeLessThan(400);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    // Bible/challenge previews intentionally precede the composer. Measure feed
+    // density relative to it rather than a fixed coordinate before those cards existed.
+    await page.evaluate(async () => { await document.fonts.ready; await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))); });
+    const gap = () => page.evaluate(() => {
+      const composerBox = document.querySelector('form[aria-label="Create a community post"]')!.getBoundingClientRect();
+      return document.querySelector('article')!.getBoundingClientRect().top - composerBox.bottom;
+    });
+    await expect.poll(gap).toBeGreaterThanOrEqual(0);
+    await expect.poll(gap).toBeLessThan(40);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "/tmp/circles-feed-mobile.png" });
@@ -170,4 +233,75 @@ test("prayer composer shows the new layout and closes from the top right", async
   expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   await dialog.getByRole("button", { name: "Share Prayer Request", exact: true }).click();
   await expect(dialog).toHaveCount(0);
+});
+
+test('challenge completion shares a tagged photo story, survives reload, and can be deleted', async ({ page }, testInfo) => {
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.clock.install({time:new Date('2026-12-22T04:00:00Z')});
+  const errors: string[] = []; page.on('pageerror',error => errors.push(error.message));
+  await page.goto('/challenges/demo-challenge-1');
+  await page.getByRole('button',{name:'Complete challenge',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Share your challenge story'})).toBeVisible();
+  await expect(page.getByLabel('Share an update')).toHaveValue('');
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  await expect(page.getByText('Not completed')).toBeVisible();
+  await page.getByRole('button',{name:'Complete challenge',exact:true}).click();
+  await page.getByLabel('Share an update').fill('Hello, Circle! I am excited to grow with you.');
+  await expect(page.getByLabel('Post audience')).toHaveValue('demo-group');
+  await page.locator('input[type=file]').setInputFiles('public/assets/devotional-table.webp');
+  await page.getByLabel('Describe devotional-table.webp').fill('My introduction selfie');
+  const originalViewport = page.viewportSize()!;
+  await page.setViewportSize({width:320,height:900});
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.setViewportSize(originalViewport);
+  await page.screenshot({path:testInfo.outputPath('challenge-composer.png'),fullPage:true});
+  const accessibility = await new AxeBuilder({page}).analyze(); expect(accessibility.violations).toEqual([]);
+  await page.getByRole('button',{name:'Share & complete challenge'}).click();
+  await expect(page.getByRole('dialog',{name:'Challenge Completed!'})).toBeVisible();
+  await page.getByRole('dialog',{name:'Challenge Completed!'}).screenshot({path:testInfo.outputPath('challenge-celebration.png')});
+  await page.getByRole('link',{name:'Back to feed',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Community post',exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:'Weekly Challenge · Week 01 · Hello, Circles!',exact:true})).toBeVisible();
+  await expect(page.getByRole('img',{name:'My introduction selfie'})).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Hello, Circle! I am excited to grow with you.',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Post actions'}).click();
+  await page.getByRole('menuitem',{name:'Save post'}).click();
+  await page.goto('/community-settings');
+  await expect(page.getByRole('link',{name:'Hello, Circle! I am excited to grow with you.'})).toBeVisible();
+  await page.goto('/members/demo-user');
+  await expect(page.getByRole('link',{name:'Weekly Challenge · Week 01 · Hello, Circles!',exact:true})).toBeVisible();
+  await page.getByRole('link',{name:'Achievements',exact:true}).click();
+  await expect(page.getByText('1 weekly challenges completed')).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath('profile-achievements.png'),fullPage:true});
+  expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
+  await page.getByRole('link',{name:/Hello, Circles!/}).click();
+  await expect(page.getByRole('dialog',{name:'Hello, Circles!'})).toBeVisible();
+  await page.getByRole('link',{name:'View submission',exact:true}).click();
+  await page.goto('/gatherings/meeting-1');
+  await expect(page.getByRole('region',{name:'Gathering weekly challenge'})).toBeVisible();
+  await page.getByRole('link',{name:'View Circle responses',exact:true}).click();
+  await expect(page.getByRole('link',{name:'Weekly Challenge · Week 01 · Hello, Circles!',exact:true})).toBeVisible();
+  await page.getByRole('article',{name:'Update: Hello, Circle! I am excited to grow with you.',exact:true}).getByRole('button',{name:'Post actions'}).click();
+  await page.getByRole('menuitem',{name:'Hide this post'}).click();
+  await page.goto('/challenges/demo-challenge-1');
+  await expect(page.getByText('Completed',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Unhide my submission'}).click();
+  await expect(page.getByRole('heading',{name:'Community post',exact:true})).toBeVisible();
+  await page.goto('/challenges/demo-challenge-1');
+  await page.getByRole('button',{name:'View my submission'}).click();
+  await page.getByRole('button',{name:'Post actions'}).click();
+  await page.getByRole('menuitem',{name:'Edit update'}).click();
+  await page.getByRole('textbox',{name:'Edit update'}).fill('Updated introduction for my Circle.');
+  await page.getByRole('button',{name:'Save',exact:true}).click();
+  await page.reload();
+  await expect(page.getByText('Updated introduction for my Circle.',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Remove photo: My introduction selfie'}).click();
+  await expect(page.getByText('Keep at least one photo for this challenge, or delete the submission.')).toBeVisible();
+  page.once('dialog',dialog => dialog.accept());
+  await page.getByRole('button',{name:'Post actions'}).click();
+  await page.getByRole('menuitem',{name:'Delete update'}).click();
+  await page.goto('/challenges/demo-challenge-1');
+  await expect(page.getByRole('button',{name:'Complete challenge',exact:true})).toBeEnabled();
+  expect(errors).toEqual([]);
 });

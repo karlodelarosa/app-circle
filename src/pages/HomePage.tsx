@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { useCircles } from "../AppContext";
 import { CommunityFeed } from "../components/CommunityFeed";
 import { BibleReadingCard } from "../components/BibleReadingCard";
+import { ChallengeProgressCards } from "../components/ChallengeProgressCards";
+import { HomeChallengeCard } from "../components/WeeklyChallengeCard";
 import { formatDate, formatTime } from "../lib/format";
 import { gatheringLifecycle } from "../lib/gatheringLifecycle";
 
@@ -22,11 +24,12 @@ export function HomePage() {
     <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
       <div className="min-w-0">
         <div className="mb-6 xl:hidden"><BibleReadingCard /></div>
-        <CommunityFeed />
+        <CommunityFeed beforeComposer={<HomeChallengeCard />} />
       </div>
 
       <aside className="space-y-6 xl:sticky xl:top-24" aria-label="Community summaries">
         <div className="hidden xl:block"><BibleReadingCard /></div>
+        <ChallengeProgressCards/>
         <section className="paper-panel overflow-hidden" aria-labelledby="upcoming-events-title">
           <div className="flex items-center justify-between border-b border-line p-5">
             <div>

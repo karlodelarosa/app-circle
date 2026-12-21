@@ -1,4 +1,4 @@
-import { Bookmark, CalendarDays, Check, Copy, EyeOff, Flag, Heart, LockKeyhole, Megaphone, MessageCircle, MoreHorizontal, Pencil, Pin, Quote, Trash2, Users, X } from "lucide-react";
+import { Bookmark, CalendarDays, Check, Copy, EyeOff, Flag, Heart, LockKeyhole, Megaphone, MessageCircle, MoreHorizontal, Pencil, Pin, Quote, Trash2, Users, X, Target } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useCircles } from "../AppContext";
@@ -10,6 +10,7 @@ import { deleteFeedPost, removeFeedPhoto, reportFeedItem, setFeedCommentsEnabled
 import type { CommunityFeedItem, FeedComment, FeedReactionType, FeedReportReason } from "../types";
 import { Avatar } from "./Avatar";
 import { BibleHighlightCard } from "./BibleHighlightCard";
+import { updateDemoChallengePost, removeDemoChallengePost } from "../lib/demoChallenges";
 import { removeDemoBiblePost } from "../lib/demoBibleHighlights";
 import { FeedComments } from "./FeedComments";
 import { PrayerJourney } from "./PrayerJourney";
@@ -17,8 +18,13 @@ import { ReactionPicker } from "./ReactionPicker";
 
 const labels = { post: "Update", reflection: "Gathering reflection", prayer: "Prayer request", gathering: "Gathering", announcement: "Announcement" } as const;
 
-export function FeedCard({ item, onUpdate, onRemove }: { item: CommunityFeedItem; onUpdate: (item: CommunityFeedItem) => void; onRemove: () => void }) {
+export function FeedCard({ item, onUpdate: onItemUpdate, onRemove }: { item: CommunityFeedItem; onUpdate: (item: CommunityFeedItem) => void; onRemove: () => void }) {
   const { data, demoMode, setRsvp, togglePrayer } = useCircles();
+  const onUpdate = (next: CommunityFeedItem) => {
+    if (item.challenge && data && (demoMode || !supabase)) updateDemoChallengePost(data.organization.id, next);
+    onItemUpdate(next);
+  };
+  const challengeChanged = () => { if (item.challenge) window.dispatchEvent(new Event("circles:challenge-change")); };
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState(false);
   const [error, setError] = useState("");
@@ -57,7 +63,7 @@ export function FeedCard({ item, onUpdate, onRemove }: { item: CommunityFeedItem
   };
   const hide = async () => {
     setBusy(true); setError("");
-    try { if (supabase && !demoMode) await setFeedItemHidden(supabase, item.id, true); onRemove(); }
+    try { if (supabase && !demoMode) await setFeedItemHidden(supabase, item.id, true); else if (item.challenge) updateDemoChallengePost(data.organization.id, { ...item, isHidden: true }); challengeChanged(); onRemove(); }
     catch (cause) { setError(getErrorMessage(cause, "This item could not be hidden.")); }
     finally { setBusy(false); }
   };
@@ -109,7 +115,7 @@ export function FeedCard({ item, onUpdate, onRemove }: { item: CommunityFeedItem
   const remove = async () => {
     if (!window.confirm("Delete this update and its comments?")) return;
     setBusy(true); setError("");
-    try { if (supabase && !demoMode && item.sourceId) await deleteFeedPost(supabase, item.sourceId); else if (item.bibleReading) removeDemoBiblePost(data.organization.id, item.id); onRemove(); }
+    try { if (supabase && !demoMode && item.sourceId) await deleteFeedPost(supabase, item.sourceId); else if (item.challenge) removeDemoChallengePost(data.organization.id, item.id); else if (item.bibleReading) removeDemoBiblePost(data.organization.id, item.id); challengeChanged(); onRemove(); }
     catch (cause) { setError(getErrorMessage(cause, "This update could not be deleted.")); }
     finally { setBusy(false); }
   };
@@ -120,11 +126,13 @@ export function FeedCard({ item, onUpdate, onRemove }: { item: CommunityFeedItem
     try {
       if (supabase && !demoMode && item.sourceId) await updateFeedPost(supabase, item.sourceId, value);
       onUpdate({ ...item, body: value, updatedAt: new Date().toISOString() });
+      challengeChanged();
       setEditing(false); setMenu(false);
     } catch (cause) { setError(getErrorMessage(cause, "This update could not be saved.")); }
     finally { setBusy(false); }
   };
   const removePhoto = async (photoId: string) => {
+    if (item.challenge?.requiresPhoto && item.photos.length === 1) { setError("Keep at least one photo for this challenge, or delete the submission."); return; }
     if (!item.body?.trim() && item.photos.length === 1) {
       setError("Add text before removing the only photo, or delete the update.");
       return;
@@ -133,6 +141,7 @@ export function FeedCard({ item, onUpdate, onRemove }: { item: CommunityFeedItem
     try {
       if (supabase && !demoMode) await removeFeedPhoto(supabase, photoId);
       onUpdate({ ...item, photos: item.photos.filter((photo) => photo.id !== photoId) });
+      challengeChanged();
     } catch (cause) { setError(getErrorMessage(cause, "This photo could not be removed.")); }
     finally { setBusy(false); }
   };
@@ -177,6 +186,7 @@ export function FeedCard({ item, onUpdate, onRemove }: { item: CommunityFeedItem
             </div>}
         </div>
       </header>
+      {item.challenge && <div className="px-4 pb-3 sm:px-5"><Link className="inline-flex max-w-full items-center gap-2 rounded-full bg-parchment px-3 py-2 text-xs font-medium text-olive hover:underline" to={`/challenges/${item.challenge.id}`}><Target size={15} className="shrink-0" aria-hidden="true" /><span>Weekly Challenge · Week {String(item.challenge.week).padStart(2, "0")} · {item.challenge.title}{item.challenge.late ? " · Completed later" : ""}</span></Link></div>}
 
       <div className="px-4 pb-4 sm:px-5 sm:pb-5">
         {item.type === "reflection" && item.gatheringId && (

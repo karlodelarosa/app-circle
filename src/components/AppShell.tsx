@@ -14,6 +14,7 @@ import {
   LogOut,
   MoreHorizontal,
   Settings,
+  Target,
   Users,
   WifiOff,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import { Avatar } from "./Avatar";
 import { RouteOutlet, StandaloneRouteBar } from "./RouteExperience";
 import { PwaRefreshController } from "./PwaRefreshController";
 import { FeedNotifications } from "./FeedNotifications";
+import { useChallengeSchedule } from "../hooks/useChallengeSchedule";
 
 export function Brand() {
   return (
@@ -60,6 +62,7 @@ function AccountMenu({
   signupAttentionCount?: number;
 }) {
   const [open, setOpen] = useState(false);
+  const { enabled: challengesEnabled } = useChallengeSchedule();
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -117,6 +120,7 @@ function AccountMenu({
             {[
               { to: "/members", label: "Members", icon: Users, badge: 0 },
               { to: "/prayer", label: "Prayer", icon: Heart, badge: 0 },
+              ...(challengesEnabled ? [{ to: "/challenges", label: "Challenges", icon: Target, badge: 0 }] : []),
               ...(canLead ? [
                 { to: "/connections", label: "Guest connections", icon: HeartHandshake, badge: connectionAttentionCount },
                 { to: "/signups", label: "Cell Group signups", icon: ClipboardList, badge: signupAttentionCount },
@@ -167,6 +171,7 @@ function AccountMenu({
 
 export function AppShell() {
   const { data, demoMode, refresh, signOut, toast } = useCircles();
+  const { enabled: challengesEnabled } = useChallengeSchedule();
   const { pathname } = useLocation();
   if (!data) return null;
   const base = "/";
@@ -197,12 +202,14 @@ export function AppShell() {
     { to: "/bible", label: "Bible", mobileLabel: "Bible", icon: BookOpen, badge: "NEW" },
     { to: "/community", label: "Community", mobileLabel: "Community", icon: Globe2 },
   ];
-  const links = isMember ? memberLinks : leaderLinks;
+  const links = [...(isMember ? memberLinks : leaderLinks), ...(challengesEnabled ? [{ to: "/challenges", label: "Challenges", mobileLabel: "Challenges", icon: Target }] : [])];
   const mobileLinks: NavigationItem[] = isMember
     ? memberLinks.filter((item) => item.to !== "/prayer")
     : leaderLinks.filter((item) => item.to !== "/prayer").concat([{ to: "/more", label: "More", mobileLabel: "More", icon: MoreHorizontal }]);
-  const topLevel = ["/", "/circles", "/gatherings", "/prayer", "/bible", "/members", "/share-testimony", "/connections", "/signups", "/content", "/more", "/community", "/community-settings", "/moderation"];
-  const standaloneFallback = pathname.startsWith("/gatherings/")
+  const topLevel = ["/", "/circles", "/gatherings", "/prayer", "/bible", "/challenges", "/members", "/share-testimony", "/connections", "/signups", "/content", "/more", "/community", "/community-settings", "/moderation"];
+  const standaloneFallback = pathname.startsWith("/challenges/")
+    ? "/challenges"
+    : pathname.startsWith("/gatherings/")
     ? "/gatherings"
     : pathname.startsWith("/circles/")
       ? "/circles"

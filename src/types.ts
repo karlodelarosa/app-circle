@@ -348,6 +348,8 @@ export interface BibleReadingHighlight {
 }
 
 export interface CommunityFeedItem {
+  challengeCircleId?: string;
+  challenge?: { id: string; week: number; title: string; requiresPhoto: boolean; late: boolean };
   bibleReading?: BibleReadingHighlight;
   id: string;
   type: FeedItemType;

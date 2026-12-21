@@ -36,7 +36,7 @@ export function ReactionPicker({
   const reactionText = `${total} ${total === 1 ? "person" : "people"} reacted`;
   const buttonLabel = total
     ? `${selected ? `${selected.label}. ` : ""}${reactionText}${reactionDetails ? `. ${reactionDetails}` : ""}. Show reaction counts and choices`
-    : "Choose a reaction";
+    : "React. Choose a reaction";
 
   useEffect(() => {
     if (!open) return;

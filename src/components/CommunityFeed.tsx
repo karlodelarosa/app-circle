@@ -1,8 +1,9 @@
 import { Heart, MessageCircle, Pin, RefreshCw, Search, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useCircles } from "../AppContext";
 import { getErrorMessage } from "../lib/errors";
 import { getDemoFeedPreferenceIds } from "../lib/demoFeedPreferences";
+import { demoChallengeFeed } from "../lib/demoChallenges";
 import { demoBibleFeed } from "../lib/demoBibleHighlights";
 import { supabase } from "../lib/supabase";
 import { loadCommunityFeed, markCommunityFeedSeen, searchCommunityFeed } from "../services/feed";
@@ -12,7 +13,7 @@ import { FeedComposer } from "./FeedComposer";
 import { Modal } from "./Modal";
 import { PrayerForm } from "./PrayerForm";
 
-export function CommunityFeed() {
+export function CommunityFeed({ beforeComposer }: { beforeComposer?: ReactNode }) {
   const { data, demoMode } = useCircles();
   const organizationId = data?.organization.id;
   const demoFeed = data?.communityFeed;
@@ -37,7 +38,7 @@ export function CommunityFeed() {
     if (demoMode || !supabase) {
       const savedIds = new Set(getDemoFeedPreferenceIds("saved"));
       const hiddenIds = new Set(getDemoFeedPreferenceIds("hidden"));
-      const source = [...demoBibleFeed(organizationId), ...(demoFeed ?? [])]
+      const source = [...demoChallengeFeed(organizationId), ...demoBibleFeed(organizationId), ...(demoFeed ?? [])]
         .filter((item) => !hiddenIds.has(item.id))
         .filter((item) => filter === "all" || (filter === "organization" ? item.audience === "organization" : item.groupId === filter))
         .map((item) => savedIds.has(item.id) ? { ...item, savedByMe: true } : item);
@@ -85,6 +86,7 @@ export function CommunityFeed() {
     }, 250);
     return () => { active = false; window.clearTimeout(timeout); };
   }, [query, type, authorPersonId, dateFrom, dateTo, filter, organizationId, demoMode, load]);
+  useEffect(() => { const refresh = () => { void load(false); }; window.addEventListener("circles:challenge-change", refresh); return () => window.removeEventListener("circles:challenge-change", refresh); }, [load]);
   if (!data) return null;
   const update = (next: CommunityFeedItem) => {
     setItems((current) => current.map((item) => item.id === next.id ? next : item));
@@ -129,6 +131,7 @@ export function CommunityFeed() {
           </button>
         </div>
       </div>
+      {beforeComposer}
       <div id="community-search" hidden={!searchOpen}>
       <label className="relative mb-4 block">
         <span className="sr-only">Search community</span>
