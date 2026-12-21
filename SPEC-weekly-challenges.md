@@ -1,6 +1,6 @@
 # Weekly Challenges — V1
 
-Status: V1 implementation complete; release verification in progress.
+Status: V1 released December 21, 2026, for ELGC Barracks.
 Created: December 19, 2026. Step 1 records the plan approved in chat.
 Progress: Step 2 schedule/viewing verified December 19, 2026; Step 3 feed completion
 verified December 20, 2026. Steps 4–6 (profile achievements, shared progress and gathering integration) are
@@ -173,3 +173,9 @@ later through the same data contract. Never overwrite unrelated plans or local w
 Success: first submissions, following-week return, meaningful responses, and use at
 actual gatherings. Derive initial participation from existing data; do not add a new
 analytics vendor or log post bodies for measurement.
+
+## Released V1
+
+All seven implementation steps are complete. Release 0.2.0 is deployed and enabled
+for ELGC Barracks; other organizations retain their existing disabled setting.
+Production verification and rollback details: docs/weekly-challenges-release.md.

@@ -133,7 +133,7 @@ Depends on Steps 2–6.
   authorization checks in a safe database; report any blockers without suppressions.
 - [x] Document migration/seed order, feature enablement, upload cleanup and rollback.
 - [x] Confirm December 21 launch remains viable; revise dates only with user direction.
-- [ ] Present concrete release evidence and enablement/deployment instructions.
+- [x] Present concrete release evidence and enablement/deployment instructions.
 Checkpoint: user has authorized commit, push and deployment. Complete rollout and
 record production verification before marking the release achieved.
 
@@ -143,3 +143,13 @@ Likely areas: supabase/migrations and tests, src/types.ts, src/services, HomePag
 AppShell/routes, FeedComposer/FeedCard, CommunityPages, GatheringDetailPage, demo data.
 Avoid broad shared-file refactors. Run targeted checks per slice, full verification
 at release. Existing unrelated Bible edits must remain intact.
+
+## Release completion — December 21, 2026
+
+Steps 4–7 completed under the user's instruction to continue through deployment.
+Profile badges and celebration, personal/Circle progress, persistent gathering
+links/icebreakers, and hourly abandoned-upload maintenance are live for ELGC Barracks.
+287 tests and all 32 browser tests pass; database/privacy/lifecycle suites and quiet
+backfill are verified. Release `v0.2.0` source `34f2e11` is pushed to main, deployed
+as Worker `873b0b78-d189-42b9-9adc-1a02d1c9f396`, and checked in production.
+See docs/weekly-challenges-release.md for evidence and rollback instructions.

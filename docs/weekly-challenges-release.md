@@ -75,4 +75,24 @@ content, photos, private paths, member identifiers or credentials.
 
 ## Release record
 
-Implementation verified; production deployment record is appended after rollout.
+Released successfully on December 21, 2026.
+
+- Application: https://circles.elgchurch.com
+- Source revision: `34f2e11` (tag `v0.2.0`), pushed to `main` and the release branch.
+- Cloudflare Worker version: `873b0b78-d189-42b9-9adc-1a02d1c9f396`.
+- Three pending migrations applied successfully to the canonical production project.
+- ELGC Barracks (`elgc`) enabled; Master organization remains disabled.
+- Week 01 active: **Hello, Circles!**, December 21–27, 2026; five missions seeded.
+- `/healthz` returns 200 with database `ok`. Sign-in, public organization and challenge
+  routing return 200. A real browser verifies sign-in and the authenticated route gate
+  without JavaScript exceptions. Anonymous context/progress RPCs return 401.
+- Authenticated production schedule and progress reads verified using an existing
+  active organization account context. No test story was published to the community.
+- Runtime maintenance credential exists as a server-only Cloudflare secret. Hourly
+  cron deployed (`17 * * * *`); production maintenance verification removed zero
+  abandoned objects, as expected for the initial release.
+- Clean committed checkout: 287 tests with coverage gates, 32 browser tests,
+  production build, bundle limit and runtime audit pass. Isolated database suites
+  and the quiet-backfill check pass.
+- Unrelated Bible styling changes remain uncommitted in the original workspace and
+  were excluded from this deployment.
