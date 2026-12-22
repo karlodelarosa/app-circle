@@ -1,0 +1,77 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DevotionalsPage } from "./DevotionalsPage";
+import { copyText } from "../lib/share";
+import { loadDevotionals } from "../services/devotionals";
+vi.mock("../services/devotionals", async (importOriginal) => ({ ...await importOriginal<typeof import("../services/devotionals")>(), loadDevotionals: vi.fn() }));
+vi.mock("../components/DevotionalScripture", () => ({ DevotionalScripture: () => <section aria-label="Main scripture" /> }));
+vi.mock("../lib/share", () => ({ copyText: vi.fn() }));
+afterEach(() => vi.resetAllMocks());
+const reading = {
+  _id: "one", title: "Walk with Him", slug: { current: "walk-with-him" }, devotionalDate: "2026-12-22",
+  summary: "An older summary", content: "Daily teaching", prayerGuide: "Help us follow You.",
+  mainScripture: { book: "JHN", chapter: 14, verseStart: 15, verseEnd: 17 },
+  reflectionQuestions: ["How can I obey today?"], companionScriptures: [{ book: "EPH", chapter: 1, verseStart: 13, verseEnd: 14 }],
+};
+function open(path = "/devotionals?date=2026-12-22") {
+  render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/devotionals" element={<DevotionalsPage />} /><Route path="/devotionals/:slug" element={<DevotionalsPage />} /></Routes></MemoryRouter>);
+}
+describe("devotional readings", () => {
+  it("opens the daily reading and renders all reflection sections", async () => {
+    vi.mocked(loadDevotionals).mockResolvedValue({ date: "2026-12-22", devotions: [reading], categories: [] });
+    open();
+    fireEvent.click(await screen.findByRole("link", { name: /Walk with Him/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Walk with Him" })).toBeInTheDocument();
+    expect(screen.getByText("An older summary")).toBeInTheDocument();
+    expect(screen.getByText("Daily teaching")).toBeInTheDocument();
+    expect(screen.getByText("Help us follow You.")).toBeInTheDocument();
+    expect(screen.getByText("How can I obey today?")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Personal reflection" })).toHaveAttribute("id", "personal-reflection");
+    expect(screen.getByRole("region", { name: "Prayer Guide" })).toHaveAttribute("id", "prayer-guide");
+    expect(screen.getByRole("region", { name: "Further Reading" })).toHaveAttribute("id", "further-reading");
+    expect(screen.getByRole("navigation", { name: "In this reading" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "John 14:15–17" })).toHaveAttribute("href", "#main-reading");
+    expect(screen.getByRole("link", { name: "Ephesians 1:13–14" })).toBeInTheDocument();
+  });
+  it("links teaching headings and omits companion cards when their fields are empty", async () => {
+    vi.mocked(loadDevotionals).mockResolvedValue({ date: "2026-12-22", categories: [], devotions: [{
+      ...reading, reflectionQuestions: [], prayerGuide: [], companionScriptures: [],
+      content: [{ _type: "block", _key: "trust", style: "h3", markDefs: [], children: [{ _type: "span", _key: "text", marks: [], text: "Trust His promises" }] }],
+    }] });
+    open("/devotionals/walk-with-him");
+    expect(await screen.findByRole("heading", { name: "Trust His promises" })).toHaveAttribute("id", "devotional-trust");
+    expect(within(screen.getByRole("navigation", { name: "In this reading" })).getByRole("link", { name: "Trust His promises" })).toHaveAttribute("href", "#devotional-trust");
+    expect(screen.queryByRole("region", { name: "Personal reflection" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Prayer Guide" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Further Reading" })).not.toBeInTheDocument();
+  });
+  it("copies a canonical devotional URL with an icon-only accessible button", async () => {
+    vi.mocked(loadDevotionals).mockResolvedValue({ date: "2026-12-22", devotions: [reading], categories: [] });
+    vi.mocked(copyText).mockResolvedValue();
+    open("/devotionals/walk-with-him?date=2026-12-22#prayer-guide");
+    const button = await screen.findByRole("button", { name: "Copy devotional link" });
+    expect(button.textContent).toBe("");
+    fireEvent.click(button);
+    await waitFor(() => expect(copyText).toHaveBeenCalledWith(`${window.location.origin}/devotionals/walk-with-him`));
+    expect(await screen.findByRole("status")).toHaveTextContent("Link copied");
+  });
+  it("shows a copy failure without claiming that the link was copied", async () => {
+    vi.mocked(loadDevotionals).mockResolvedValue({ date: "2026-12-22", devotions: [reading], categories: [] });
+    vi.mocked(copyText).mockRejectedValue(new Error("Clipboard unavailable"));
+    open("/devotionals/walk-with-him");
+    fireEvent.click(await screen.findByRole("button", { name: "Copy devotional link" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not copy link");
+  });
+  it("handles missing content without substituting another day's reading", async () => {
+    vi.mocked(loadDevotionals).mockResolvedValue({ date: "2026-12-22", devotions: [], categories: [] });
+    open();
+    expect(await screen.findByText("No devotional for this selection yet")).toBeInTheDocument();
+  });
+  it("supports retry after a connection failure", async () => {
+    vi.mocked(loadDevotionals).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ date: "2026-12-22", devotions: [reading], categories: [] });
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("link", { name: /Walk with Him/ })).toBeInTheDocument();
+  });
+});

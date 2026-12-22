@@ -1,0 +1,40 @@
+.devotional-rich-text { @apply break-words; line-height: 1.65; }
+.devotional-rich-text > * + * { margin-top: 1.15rem; }
+.devotional-rich-text h2,
+.devotional-rich-text h3,
+.devotional-rich-text h4 { @apply font-display font-semibold; line-height: 1.25; margin-top: 2rem; }
+.devotional-rich-text h2 { font-size: 1.875rem; }
+.devotional-rich-text h3 { font-size: 1.75rem; }
+.devotional-rich-text h4 { font-size: 1.4rem; }
+.devotional-rich-text h2 strong,
+.devotional-rich-text h3 strong,
+.devotional-rich-text h4 strong { font-weight: inherit; }
+.devotional-rich-text ul { @apply list-disc pl-6; }
+.devotional-rich-text ol { @apply list-decimal pl-6; }
+.devotional-rich-text li + li { margin-top: .5rem; }
+.devotional-rich-text blockquote { @apply rounded-r-2xl border-l-4 border-olive bg-paper px-6 py-4 italic; }
+.devotional-rich-text a { @apply text-olive underline underline-offset-4; }
+.devotional-rich-text img { @apply h-auto w-full rounded-2xl; }
+.devotional-rich-text figcaption { @apply mt-2 text-sm text-muted; }
+.devotional-rich-text > :first-child { margin-top: 0; }
+.devotional-body .devotional-rich-text h2,
+.devotional-body .devotional-rich-text h3,
+.devotional-body .devotional-rich-text h4 { @apply relative pl-6; }
+.devotional-body .devotional-rich-text h2::before,
+.devotional-body .devotional-rich-text h3::before,
+.devotional-body .devotional-rich-text h4::before { @apply absolute left-0 rounded-full bg-olive; content: ""; width: 5px; height: .8em; top: .17em; }
+.devotional-summary .devotional-rich-text { line-height: 1.6; }
+.devotional-companion-card { @apply bg-paper/80 shadow-sm; }
+.devotional-prayer-card .devotional-rich-text { line-height: 1.55; }
+.devotional-prayer-landscape { @apply pointer-events-none absolute bottom-0 left-0 h-16 w-full; }
+.devotional-section-links { @apply relative; }
+.devotional-section-links::before { @apply absolute bg-line; content: ""; width: 1px; left: 4px; top: 1rem; bottom: 1rem; }
+.devotional-section-links li + li a::after { @apply absolute right-0 top-0 border-t border-line; content: ""; left: 1.75rem; }
+.devotional-section, .devotional-rich-text h2, .devotional-rich-text h3, .devotional-rich-text h4 { scroll-margin-top: 7rem; }
+.devotional-cover-shade { background: linear-gradient(180deg, rgba(26, 32, 22, .23), rgba(26, 32, 22, .9)); }
+
+.devotional-landing-landscape { @apply pointer-events-none absolute bottom-0 right-0 -z-10 h-28 w-full sm:h-36 sm:w-3/4; }
+.devotional-topic { @apply flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border border-line bg-paper/60 px-3 py-4 text-sm font-medium text-ink transition-colors hover:border-sage hover:bg-sage/15; }
+.devotional-topic svg { @apply text-olive; }
+.devotional-topic-active { @apply border-sage/30 bg-sage/25; }
+.devotional-library-card { @apply bg-paper/70; }

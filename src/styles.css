@@ -202,7 +202,7 @@
   .bible-page .page-heading { gap: 0; }
   .bible-page .page-heading h1 { font-size: 2rem; }
   .bible-page .page-heading > div > p:last-child { margin-top: .375rem; font-size: .8125rem; line-height: 1.5; }
-  .bible-page .paper-panel { border-radius: 1rem; }
+  .bible-page { margin-inline: -4px; }
 }
 
 .bible-toolbar-select { min-height: 44px; border: 0; border-radius: .5rem; background: transparent; padding: .25rem; color: #292B24; font-size: 16px; text-overflow: ellipsis; }

@@ -120,6 +120,7 @@ function AccountMenu({
             {[
               { to: "/members", label: "Members", icon: Users, badge: 0 },
               { to: "/prayer", label: "Prayer", icon: Heart, badge: 0 },
+              { to: "/devotionals", label: "Devotionals", icon: BookOpen, badge: 0 },
               ...(challengesEnabled ? [{ to: "/challenges", label: "Challenges", icon: Target, badge: 0 }] : []),
               ...(canLead ? [
                 { to: "/connections", label: "Guest connections", icon: HeartHandshake, badge: connectionAttentionCount },
@@ -193,6 +194,7 @@ export function AppShell() {
     { to: "/gatherings", label: "Gatherings", mobileLabel: "Gatherings", icon: CalendarDays },
     { to: "/prayer", label: "Prayer", mobileLabel: "Prayer", icon: Heart },
     { to: "/bible", label: "Bible", mobileLabel: "Bible", icon: BookOpen, badge: "NEW" },
+    { to: "/devotionals", label: "Devotionals", mobileLabel: "Devotionals", icon: BookOpen },
   ];
   const memberLinks: NavigationItem[] = [
     { to: base, label: "Home", mobileLabel: "Home", icon: Home },
@@ -200,14 +202,17 @@ export function AppShell() {
     { to: "/gatherings", label: "Gatherings", mobileLabel: "Gatherings", icon: CalendarDays },
     { to: "/prayer", label: "Prayer", mobileLabel: "Prayer", icon: Heart },
     { to: "/bible", label: "Bible", mobileLabel: "Bible", icon: BookOpen, badge: "NEW" },
+    { to: "/devotionals", label: "Devotionals", mobileLabel: "Devotionals", icon: BookOpen },
     { to: "/community", label: "Community", mobileLabel: "Community", icon: Globe2 },
   ];
   const links = [...(isMember ? memberLinks : leaderLinks), ...(challengesEnabled ? [{ to: "/challenges", label: "Challenges", mobileLabel: "Challenges", icon: Target }] : [])];
   const mobileLinks: NavigationItem[] = isMember
-    ? memberLinks.filter((item) => item.to !== "/prayer")
-    : leaderLinks.filter((item) => item.to !== "/prayer").concat([{ to: "/more", label: "More", mobileLabel: "More", icon: MoreHorizontal }]);
-  const topLevel = ["/", "/circles", "/gatherings", "/prayer", "/bible", "/challenges", "/members", "/share-testimony", "/connections", "/signups", "/content", "/more", "/community", "/community-settings", "/moderation"];
-  const standaloneFallback = pathname.startsWith("/challenges/")
+    ? memberLinks.filter((item) => item.to !== "/prayer" && item.to !== "/devotionals")
+    : leaderLinks.filter((item) => item.to !== "/prayer" && item.to !== "/devotionals").concat([{ to: "/more", label: "More", mobileLabel: "More", icon: MoreHorizontal }]);
+  const topLevel = ["/devotionals", "/", "/circles", "/gatherings", "/prayer", "/bible", "/challenges", "/members", "/share-testimony", "/connections", "/signups", "/content", "/more", "/community", "/community-settings", "/moderation"];
+  const standaloneFallback = pathname.startsWith("/devotionals/")
+    ? "/devotionals"
+    : pathname.startsWith("/challenges/")
     ? "/challenges"
     : pathname.startsWith("/gatherings/")
     ? "/gatherings"
@@ -281,7 +286,7 @@ export function AppShell() {
               }
             >
               <Icon size={18} />
-              {label}
+              {label}{" "}
               {"badge" in item && item.badge ? (
                 <span className="ml-auto rounded-full bg-olive px-2.5 py-1 text-[10px] font-bold tracking-wide text-paper">
                   {item.badge}
@@ -323,7 +328,7 @@ export function AppShell() {
           backLabel={standaloneBack.label}
           hidden={topLevel.includes(pathname) || (isMember && pathname === memberHome)}
         />
-        <ContentContainer className={`mx-auto ${pathname === "/gatherings" ? "max-w-[1480px]" : "max-w-6xl"} px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8`}>
+        <ContentContainer className={`mx-auto ${pathname === "/gatherings" || pathname === "/devotionals" || pathname.startsWith("/devotionals/") ? "max-w-[1480px]" : "max-w-6xl"} px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8`}>
           <RouteOutlet />
         </ContentContainer>
       </div>
@@ -341,7 +346,7 @@ export function AppShell() {
             }
           >
             <Icon size={20} />
-            <span>{mobileLabel}</span>
+            <span>{mobileLabel}</span>{" "}
             {"badge" in item && item.badge ? (
               <span className="absolute right-1 top-0 rounded-full bg-olive px-1.5 py-0.5 text-[8px] font-bold tracking-wide text-paper">
                 {item.badge}

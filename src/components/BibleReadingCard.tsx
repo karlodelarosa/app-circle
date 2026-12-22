@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 export function BibleReadingCard() {
   return (
-    <Link to="/bible" className="bible-hero relative block overflow-hidden rounded-3xl bg-olive text-paper">
+    <div className="space-y-3"><Link to="/bible" className="bible-hero relative block overflow-hidden rounded-3xl bg-olive text-paper">
       <img src="/assets/devotional-table.webp" alt="" className="absolute inset-0 h-full w-full object-cover object-right" loading="lazy" />
       <div className="bible-hero-shade absolute inset-0" />
       <div className="relative p-6">
@@ -11,6 +11,6 @@ export function BibleReadingCard() {
         <p className="mt-5 max-w-44 text-sm leading-6 text-paper/90">Make a little room for the Word today.</p>
         <span className="mt-5 flex min-h-11 items-center justify-between rounded-full bg-paper px-4 py-2 text-sm font-medium text-ink">Open your Bible<ArrowRight size={16} aria-hidden="true" /></span>
       </div>
-    </Link>
+    </Link><Link to="/devotionals" className="paper-panel flex min-h-14 items-center justify-between gap-3 px-5 py-4"><span><strong className="block text-sm">Today’s devotional</strong><span className="mt-1 block text-xs text-muted">Read, reflect, and pray</span></span><ArrowRight size={17} className="text-olive" aria-hidden="true" /></Link></div>
   );
 }

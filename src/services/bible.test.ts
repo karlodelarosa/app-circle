@@ -1,4 +1,4 @@
-import { loadBibleBooks, loadBibleChapter, adjacentChapter } from "./bible";
+import { loadBibleBooks, loadBibleChapter, loadBiblePassage, adjacentChapter } from "./bible";
 
 const respond = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -51,6 +51,33 @@ describe("Bible providers", () => {
     await expect(loadBibleBooks("niv", undefined, "denied-key")).rejects.toThrow(/license/);
   });
 
+  it("returns only the requested Tagalog verses with their attribution", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond({ chapter: { content: [
+      { type: "verse", number: 14, content: ["Before the reading"] },
+      { type: "verse", number: 15, content: ["Keep my commands"] },
+      { type: "verse", number: 16, content: ["Another advocate"] },
+      { type: "verse", number: 17, content: ["The Spirit of truth"] },
+      { type: "verse", number: 18, content: ["After the reading"] },
+    ] } })));
+    const passage = await loadBiblePassage("asd", "JHN", 14, 15, 17);
+    expect(passage.blocks.map((block) => block.number)).toEqual([15, 16, 17]);
+    expect(passage.copyright).toContain("Biblica");
+  });
+  it("requests the exact NIV passage rather than the whole chapter", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(respond({ data: [{ id: 111, abbreviation: "NIV" }] }))
+      .mockResolvedValueOnce(respond({ copyright: "NIV attribution" }))
+      .mockResolvedValueOnce(respond({ content: "The selected passage" }));
+    vi.stubGlobal("fetch", fetcher);
+    const passage = await loadBiblePassage("niv", "JHN", 14, 15, 17, undefined, "passage-key");
+    expect(passage.blocks).toEqual([{ type: "text", text: "The selected passage" }]);
+    expect(fetcher.mock.calls.at(-1)?.[0]).toContain("/111/passages/JHN.14.15-17?format=text");
+  });
+  it("rejects invalid ranges before fetching", async () => {
+    const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);
+    await expect(loadBiblePassage("asd", "JHN", 14, 17, 15)).rejects.toThrow(/valid/);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
   it("navigates book boundaries without wrapping at the Bible's ends", () => {
     const books = [{ id: "GEN", name: "Genesis", chapters: [1, 2] }, { id: "EXO", name: "Exodus", chapters: [1] }];
     expect(adjacentChapter(books, "GEN", 2, 1)).toEqual({ book: "EXO", chapter: 1 });

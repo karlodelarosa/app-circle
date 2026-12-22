@@ -1,0 +1,394 @@
+[
+  {
+    "_id": "003645c5-6507-4f37-94e3-11b658f10320",
+    "category": {
+      "_id": "2f72ad90-3fb5-48ed-bb77-6a512be15edd",
+      "coverImage": {
+        "_type": "image",
+        "alt": "Hand raising for worship",
+        "asset": {
+          "_ref": "image-8417a9f5cc0fead0d66c0b2255ffbe6bcb9ec495-3000x2000-jpg",
+          "_type": "reference"
+        },
+        "caption": "Silhouette of people raising their hands"
+      },
+      "description": "Devotional related to Worship",
+      "name": "Worship",
+      "slug": {
+        "_type": "slug",
+        "current": "worship"
+      }
+    },
+    "companionScriptures": [
+      {
+        "_key": "3c0b439e7a5a",
+        "_type": "scriptureReference",
+        "book": "EPH",
+        "chapter": 1,
+        "verseEnd": 14,
+        "verseStart": 13
+      },
+      {
+        "_key": "2a6c73baaedf",
+        "_type": "scriptureReference",
+        "book": "JHN",
+        "chapter": 16,
+        "verseStart": 13
+      },
+      {
+        "_key": "4c96978e4cfe",
+        "_type": "scriptureReference",
+        "book": "EZK",
+        "chapter": 36,
+        "verseEnd": 27,
+        "verseStart": 26
+      },
+      {
+        "_key": "b35abb1257de",
+        "_type": "scriptureReference",
+        "book": "GAL",
+        "chapter": 5,
+        "verseEnd": 23,
+        "verseStart": 22
+      }
+    ],
+    "content": [
+      {
+        "_key": "69fe264a482c",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "836298ac0e88",
+            "_type": "span",
+            "marks": [],
+            "text": "Have you ever experienced a worship service where you felt so close to God, only to wake up the following day feeling spiritually empty?"
+          }
+        ],
+        "markDefs": [],
+        "style": "normal"
+      },
+      {
+        "_key": "f37dd59c26ee",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "435a3aa7b559",
+            "_type": "span",
+            "marks": [],
+            "text": "Sometimes, we associate the presence of the Holy Spirit with tears, goosebumps, or powerful moments during worship. When we feel something, we believe God is near. When we feel nothing, we begin to question His presence."
+          }
+        ],
+        "markDefs": [],
+        "style": "normal"
+      },
+      {
+        "_key": "552420536962",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "6158530a3081",
+            "_type": "span",
+            "marks": [],
+            "text": "But is the presence of the Holy Spirit really dependent on what we feel?"
+          }
+        ],
+        "markDefs": [],
+        "style": "normal"
+      },
+      {
+        "_key": "ebbc4315db07",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "4a03bb9e0bef",
+            "_type": "span",
+            "marks": [
+              "strong"
+            ],
+            "text": "The Holy Spirit is a Person"
+          }
+        ],
+        "markDefs": [],
+        "style": "h3"
+      },
+      {
+        "_key": "74b427ed1a16",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "989209721ebe",
+            "_type": "span",
+            "marks": [],
+            "text": "In John 14:15–17, Jesus was preparing His disciples for His departure. Knowing that they would soon face life without His physical presence, He promised them another Advocate who would be with them forever."
+          }
+        ],
+        "markDefs": [],
+        "style": "normal"
+      },
+      {
+        "_key": "a5ff6c6a87ba",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "b77797c0d491",
+            "_type": "span",
+            "marks": [],
+            "text": "The Greek word "
+          },
+          {
+            "_key": "736102911499",
+            "_type": "span",
+            "marks": [
+              "em"
+            ],
+            "text": "parakletos"
+          },
+          {
+            "_key": "650a0204107b",
+            "_type": "span",
+            "marks": [],
+            "text": " refers to an advocate, helper, or one called alongside to help."
+          }
+        ],
+        "markDefs": [],
+        "style": "normal"
+      },
+      {
+        "_key": "472c0f19eb19",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "cea66119a72e",
+            "_type": "span",
+            "marks": [],
+            "text": "The Holy Spirit is not simply an atmosphere or a spiritual sensation. He teaches, guides, comforts, and helps us. Understanding this changes how we approach Him. Rather than constantly seeking an emotional experience, we learn to grow in our relationship with God."
+          }
+        ],
+        "markDefs": [],
+        "style": "normal"
+      },
+      {
+        "_key": "dd9cc9269887",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "a60be5a35c09",
+            "_type": "span",
+            "marks": [
+              "strong"
+            ],
+            "text": "His presence goes beyond what we feel"
+          }
+        ],
+        "markDefs": [],
+        "style": "h3"
+      },
+      {
+        "_key": "bf7883a6fa8f",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "45fb154efd5f",
+            "_type": "span",
+            "marks": [],
+            "text": "Jesus promised that the Holy Spirit would remain with His disciples forever. Ephesians 1:13–14 further reminds us that believers are sealed with the promised Holy Spirit."
+          }
+        ],
+        "markDefs": [],
+        "style": "normal"
+      },
+      {
+        "_key": "4ad3c820a1f9",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "34d7f5e27d8e",
+            "_type": "span",
+            "marks": [],
+            "text": "He is not present only during Sunday worship, prayer meetings, or moments of spiritual excitement. He is with us in our ordinary lives—in our workplaces, classrooms, homes, and even in seasons when God seems silent."
+          }
+        ],
+        "markDefs": [],
+        "style": "normal"
+      },
+      {
+        "_key": "5a84fe32990c",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "b9f848a26073",
+            "_type": "span",
+            "marks": [],
+            "text": "Emotions are not wrong. Tears, joy, and peace can be genuine responses to God's presence. However, they are not the foundation of our assurance."
+          }
+        ],
+        "markDefs": [],
+        "style": "normal"
+      },
+      {
+        "_key": "2db8079abe92",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "1899dba47b12",
+            "_type": "span",
+            "marks": [],
+            "text": "Sometimes, the work of the Holy Spirit is more evident in our willingness to forgive, resist temptation, obey Scripture, and love difficult people than in the emotions we experience during worship."
+          }
+        ],
+        "markDefs": [],
+        "style": "normal"
+      },
+      {
+        "_key": "04eb69c09861",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "4f98f7fbbc09",
+            "_type": "span",
+            "marks": [
+              "strong"
+            ],
+            "text": "The absence of a feeling does not mean the absence of the Holy Spirit."
+          }
+        ],
+        "markDefs": [],
+        "style": "normal"
+      },
+      {
+        "_key": "200404dfaa86",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "bb9c3d55a8d2",
+            "_type": "span",
+            "marks": [],
+            "text": "Continue praying even when it feels ordinary. Continue reading Scripture even when it requires discipline. Continue obeying God even when you don't feel inspired."
+          }
+        ],
+        "markDefs": [],
+        "style": "normal"
+      },
+      {
+        "_key": "23ad52f6d47c",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "5f943427b9d0",
+            "_type": "span",
+            "marks": [],
+            "text": "Our confidence rests in His promise, not in our emotions."
+          }
+        ],
+        "markDefs": [],
+        "style": "normal"
+      }
+    ],
+    "coverImage": {
+      "_type": "image",
+      "alt": "Worship in fog",
+      "asset": {
+        "_ref": "image-58d66c9b4a2e28cec30e965c1f17fe97d705b472-6000x4000-jpg",
+        "_type": "reference"
+      },
+      "caption": "Man raising hands in foggy nature"
+    },
+    "devotionalDate": "2026-12-22",
+    "mainScripture": {
+      "_type": "scriptureReference",
+      "book": "JHN",
+      "chapter": 14,
+      "verseEnd": 17,
+      "verseStart": 15
+    },
+    "prayerGuide": [
+      {
+        "_key": "f4976b61f599",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "9edc371d52e6",
+            "_type": "span",
+            "marks": [],
+            "text": "Start with gratitude by thanking God for the gift of the Holy Spirit. Ask Him to help you trust His promises beyond your current feelings, and to recognize His presence in your everyday routine. Invite His Spirit to shape your character, guide your decisions, and direct your actions, then close your prayer in Jesus’ name."
+          }
+        ],
+        "markDefs": [],
+        "style": "normal"
+      }
+    ],
+    "reflectionQuestions": [
+      "Have I been measuring God's presence based on what I feel?",
+      "How is the work of the Holy Spirit evident in my everyday life?",
+      "Am I pursuing a relationship with God or simply seeking spiritual experiences?"
+    ],
+    "slug": {
+      "_type": "slug",
+      "current": "more-than-an-emotion"
+    },
+    "summary": [
+      {
+        "_key": "794b3076e04e",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "ba47877e4a2f",
+            "_type": "span",
+            "marks": [],
+            "text": "The Holy Spirit’s presence goes beyond what we feel. Discover what it means to walk with Him daily, trust His abiding presence, and recognize His transforming work through obedience and spiritual growth."
+          }
+        ],
+        "markDefs": [],
+        "style": "normal"
+      }
+    ],
+    "title": "More Than an Emotion"
+  },
+  {
+    "_id": "fixture-future-devotional",
+    "category": {
+      "_id": "2f72ad90-3fb5-48ed-bb77-6a512be15edd",
+      "coverImage": {
+        "_type": "image",
+        "alt": "Hand raising for worship",
+        "asset": {
+          "_ref": "image-8417a9f5cc0fead0d66c0b2255ffbe6bcb9ec495-3000x2000-jpg",
+          "_type": "reference"
+        },
+        "caption": "Silhouette of people raising their hands"
+      },
+      "description": "Devotional related to Worship",
+      "name": "Worship",
+      "slug": {
+        "_type": "slug",
+        "current": "worship"
+      }
+    },
+    "companionScriptures": [],
+    "content": [],
+    "coverImage": {
+      "_type": "image",
+      "alt": "Worship in fog",
+      "asset": {
+        "_ref": "image-58d66c9b4a2e28cec30e965c1f17fe97d705b472-6000x4000-jpg",
+        "_type": "reference"
+      },
+      "caption": "Man raising hands in foggy nature"
+    },
+    "devotionalDate": "2026-12-23",
+    "mainScripture": {
+      "_type": "scriptureReference",
+      "book": "JHN",
+      "chapter": 14,
+      "verseEnd": 17,
+      "verseStart": 15
+    },
+    "prayerGuide": [],
+    "reflectionQuestions": [],
+    "slug": {
+      "current": "better-that-he-goes"
+    },
+    "summary": "A future reading for testing date visibility.",
+    "title": "Better That He Goes"
+  }
+]

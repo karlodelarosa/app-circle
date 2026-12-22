@@ -48,13 +48,13 @@ export function BibleChapterText({ reading, translation, book, chapter, referenc
   };
 
   return <>
-    {canHighlight && <div className="border-b border-line px-4 py-3 text-xs leading-5 text-muted sm:px-9">
+    {canHighlight && <div className="py-3 text-xs leading-5 text-muted">
       <p>Highlighting a verse shares it with your organization. Tap again to remove it and its shared update.</p>
       {!ready && !error && <p role="status">Loading your highlights…</p>}
       {notice && <p className="mt-1 text-olive" role="status">{notice}</p>}
       {error && <p className="mt-1 text-ink" role="alert">{error} {!ready && <button className="min-h-11 underline" onClick={() => setRetry((value) => value + 1)}>Reload highlights</button>}</p>}
     </div>}
-    <div aria-label="Chapter text" lang={translation === "asd" ? "tl" : "en"} className="bible-chapter px-4 py-5 font-display sm:px-9 sm:py-9" style={{ fontSize }}>
+    <div aria-label="Chapter text" lang={translation === "asd" ? "tl" : "en"} className="bible-chapter py-5 font-display sm:py-6" style={{ fontSize }}>
       {reading.blocks.map((block, index) => block.type === "heading"
         ? <h3 key={index} className="mb-4 mt-6 font-sans text-[13px] font-semibold text-olive first:mt-0 sm:mb-5 sm:mt-8 sm:text-sm">{block.text}</h3>
         : block.type === "verse" && block.number !== undefined && canHighlight

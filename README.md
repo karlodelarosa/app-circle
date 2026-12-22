@@ -75,6 +75,14 @@ previous/next chapter, text sizing, and a per-member last-opened location on the
 current device. A thin toolbar stays below the app header while scrolling;
 **Aa** opens the text-size controls. Chapter completion tracking is a later step.
 
+Bible links use URL filters: `/bible?book=EPH&chapter=1` opens Ephesians 1,
+and adding `&verse=13-14` shows only verses 13–14 (`&verse=13` selects one verse).
+The `translation` parameter is optional; the saved/default translation is used
+when it is omitted. URL book/chapter selections override the saved location.
+`verseStart`/`verseEnd` and `verses=13-14` are also accepted. Controls update the
+URL, translation changes retain the verse selection, and changing book/chapter
+clears it. Filtering does not automatically highlight or share any verse.
+
 In the Tagalog reader, tap a whole verse to highlight it and automatically share
 it to the **entire organization**. Tap again to remove both the highlight and
 its shared update. Personal highlights are saved per member and translation in
@@ -230,3 +238,7 @@ available during this review. Reassignment keeps existing links and media;
 gatherings with RSVP or attendance records cannot be moved.
 
 After saving the settings, Cloudflare will build and deploy every new commit pushed to `main`. Other branches can use the version command to create a version without replacing the production deployment.
+
+## Sanity devotionals
+
+Daily devotional readings use the existing ELGC Sanity production CMS. See [integration and local setup](docs/sanity-devotionals.md).

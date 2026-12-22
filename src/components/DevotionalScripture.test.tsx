@@ -1,0 +1,23 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DevotionalScripture } from "./DevotionalScripture";
+import { loadBiblePassage } from "../services/bible";
+vi.mock("../services/bible", () => ({ loadBiblePassage: vi.fn(), youVersionKey: "" }));
+afterEach(() => vi.resetAllMocks());
+const reference = { book: "JHN", chapter: 14, verseStart: 15, verseEnd: 17 };
+describe("main devotional scripture", () => {
+  it("prints the main passage in the page with translation and attribution", async () => {
+    vi.mocked(loadBiblePassage).mockResolvedValue({ blocks: [{ type: "verse", number: 15, text: "Keep my commands." }], notes: [], copyright: "Bible attribution" });
+    render(<DevotionalScripture reference={reference} />);
+    expect(await screen.findByText("Keep my commands.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "John 14:15–17" })).toBeInTheDocument();
+    expect(screen.getByText(/Tagalog/)).toBeInTheDocument();
+    expect(screen.getByText("Bible attribution")).toBeInTheDocument();
+  });
+  it("allows retry without hiding the rest of the devotional", async () => {
+    vi.mocked(loadBiblePassage).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ blocks: [{ type: "verse", number: 15, text: "Keep my commands." }], notes: [], copyright: "Bible attribution" });
+    render(<DevotionalScripture reference={reference} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Retry scripture" }));
+    expect(await screen.findByText("Keep my commands.")).toBeInTheDocument();
+  });
+});

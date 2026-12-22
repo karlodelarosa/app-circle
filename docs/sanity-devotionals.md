@@ -1,0 +1,92 @@
+# Sanity devotionals
+
+Circles reads the existing ELGC CMS (`7nvpldws`, `production`) through
+`GET /api/devotionals`. It uses API version `2026-12-22`, the `published`
+perspective, and Sanity's API CDN. No Sanity content is created or modified.
+
+`src/sanity/queries.ts` is copied unchanged from
+[elgc-content/src/queries.ts](https://github.com/karlodelarosa/elgc-content/blob/main/src/queries.ts).
+Keep it aligned with that source when the CMS changes. It supplies the Manila date
+helper and date, category, and slug queries, including reusable-image projections.
+The endpoint adds a category-list query for topic navigation. The landing page
+uses `view=library` with `q`, `category`, `sort=newest|oldest`, and `page` filters.
+Library results contain six summary cards per page plus a total count; the daily
+feature is fetched independently with the existing CMS date query. Future-dated
+readings remain excluded from the library until the selected reading date.
+
+- `/devotionals`: today's featured reading and the latest published readings on or before today, using the Asia/Manila calendar date.
+- `/devotionals?date=2026-12-22`: readings for a specific date.
+- `/devotionals?category=worship`: published topic readings up to the selected date.
+- `/devotionals/more-than-an-emotion`: a published reading by slug.
+
+A missing daily reading displays an empty state; it never silently substitutes a
+previous day's devotional. The reader supports Portable Text summaries, content,
+and prayer guides; legacy string summaries; inline and reusable images; reflection
+questions; and scripture links to Circles' Bible reader. The existing Circles theme
+is retained. The reading layout uses a cover header, a dedicated Personal Reflection
+card, and a desktop companion sidebar with section links, Prayer Guide, and Further
+Reading. Further Reading comes from the CMS `companionScriptures` field. On mobile,
+companion cards stack after the teaching and reflection, with section shortcuts
+below the header. Only populated fields produce cards. The main scripture passage
+is displayed below the summary using Circles' existing Bible providers (NIV when
+configured, otherwise Ang Salita ng Diyos in Tagalog), limited to the CMS verse
+range and shown with its attribution. The cover reference jumps to that passage;
+Further Reading still opens the Bible reader.
+
+Progress tracking, saved readings, and reading preferences are outside
+this initial integration.
+
+## Copying and sharing
+
+The icon-only button on the cover copies the canonical devotional URL without
+query parameters or section fragments. The Cloudflare worker injects per-reading
+Open Graph and Twitter metadata into the initial HTML, so crawlers can read the
+published title, plain-text summary, and thumbnail without running JavaScript.
+Cover images use Sanity's image CDN at 1200 × 630; readings without a cover use
+the existing devotional placeholder. Metadata responses cache for 60 seconds.
+The existing reader route and sign-in behavior are unchanged.
+
+## Access and local development
+
+The production dataset was verified readable without a token. The browser calls
+Circles' own origin, and only the worker calls Sanity. Sanity CORS changes are not
+needed. Vite development and preview use the same endpoint implementation.
+
+Run `npm run dev` for local development. Production uses the Cloudflare worker;
+`wrangler.jsonc` routes `/api/*` and `/devotionals/*` through the worker before static assets. Serve the
+build with the worker rather than a static-only host.
+
+If the dataset becomes private, store a read credential as the Cloudflare secret
+`SANITY_API_READ_TOKEN` (`npx wrangler secret put SANITY_API_READ_TOKEN`). For local
+Vite use an uncommitted `.env.local`; for local Wrangler use an uncommitted
+`.dev.vars`. Never prefix this credential with `VITE_` or commit it. The endpoint
+uses it only in the server's Sanity Authorization header. The endpoint intentionally
+serves published devotional content to app consumers; it does not serve drafts.
+
+Responses are cached for 60 seconds in addition to Sanity CDN caching. Failures
+are not cached and expose a generic retry message. The PWA excludes API requests
+from its navigation fallback.
+
+## Verification
+
+Unit and component tests cover Manila date boundaries, endpoint configuration,
+credential handling, failure states, rendering, unsafe links, and reading navigation.
+`e2e/devotionals.spec.ts` checks the December 22, 2026 reading fixture on
+desktop and mobile, including reload, topic browsing, empty states, accessibility,
+and horizontal overflow. Provider responses in UI tests use fixed fixtures so network delays and author
+edits cannot change test outcomes. Live production API and sharing metadata are
+verified separately after deployment.
+
+## Release and rollback
+
+Release 0.3.0 includes the Sanity integration, devotional landing and reader,
+sharing metadata, inline main scripture, Bible URL filters, and Bible layout
+updates. It uses the existing Sanity production dataset and existing Supabase
+schema. Deploy the production build with the Cloudflare worker and verify
+`/healthz`, `/api/devotionals?view=library`, and a devotional detail page's initial
+Open Graph metadata.
+
+The preceding production Worker version is
+`4a1d5e16-d2c1-4411-943b-c7fc94c51cbf`. If critical reading, sign-in, or public
+submission flows regress, run `npx wrangler rollback` targeting that version and
+repeat the health and public-submit checks. No content rollback is required.

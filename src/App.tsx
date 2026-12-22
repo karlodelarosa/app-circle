@@ -35,6 +35,7 @@ import {
 
 const MembersPage = lazy(() => import("./pages/CommunityPages").then((module) => ({ default: module.MembersPage })));
 const HomePage = lazy(() => import("./pages/HomePage").then((module) => ({ default: module.HomePage })));
+const DevotionalsPage = lazy(() => import("./pages/DevotionalsPage").then((module) => ({ default: module.DevotionalsPage })));
 const BiblePage = lazy(() => import("./pages/BiblePage").then((module) => ({ default: module.BiblePage })));
 const ChallengeComposePage = lazy(() => import("./pages/ChallengeComposePage").then((module) => ({ default: module.ChallengeComposePage })));
 const ChallengesPage = lazy(() => import("./pages/ChallengesPage").then((module) => ({ default: module.ChallengesPage })));
@@ -143,6 +144,8 @@ export default function App() {
         <Route path="/gatherings/:id/:mode" element={<GatheringDetailPage />} />
         <Route path="/people" element={<Navigate to="/circles" replace />} />
         <Route path="/prayer" element={<PrayerPage />} />
+        <Route path="/devotionals" element={<DeferredPage><DevotionalsPage /></DeferredPage>} />
+        <Route path="/devotionals/:slug" element={<DeferredPage><DevotionalsPage /></DeferredPage>} />
         <Route path="/bible" element={<DeferredPage><BiblePage /></DeferredPage>} />
         <Route path="/challenges" element={<DeferredPage><ChallengesPage /></DeferredPage>} />
         <Route path="/challenges/:challengeId/complete" element={<DeferredPage><ChallengeComposePage /></DeferredPage>} />

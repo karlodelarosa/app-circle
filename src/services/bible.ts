@@ -82,11 +82,27 @@ export async function loadBibleChapter(translation: BibleTranslation, book: stri
       copyright: "Biblica® Open Ang Salita ng Diyos™. Copyright © 2009, 2011, 2014, 2025 by Biblica, Inc. Used under CC BY-SA 4.0. Unmodified Scripture text.",
     };
   }
+  return loadNivPassage(`${book}.${chapter}`, signal, appKey);
+}
+
+async function loadNivPassage(passageId: string, signal: AbortSignal | undefined, appKey: string): Promise<BibleChapter> {
   const id = await nivId(appKey, signal);
   const metadata = await request<{ copyright: string }>(`https://api.youversion.com/v1/bibles/${id}`, signal, appKey);
-  const passage = await request<{ content: string }>(`https://api.youversion.com/v1/bibles/${id}/passages/${book}.${chapter}?format=text`, signal, appKey);
+  const passage = await request<{ content: string }>(`https://api.youversion.com/v1/bibles/${id}/passages/${passageId}?format=text`, signal, appKey);
   if (!passage.content?.trim() || !metadata.copyright?.trim()) throw new Error("This chapter or its attribution is unavailable. Please try again.");
   return { blocks: [{ type: "text", text: passage.content }], notes: [], copyright: metadata.copyright };
+}
+
+export async function loadBiblePassage(translation: BibleTranslation, book: string, chapter: number, verseStart: number, verseEnd = verseStart, signal?: AbortSignal, appKey = youVersionKey): Promise<BibleChapter> {
+  if (!/^[A-Z0-9]{3}$/.test(book) || !Number.isInteger(chapter) || chapter < 1 ||
+      !Number.isInteger(verseStart) || verseStart < 1 || !Number.isInteger(verseEnd) || verseEnd < verseStart || verseEnd > 176)
+    throw new Error("Choose a valid scripture reference.");
+  if (translation === "niv") return loadNivPassage(`${book}.${chapter}.${verseStart}${verseEnd > verseStart ? `-${verseEnd}` : ""}`, signal, appKey);
+  const reading = await loadBibleChapter(translation, book, chapter, signal, appKey);
+  const blocks = reading.blocks.filter((block) => block.type === "verse" && block.number !== undefined && block.number >= verseStart && block.number <= verseEnd);
+  if (new Set(blocks.map((block) => block.number)).size !== verseEnd - verseStart + 1)
+    throw new Error("This passage is unavailable. Please try again.");
+  return { ...reading, blocks, notes: reading.notes.filter((note) => note.verse >= verseStart && note.verse <= verseEnd) };
 }
 
 export function adjacentChapter(books: BibleBook[], bookId: string, chapter: number, direction: 1 | -1): { book: string; chapter: number } | null {

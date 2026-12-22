@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { Link, MemoryRouter, useLocation } from "react-router-dom";
 import { BiblePage } from "./BiblePage";
-import { loadBibleBooks, loadBibleChapter } from "../services/bible";
+import { loadBibleBooks, loadBibleChapter, loadBiblePassage } from "../services/bible";
 import { loadBibleHighlights, setBibleHighlight } from "../services/bibleHighlights";
 
 vi.mock("../services/bibleHighlights", () => ({ loadBibleHighlights: vi.fn(), setBibleHighlight: vi.fn() }));
@@ -13,10 +13,12 @@ vi.mock("../services/bible", async (original) => ({
   youVersionKey: "",
   loadBibleBooks: vi.fn(),
   loadBibleChapter: vi.fn(),
+  loadBiblePassage: vi.fn(),
 }));
-const books = [{ id: "JHN", name: "Juan", chapters: [1, 2] }, { id: "ACT", name: "Mga Gawa", chapters: [1] }];
+const books = [{ id: "JHN", name: "Juan", chapters: [1, 2] }, { id: "ACT", name: "Mga Gawa", chapters: [1] }, { id: "EPH", name: "Efeso", chapters: [1, 2] }];
 
-function open(path = "/bible") { return render(<MemoryRouter initialEntries={[path]}><BiblePage /></MemoryRouter>); }
+function LocationProbe() { return <output aria-label="Reading URL">{useLocation().search}</output>; }
+function open(path = "/bible") { return render(<MemoryRouter initialEntries={[path]}><Link to="/bible?book=EPH&chapter=2">Open Ephesians</Link><BiblePage /><LocationProbe /></MemoryRouter>); }
 
 describe("Bible reader", () => {
   beforeEach(() => {
@@ -24,6 +26,7 @@ describe("Bible reader", () => {
     vi.mocked(loadBibleHighlights).mockResolvedValue([]);
     vi.mocked(setBibleHighlight).mockResolvedValue("highlight-id");
     vi.mocked(loadBibleBooks).mockResolvedValue(books);
+    vi.mocked(loadBiblePassage).mockResolvedValue({ blocks: [{ type: "verse", number: 13, text: "Selected passage" }], notes: [], copyright: "Translation attribution" });
     vi.mocked(loadBibleChapter).mockResolvedValue({ blocks: [{ type: "verse", number: 1, text: "Scripture text" }], notes: [], copyright: "Translation attribution" });
   });
   afterEach(() => vi.clearAllMocks());
@@ -44,6 +47,49 @@ describe("Bible reader", () => {
     expect(screen.getByLabelText("Chapter")).toHaveValue("2");
   });
 
+  it("honors URL book and chapter without translation over a saved John reading", async () => {
+    localStorage.setItem("circles:bible-location:org:person", JSON.stringify({ translation: "asd", book: "JHN", chapter: 2 }));
+    open("/bible?book=EPH&chapter=1");
+    await screen.findByText("Scripture text");
+    expect(loadBibleChapter).toHaveBeenLastCalledWith("asd", "EPH", 1, expect.any(AbortSignal));
+    expect(screen.getByLabelText("Book")).toHaveValue("EPH");
+    expect(screen.getByLabelText("Chapter")).toHaveValue("1");
+    expect(screen.getAllByRole("heading", { name: "Efeso 1" })).toHaveLength(2);
+  });
+  it("responds to query-only navigation and writes control changes back to the URL", async () => {
+    open();
+    await screen.findByText("Scripture text");
+    fireEvent.click(screen.getByRole("link", { name: "Open Ephesians" }));
+    await waitFor(() => expect(loadBibleChapter).toHaveBeenLastCalledWith("asd", "EPH", 2, expect.any(AbortSignal)));
+    await screen.findByText("Scripture text");
+    fireEvent.change(screen.getByLabelText("Chapter"), { target: { value: "1" } });
+    await waitFor(() => expect(screen.getByLabelText("Reading URL")).toHaveTextContent("translation=asd&book=EPH&chapter=1"));
+    expect(screen.getByLabelText("Book")).toHaveValue("EPH");
+  });
+  it.each(["verse=13-14", "verseStart=13&verseEnd=14", "verses=13-14"])("loads the requested verse range from %s", async (query) => {
+    open(`/bible?book=EPH&chapter=1&${query}`);
+    await screen.findByText("Selected passage");
+    expect(loadBiblePassage).toHaveBeenLastCalledWith("asd", "EPH", 1, 13, 14, expect.any(AbortSignal));
+    expect(loadBibleChapter).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: /^Highlight Efeso 1:13 / })).toBeInTheDocument();
+  });
+  it("preserves a verse filter across translation changes and clears it for another chapter", async () => {
+    open("/bible?book=EPH&chapter=1&verse=13");
+    await screen.findByText("Selected passage");
+    fireEvent.change(screen.getByLabelText("Translation"), { target: { value: "niv" } });
+    await waitFor(() => expect(loadBiblePassage).toHaveBeenLastCalledWith("niv", "EPH", 1, 13, 13, expect.any(AbortSignal)));
+    await screen.findByText("Selected passage");
+    expect(screen.getByLabelText("Reading URL")).toHaveTextContent("verse=13");
+    fireEvent.change(screen.getByLabelText("Chapter"), { target: { value: "2" } });
+    await screen.findByText("Scripture text");
+    expect(screen.getByLabelText("Reading URL")).not.toHaveTextContent("verse=");
+  });
+  it("rejects a reversed verse range without loading a different reading", async () => {
+    open("/bible?book=EPH&chapter=1&verse=14-13");
+    await screen.findByRole("alert");
+    expect(loadBibleChapter).not.toHaveBeenCalled();
+    expect(loadBiblePassage).not.toHaveBeenCalled();
+  });
   it("preserves book/chapter when switching to NIV and never substitutes text", async () => {
     open("/bible?translation=asd&book=JHN&chapter=2");
     await screen.findByText("Scripture text");

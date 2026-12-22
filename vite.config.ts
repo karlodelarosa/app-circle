@@ -1,4 +1,5 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type ViteDevServer, type PreviewServer } from "vite";
+import { handleDevotionals } from "./worker/devotionals";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
@@ -8,6 +9,18 @@ export default defineConfig(({ mode }) => {
   const supabaseKey = mode === "e2e" ? "" : env.VITE_SUPABASE_PUBLISHABLE_OR_ANON_KEY || "";
   const turnstileSiteKey = mode === "e2e" ? "" : env.VITE_TURNSTILE_SITE_KEY || "";
 
+  // The same server-only endpoint is available in local development and preview.
+  const devotionalMiddleware = (server: ViteDevServer | PreviewServer) => {
+    server.middlewares.use(async (req, res, next) => {
+      if (req.url?.split("?")[0] !== "/api/devotionals") return next();
+      const response = await handleDevotionals(new Request(new URL(req.url, "http://localhost"), { method: req.method }), {
+        SANITY_API_READ_TOKEN: env.SANITY_API_READ_TOKEN,
+      });
+      res.statusCode = response.status;
+      response.headers.forEach((value, key) => res.setHeader(key, value));
+      res.end(await response.text());
+    });
+  };
   return {
     define: {
       "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(supabaseUrl),
@@ -16,6 +29,7 @@ export default defineConfig(({ mode }) => {
       "import.meta.env.VITE_TURNSTILE_SITE_KEY": JSON.stringify(turnstileSiteKey),
     },
     plugins: [
+      { name: "devotional-api", configureServer: devotionalMiddleware, configurePreviewServer: devotionalMiddleware },
       react(),
       VitePWA({
         registerType: "prompt",
@@ -50,6 +64,7 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           navigateFallback: "/index.html",
+          navigateFallbackDenylist: [/^\/api\//],
           globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2}"],
         },
       }),

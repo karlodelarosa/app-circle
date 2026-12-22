@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — December 22, 2026
+
+- Connected daily devotionals to the existing ELGC Sanity CMS, including rich text and reusable images.
+- Added featured readings, topic browsing, search, sorting, pagination, reflection, prayer, and further reading.
+- Added inline main scripture, copy-link actions, and devotional-specific sharing thumbnails.
+- Fixed Bible book, chapter, and verse URL filters and widened the Bible heading and banner while preserving reading width.
+- Updated the development DOM parser dependency to address its published denial-of-service advisory.
+
 ## 0.2.0 — December 21, 2026
 
 - Added five scheduled weekly Circle challenges and challenge-tagged feed stories.

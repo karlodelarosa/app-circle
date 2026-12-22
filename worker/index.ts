@@ -1,3 +1,6 @@
+import { createImageUrlBuilder } from "@sanity/image-url";
+import type { Devotional, DevotionalResponse } from "../src/services/devotionals";
+import { handleDevotionals } from "./devotionals";
 import { cleanupChallengeUploads } from "./challengeCleanup";
 import { GATHERING_SHARE_PREVIEW_VERSION } from "../src/lib/sharePreview";
 
@@ -7,6 +10,7 @@ interface AssetFetcher {
 
 export interface WorkerEnv {
   ASSETS: AssetFetcher;
+  SANITY_API_READ_TOKEN?: string;
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
@@ -52,6 +56,7 @@ const escapeHtml = (value: unknown) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 
+const devotionalRoute = /^\/devotionals\/([^/]+)\/?$/;
 const gatheringRoute = /^\/([^/]+)\/gatherings\/([^/]+)\/?$/;
 const gatheringImageRoute = "/__share/gathering-image";
 const galleryImageRoute = "/__media/gallery-image";
@@ -379,6 +384,66 @@ async function gatheringHtml(request: Request, env: WorkerEnv) {
   return new Response(html, { status: 200, headers });
 }
 
+async function devotionalHtml(request: Request, env: WorkerEnv) {
+  const canonical = new URL(request.url);
+  const match = canonical.pathname.match(devotionalRoute);
+  if (!match) return null;
+  let slug: string;
+  try { slug = decodeURIComponent(match[1]); } catch { return null; }
+  const endpoint = new URL("/api/devotionals", canonical);
+  endpoint.searchParams.set("slug", slug);
+  const response = await handleDevotionals(new Request(endpoint), env);
+  if (!response.ok) return null;
+  const { devotions } = await response.json() as DevotionalResponse;
+  const reading: Devotional | undefined = devotions[0];
+  if (!reading) return null;
+
+  canonical.pathname = `/devotionals/${encodeURIComponent(reading.slug.current)}`;
+  canonical.search = "";
+  canonical.hash = "";
+  const title = `${reading.title} | Circles`;
+  const summary = typeof reading.summary === "string" ? reading.summary : reading.summary?.flatMap((block) =>
+    "children" in block ? block.children.map((child) => typeof child.text === "string" ? child.text : "").join("") : [],
+  ).join(" ");
+  const description = (summary || "A daily devotional to read, reflect, and grow together.").replace(/\s+/g, " ").trim().slice(0, 220);
+  let image = new URL("/assets/devotional-table.webp", canonical).href;
+  let coverImage = false;
+  if (reading.coverImage?.asset?._ref) {
+    try {
+      image = createImageUrlBuilder({ projectId: "7nvpldws", dataset: "production" })
+        .image(reading.coverImage).width(1200).height(630).fit("crop").format("jpg").url();
+      coverImage = true;
+    } catch { /* Older readings may not have a valid cover asset. */ }
+  }
+  const metadata = `
+    <link rel="canonical" href="${escapeHtml(canonical.href)}" />
+    <meta name="description" content="${escapeHtml(description)}" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Circles" />
+    <meta property="og:title" content="${escapeHtml(title)}" />
+    <meta property="og:description" content="${escapeHtml(description)}" />
+    <meta property="og:url" content="${escapeHtml(canonical.href)}" />
+    <meta property="og:image" content="${escapeHtml(image)}" />
+    <meta property="og:image:alt" content="${escapeHtml(reading.coverImage?.alt || reading.title)}" />
+    ${coverImage ? '<meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:type" content="image/jpeg" />' : ""}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${escapeHtml(title)}" />
+    <meta name="twitter:description" content="${escapeHtml(description)}" />
+    <meta name="twitter:image" content="${escapeHtml(image)}" />`;
+  const shell = await env.ASSETS.fetch(new Request(new URL("/index.html", canonical), { headers: request.headers }));
+  if (!shell.ok) return null;
+  const html = (await shell.text())
+    .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`)
+    .replace(/\s*<meta\s+name=["']description["'][^>]*>/i, "")
+    .replace("</head>", `${metadata}\n</head>`);
+  const headers = new Headers(shell.headers);
+  headers.set("content-type", "text/html; charset=UTF-8");
+  headers.set("cache-control", "public, max-age=0, s-maxage=60");
+  headers.delete("content-length");
+  headers.delete("etag");
+  return new Response(html, { headers });
+}
+
 async function gatheringImage(request: Request, env: WorkerEnv) {
   const url = new URL(request.url);
   const organization = url.searchParams.get("organization")?.trim();
@@ -453,6 +518,8 @@ export async function handleRequest(
 ) {
   const requestUrl = new URL(request.url);
   const id = requestId(request);
+  if (requestUrl.pathname === "/api/devotionals")
+    return secureResponse(await handleDevotionals(request, env), id);
   if (requestUrl.pathname === healthRoute && request.method === "GET")
     return healthResponse(env, id);
   if (requestUrl.pathname === clientTelemetryRoute && request.method === "POST")
@@ -465,12 +532,13 @@ export async function handleRequest(
   }
   const isImage = requestUrl.pathname === gatheringImageRoute;
   const isGalleryImage = requestUrl.pathname === galleryImageRoute;
+  const isDevotional = devotionalRoute.test(requestUrl.pathname);
   const isGathering = Boolean(routeParts(requestUrl.pathname));
   const isOrganization = organizationRoute.test(requestUrl.pathname);
   const isHead = request.method === "HEAD";
   if (
     (request.method !== "GET" && !isHead) ||
-    (!isImage && !isGalleryImage && !isGathering && !isOrganization)
+    (!isImage && !isGalleryImage && !isDevotional && !isGathering && !isOrganization)
   )
     return secureResponse(await env.ASSETS.fetch(request), id);
 
@@ -483,7 +551,9 @@ export async function handleRequest(
   if (cached) return secureResponse(cached, id);
 
   try {
-    const response = isGalleryImage
+    const response = isDevotional
+      ? await devotionalHtml(request, env)
+      : isGalleryImage
       ? await galleryImage(request, env)
       : isImage
       ? await gatheringImage(request, env)
@@ -499,7 +569,7 @@ export async function handleRequest(
     console.error(JSON.stringify({
       event: "worker_request_failed",
       requestId: id,
-      route: isGalleryImage ? galleryImageRoute : isImage ? gatheringImageRoute : isGathering ? gatheringRoute.source : organizationRoute.source,
+      route: isDevotional ? devotionalRoute.source : isGalleryImage ? galleryImageRoute : isImage ? gatheringImageRoute : isGathering ? gatheringRoute.source : organizationRoute.source,
       errorType: error instanceof Error ? error.name : "UnknownError",
     }));
     // The SPA still provides its normal not-found and retry experience.
