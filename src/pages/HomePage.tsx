@@ -21,13 +21,13 @@ export function HomePage() {
   const activePrayers = prayers.filter((prayer) => !prayer.isAnswered).slice(0, 3);
 
   return (
-    <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
-      <div className="min-w-0">
+    <div className="home-page grid gap-8 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
+      <div className="home-feed min-w-0">
         <div className="mb-6 xl:hidden"><BibleReadingCard /></div>
         <CommunityFeed beforeComposer={<HomeChallengeCard />} />
       </div>
 
-      <aside className="space-y-6 xl:sticky xl:top-24" aria-label="Community summaries">
+      <aside className="home-summaries space-y-6 xl:sticky xl:top-24" aria-label="Community summaries">
         <div className="hidden xl:block"><BibleReadingCard /></div>
         <ChallengeProgressCards/>
         <section className="paper-panel overflow-hidden" aria-labelledby="upcoming-events-title">

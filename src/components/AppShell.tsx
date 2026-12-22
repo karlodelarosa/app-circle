@@ -19,7 +19,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useCircles } from "../AppContext";
 import { Avatar } from "./Avatar";
@@ -174,6 +174,20 @@ export function AppShell() {
   const { data, demoMode, refresh, signOut, toast } = useCircles();
   const { enabled: challengesEnabled } = useChallengeSchedule();
   const { pathname } = useLocation();
+  const shellRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const hasData = Boolean(data);
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    const shell = shellRef.current;
+    if (!header || !shell) return;
+    const measure = () => shell.style.setProperty("--app-controls-clearance", `${header.getBoundingClientRect().width + 16}px`);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [hasData]);
   if (!data) return null;
   const base = "/";
   const canLead =
@@ -265,7 +279,7 @@ export function AppShell() {
         : { to: standaloneFallback, label: "Back" };
   const ContentContainer = pathname.startsWith("/community") ? "div" : "main";
   return (
-    <div className="min-h-screen bg-parchment text-ink">
+    <div ref={shellRef} className="min-h-screen bg-parchment text-ink">
       <PwaRefreshController refresh={refresh} />
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 border-r border-line bg-paper/95 px-6 py-7 lg:flex lg:flex-col">
         <Link to="/">
@@ -297,13 +311,10 @@ export function AppShell() {
         </nav>
       </aside>
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-10 flex h-[72px] items-center justify-between border-b border-line/80 bg-parchment/90 px-5 backdrop-blur-md lg:px-10">
+        <header ref={headerRef} className="app-global-header sticky top-0 z-10 flex h-[72px] items-center justify-between border-b border-line/80 bg-parchment/90 px-5 backdrop-blur-md lg:px-10">
           <div className="lg:hidden">
             <Brand />
           </div>
-          <p className="hidden text-sm text-muted lg:block">
-            Participation, not administration.
-          </p>
           <div className="flex items-center gap-3">
             {demoMode && (
               <span className="hidden items-center gap-1.5 rounded-full bg-paper px-3 py-1.5 text-xs text-muted ring-1 ring-line sm:flex">
@@ -328,7 +339,7 @@ export function AppShell() {
           backLabel={standaloneBack.label}
           hidden={topLevel.includes(pathname) || (isMember && pathname === memberHome)}
         />
-        <ContentContainer className={`mx-auto ${pathname === "/gatherings" || pathname === "/devotionals" || pathname.startsWith("/devotionals/") ? "max-w-[1480px]" : "max-w-6xl"} px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8`}>
+        <ContentContainer className={`app-content mx-auto ${pathname === "/gatherings" || pathname === "/devotionals" || pathname.startsWith("/devotionals/") ? "max-w-[1480px]" : "max-w-6xl"} px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8`}>
           <RouteOutlet />
         </ContentContainer>
       </div>

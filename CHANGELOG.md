@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — December 22, 2026
+
+- Opened devotional reading to signed-out visitors and refreshed shared-link previews.
+- Replaced NIV with public-domain BSB and ASV, including selectable verse highlights.
+- Collapsed mobile devotional section shortcuts into an icon dropdown.
+- Removed the desktop header row and slogan while keeping notifications and account controls at the top right; mobile navigation is unchanged.
+
 ## 0.3.1 — December 22, 2026
 
 - Preserved health, telemetry, and existing public sharing routes before the SPA asset fallback.
