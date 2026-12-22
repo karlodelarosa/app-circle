@@ -16,6 +16,7 @@ vi.mock("./lib/supabase", () => ({
   isSupabaseConfigured: false,
   supabase: null,
 }));
+vi.mock("./services/devotionals", async (original) => ({ ...await original<typeof import("./services/devotionals")>(), loadDevotionals: vi.fn().mockResolvedValue({ devotions: [{ _id: "public-reading", title: "Public devotional", slug: { current: "public-reading" }, devotionalDate: "2026-12-22", content: "Read without signing in." }], categories: [], date: "2026-12-22" }) }));
 const testSession = {
   access_token: "test-token",
   refresh_token: "test-refresh-token",
@@ -1895,4 +1896,11 @@ describe("Circles MVP", () => {
       screen.getByRole("checkbox", { name: /confirmed their consent/i }),
     ).toBeRequired();
   });
+});
+
+it("opens shared devotionals without a member session", async () => {
+  renderApp("/devotionals/public-reading", false);
+  expect(await screen.findByRole("heading", { name: "Public devotional" })).toBeInTheDocument();
+  expect(screen.getByText("Read without signing in.")).toBeInTheDocument();
+  expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
 });

@@ -53,7 +53,7 @@ describe("devotional readings", () => {
     const button = await screen.findByRole("button", { name: "Copy devotional link" });
     expect(button.textContent).toBe("");
     fireEvent.click(button);
-    await waitFor(() => expect(copyText).toHaveBeenCalledWith(`${window.location.origin}/devotionals/walk-with-him`));
+    await waitFor(() => expect(copyText).toHaveBeenCalledWith(`${window.location.origin}/devotionals/walk-with-him?share=2`));
     expect(await screen.findByRole("status")).toHaveTextContent("Link copied");
   });
   it("shows a copy failure without claiming that the link was copied", async () => {
@@ -74,4 +74,21 @@ describe("devotional readings", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("link", { name: /Walk with Him/ })).toBeInTheDocument();
   });
+});
+
+it("toggles mobile section shortcuts and closes after choosing a section or pressing Escape", async () => {
+  vi.mocked(loadDevotionals).mockResolvedValue({ date: "2026-12-22", devotions: [reading], categories: [] });
+  open("/devotionals/walk-with-him");
+  const toggle = await screen.findByRole("button", { name: "Reading sections" });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(toggle.textContent).toBe("");
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const shortcuts = screen.getByRole("navigation", { name: "Reading sections" });
+  expect(within(shortcuts).getAllByRole("link")).toHaveLength(4);
+  fireEvent.click(within(shortcuts).getByRole("link", { name: "Prayer Guide" }));
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(toggle);
+  fireEvent.keyDown(toggle, { key: "Escape" });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
 });

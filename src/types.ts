@@ -338,7 +338,7 @@ export interface CommunityMemberProfile {
 }
 
 export interface BibleReadingHighlight {
-  translation: "niv" | "asd";
+  translation: "niv" | "asd" | "bsb" | "asv";
   book: string;
   chapter: number;
   verse: number;

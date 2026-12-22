@@ -96,30 +96,27 @@ the highlights table are not permitted. The feed retains its existing post type
 and social permissions, with additional Scripture metadata for the reading card.
 Run `supabase/tests/bible_highlights.sql` against a staging database after migration.
 Without the migration, reading remains available and highlighting displays a retry
-message. NIV access is still pending app registration/license acceptance; its
-current plain-text reader does not yet provide selectable verses for highlighting.
+message. BSB and ASV support selectable verse highlights alongside Tagalog.
+Apply `supabase/migrations/20261222010000_english_bible_translations.sql`
+before deploying the English reader update.
 
 Tagalog uses **Biblica® Open Ang Salita ng Diyos™** (`tgl_bib`) from the
 [Free Use Bible API](https://bible.helloao.org/docs/), with attribution and a
 CC BY-SA 4.0 license link displayed in the reader.
 
-English uses **NIV** through [YouVersion Platform](https://platform.youversion.com/).
-Its public documentation offers free developer access including NIV; access for
-Circles is not activated until its app has been registered and the appropriate
-Bible license accepted:
+English uses **Berean Standard Bible** (`BSB`) and **American Standard Version
+(1901)** (`eng_asv`) through the same Free Use Bible API. Both are public domain
+and require no app key. Devotional main passages use BSB. The Bible reader retains
+Tagalog as the initial choice, remembers the last successful selection, and moves
+legacy NIV links and saved locations to BSB while preserving book/chapter.
+Existing NIV highlights keep their original attribution and label.
 
-1. Register Circles as a web application in YouVersion Platform.
-2. Accept the NIV license and enable NIV for that app.
-3. Add its web app key as `VITE_YOUVERSION_APP_KEY` in `.env.local` and the
-   Cloudflare build variables, then rebuild. Vite values are browser-visible;
-   use the Platform app key, never a user access token.
-
-The reader discovers the NIV version from the app's licensed English catalog;
-it does not assume an ID or substitute another translation. Without a key,
-Tagalog is the initial reading language and choosing NIV explains its availability.
-An invalid key or missing license produces an actionable error. NIV text is fetched
-as plain text with the provider's copyright notice and is not stored locally.
-See [YouVersion API setup](https://developers.youversion.com/api-usage).
+Devotional library and detail routes are public without signing in; signed-in
+members keep the app navigation. The worker inserts title, summary and cover-image
+Open Graph/Twitter metadata into initial HTML for crawlers. Copied devotional links
+include a `share` version to refresh previously cached previews; canonical URLs
+remain clean. On mobile, the icon below the cover expands section shortcuts and
+closes after selection, Escape, or focus leaving the menu.
 
 ## Deploying to Cloudflare
 

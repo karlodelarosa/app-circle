@@ -7,7 +7,7 @@ export function BibleHighlightCard({ reading }: { reading: BibleReadingHighlight
   return <div>
     <div className="bible-highlight-card relative overflow-hidden rounded-2xl border border-line bg-parchment px-5 pb-12 pt-5 sm:px-7 sm:pt-7">
       <div className="relative z-[1] border-l-[3px] border-olive pl-4">
-        <div className="flex flex-wrap items-center gap-3"><h2 className="font-display text-2xl sm:text-3xl">{reading.reference}</h2><span className="rounded-full bg-paper px-3 py-1 text-xs font-medium text-olive">{reading.translation === "niv" ? "NIV" : "ASD"}</span></div>
+        <div className="flex flex-wrap items-center gap-3"><h2 className="font-display text-2xl sm:text-3xl">{reading.reference}</h2><span className="rounded-full bg-paper px-3 py-1 text-xs font-medium text-olive">{reading.translation.toUpperCase()}</span></div>
         <blockquote className="mt-4 break-words font-display text-xl leading-relaxed sm:text-2xl" lang={reading.translation === "asd" ? "tl" : "en"}><mark className="bible-highlight">{reading.text}</mark></blockquote>
       </div>
       <div className="bible-landscape" aria-hidden="true" />

@@ -1,8 +1,8 @@
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { lazy, Suspense, type ReactNode } from "react";
 import { useCircles } from "./AppContext";
 import { ChallengeScheduleProvider } from "./hooks/useChallengeSchedule";
-import { AppShell } from "./components/AppShell";
+import { AppShell, Brand } from "./components/AppShell";
 import { CirclePage } from "./pages/CirclePage";
 import { ContentPage } from "./pages/ContentPage";
 import { ConnectionsPage } from "./pages/ConnectionsPage";
@@ -112,6 +112,17 @@ function ProtectedApp() {
   if (!data) return <LoadingScreen />;
   return <ChallengeScheduleProvider><AppShell /></ChallengeScheduleProvider>;
 }
+function DevotionalAccess() {
+  const { session } = useCircles();
+  if (session) return <ProtectedApp />;
+  return <div className="min-h-screen bg-parchment">
+    <header className="border-b border-line bg-paper"><div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-8">
+      <Link to="/devotionals"><Brand /></Link>
+      <Link to="/sign-in" className="secondary-button">Sign in</Link>
+    </div></header>
+    <main className="mx-auto max-w-7xl px-4 py-6 sm:px-8"><Outlet /></main>
+  </div>;
+}
 function HomeEntry() {
   return <DeferredPage><HomePage /></DeferredPage>;
 }
@@ -134,6 +145,10 @@ export default function App() {
       <Route path="/sign-in" element={<RootEntry />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route element={<DevotionalAccess />}>
+        <Route path="/devotionals" element={<DeferredPage><DevotionalsPage /></DeferredPage>} />
+        <Route path="/devotionals/:slug" element={<DeferredPage><DevotionalsPage /></DeferredPage>} />
+      </Route>
       <Route element={<ProtectedApp />}>
         <Route path="/" element={<HomeEntry />} />
         <Route path="/circles" element={<CirclePage />} />
@@ -144,8 +159,6 @@ export default function App() {
         <Route path="/gatherings/:id/:mode" element={<GatheringDetailPage />} />
         <Route path="/people" element={<Navigate to="/circles" replace />} />
         <Route path="/prayer" element={<PrayerPage />} />
-        <Route path="/devotionals" element={<DeferredPage><DevotionalsPage /></DeferredPage>} />
-        <Route path="/devotionals/:slug" element={<DeferredPage><DevotionalsPage /></DeferredPage>} />
         <Route path="/bible" element={<DeferredPage><BiblePage /></DeferredPage>} />
         <Route path="/challenges" element={<DeferredPage><ChallengesPage /></DeferredPage>} />
         <Route path="/challenges/:challengeId/complete" element={<DeferredPage><ChallengeComposePage /></DeferredPage>} />

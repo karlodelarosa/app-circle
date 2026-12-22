@@ -1,19 +1,23 @@
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, ChevronRight, Languages, Minus, Plus, RotateCcw } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Languages, Minus, Plus, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BibleChapterText } from "../components/BibleChapterText";
 import { useCircles } from "../AppContext";
-import { adjacentChapter, loadBibleBooks, loadBibleChapter, loadBiblePassage, youVersionKey } from "../services/bible";
+import { adjacentChapter, loadBibleBooks, loadBibleChapter, loadBiblePassage } from "../services/bible";
 import type { BibleBook, BibleChapter, BibleTranslation } from "../services/bible";
 
 interface ReadingLocation { translation: BibleTranslation; book: string; chapter: number }
 function validLocation(value: unknown): value is ReadingLocation {
   if (!value || typeof value !== "object") return false;
   const item = value as ReadingLocation;
-  return ["niv", "asd"].includes(item.translation) && /^[A-Z0-9]{3}$/.test(item.book) && Number.isInteger(item.chapter) && item.chapter > 0 && item.chapter <= 150;
+  return ["bsb", "asv", "asd"].includes(item.translation) && /^[A-Z0-9]{3}$/.test(item.book) && Number.isInteger(item.chapter) && item.chapter > 0 && item.chapter <= 150;
 }
 function savedLocation(key: string): ReadingLocation | null {
-  try { const value: unknown = JSON.parse(localStorage.getItem(key) || "null"); return validLocation(value) ? value : null; }
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "null");
+    if (value?.translation === "niv") value.translation = "bsb";
+    return validLocation(value) ? value : null;
+  }
   catch { return null; }
 }
 
@@ -27,10 +31,10 @@ export function BiblePage() {
 function BibleReader({ ownerKey, organizationId, person, demoMode }: { ownerKey: string; organizationId: string; person: { id: string; personId?: string; fullName: string; avatarUrl?: string }; demoMode: boolean }) {
   const [params, setParams] = useSearchParams();
   const [resume, setResume] = useState(() => savedLocation(ownerKey));
-  const fallback: ReadingLocation = resume || { translation: youVersionKey ? "niv" : "asd", book: "JHN", chapter: 1 };
-  const requestedTranslation = params.get("translation");
+  const fallback: ReadingLocation = resume || { translation: "asd", book: "JHN", chapter: 1 };
+  const requestedTranslation = params.get("translation") === "niv" ? "bsb" : params.get("translation");
   const location: ReadingLocation = {
-    translation: requestedTranslation === "niv" || requestedTranslation === "asd" ? requestedTranslation : fallback.translation,
+    translation: requestedTranslation === "bsb" || requestedTranslation === "asv" || requestedTranslation === "asd" ? requestedTranslation : fallback.translation,
     book: (params.get("book") || fallback.book).toUpperCase(),
     chapter: params.has("chapter") ? Number(params.get("chapter")) : params.has("book") ? 1 : fallback.chapter,
   };
@@ -48,7 +52,7 @@ function BibleReader({ ownerKey, organizationId, person, demoMode }: { ownerKey:
   const [fontSize, setFontSize] = useState(20);
   const readerRef = useRef<HTMLElement>(null);
   const activeBook = books.find((entry) => entry.id === book);
-  const chapterReference = `${activeBook?.name || (book === "JHN" ? translation === "niv" ? "John" : "Juan" : book)} ${chapter}`;
+  const chapterReference = `${activeBook?.name || (book === "JHN" ? translation === "asd" ? "Juan" : "John" : book)} ${chapter}`;
   const reference = `${chapterReference}${hasVerseFilter && !invalidVerseFilter ? `:${verseStart}${verseEnd !== verseStart ? `–${verseEnd}` : ""}` : ""}`;
 
   useEffect(() => {
@@ -114,10 +118,10 @@ function BibleReader({ ownerKey, organizationId, person, demoMode }: { ownerKey:
 
       <div className="bible-reader-layout mx-auto mt-3 max-w-[800px] sm:mt-7">
         <aside className="bible-toolbar sticky top-[72px] z-[9] mb-3 flex min-w-0 items-center gap-1 border-b border-line bg-parchment py-1.5 sm:mb-5 sm:gap-3" aria-label="Bible controls">
-          <label className="min-w-0 flex-1"><span className="sr-only">Book</span><select aria-label="Book" className="bible-toolbar-select w-full" value={book} disabled={!books.length} onChange={(event) => navigate({ translation, book: event.target.value, chapter: 1 })}>{!books.length && <option value={book}>{book === "JHN" ? translation === "niv" ? "John" : "Juan" : book}</option>}{books.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
+          <label className="min-w-0 flex-1"><span className="sr-only">Book</span><select aria-label="Book" className="bible-toolbar-select w-full" value={book} disabled={!books.length} onChange={(event) => navigate({ translation, book: event.target.value, chapter: 1 })}>{!books.length && <option value={book}>{book === "JHN" ? translation === "asd" ? "Juan" : "John" : book}</option>}{books.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
           <label className="w-14 shrink-0 sm:w-20"><span className="sr-only">Chapter</span><select aria-label="Chapter" className="bible-toolbar-select w-full" value={chapter} disabled={!activeBook} onChange={(event) => navigate({ ...location, chapter: Number(event.target.value) })}>{!activeBook && <option value={chapter}>{chapter}</option>}{activeBook?.chapters.map((number) => <option key={number} value={number}>{number}</option>)}</select></label>
           <span className="h-5 border-l border-line" aria-hidden="true" />
-          <label className="w-[4.5rem] shrink-0 sm:w-24"><span className="sr-only">Translation</span><select aria-label="Translation" className="bible-toolbar-select w-full" value={translation} onChange={(event) => navigate({ ...location, translation: event.target.value as BibleTranslation }, true)}><option value="niv">NIV</option><option value="asd">ASD</option></select></label>
+          <label className="w-[4.5rem] shrink-0 sm:w-24"><span className="sr-only">Translation</span><select aria-label="Translation" className="bible-toolbar-select w-full" value={translation} onChange={(event) => navigate({ ...location, translation: event.target.value as BibleTranslation }, true)}><option value="bsb">BSB</option><option value="asv">ASV</option><option value="asd">ASD</option></select></label>
           <details className="relative shrink-0" onKeyDown={(event) => { if (event.key === "Escape") event.currentTarget.open = false; }}>
             <summary className="grid h-11 w-11 cursor-pointer list-none place-items-center rounded-xl font-display text-lg text-olive hover:bg-parchment [&::-webkit-details-marker]:hidden" aria-label="Text size">Aa</summary>
             <div className="absolute right-0 top-[calc(100%+.5rem)] flex items-center gap-3 whitespace-nowrap rounded-2xl border border-line bg-paper p-2 shadow-quiet">
@@ -129,11 +133,11 @@ function BibleReader({ ownerKey, organizationId, person, demoMode }: { ownerKey:
         </aside>
 
         <section ref={readerRef} tabIndex={-1} className="min-w-0 scroll-mt-36" aria-labelledby="chapter-heading" aria-busy={loading}>
-          <div className="flex flex-wrap items-center justify-between gap-3 py-3 sm:py-5"><h2 id="chapter-heading" className="font-display text-2xl sm:text-3xl">{reference}</h2><span className="rounded-full bg-parchment px-3 py-1 text-[11px] font-medium text-olive sm:text-xs">{translation === "niv" ? "NIV · English" : "ASD · Tagalog"}</span></div>
-          {loading ? <div className="py-12" role="status"><p className="text-sm text-muted">Opening your Bible…</p><div className="mt-6 space-y-4 motion-safe:animate-pulse" aria-hidden="true">{[1, 2, 3, 4, 5].map((line) => <div key={line} className={`h-3 rounded-full bg-parchment ${line === 5 ? "w-2/3" : "w-full"}`} />)}</div></div> : error ? <div className="py-10" role="alert"><BookOpen size={28} className="text-olive" aria-hidden="true" /><h3 className="mt-4 font-display text-2xl">{translation === "niv" && !youVersionKey ? "English reading is on its way" : "We couldn’t open this reading"}</h3><p className="mt-3 max-w-lg text-sm leading-6 text-muted">{error}</p><div className="mt-5 flex flex-wrap gap-3"><button className="secondary-button" onClick={() => setRetry((value) => value + 1)}><RotateCcw size={15} aria-hidden="true" />Try again</button>{translation === "niv" && <button className="primary-button" onClick={() => navigate({ ...location, translation: "asd" }, true)}>Read in Tagalog<ChevronRight size={15} aria-hidden="true" /></button>}</div></div> : reading && <>
+          <div className="flex flex-wrap items-center justify-between gap-3 py-3 sm:py-5"><h2 id="chapter-heading" className="font-display text-2xl sm:text-3xl">{reference}</h2><span className="rounded-full bg-parchment px-3 py-1 text-[11px] font-medium text-olive sm:text-xs">{translation === "asd" ? "ASD · Tagalog" : `${translation.toUpperCase()} · English`}</span></div>
+          {loading ? <div className="py-12" role="status"><p className="text-sm text-muted">Opening your Bible…</p><div className="mt-6 space-y-4 motion-safe:animate-pulse" aria-hidden="true">{[1, 2, 3, 4, 5].map((line) => <div key={line} className={`h-3 rounded-full bg-parchment ${line === 5 ? "w-2/3" : "w-full"}`} />)}</div></div> : error ? <div className="py-10" role="alert"><BookOpen size={28} className="text-olive" aria-hidden="true" /><h3 className="mt-4 font-display text-2xl">We couldn’t open this reading</h3><p className="mt-3 max-w-lg text-sm leading-6 text-muted">{error}</p><div className="mt-5 flex flex-wrap gap-3"><button className="secondary-button" onClick={() => setRetry((value) => value + 1)}><RotateCcw size={15} aria-hidden="true" />Try again</button></div></div> : reading && <>
             <BibleChapterText key={`${translation}:${book}:${chapter}:${verseStart}:${verseEnd}`} reading={reading} translation={translation} book={book} chapter={chapter} reference={chapterReference} fontSize={fontSize} organizationId={organizationId} person={person} demoMode={demoMode} />
-            {reading.notes.length > 0 && <details className="mb-6 rounded-xl border border-line p-4"><summary className="cursor-pointer text-sm font-medium text-olive">Footnotes</summary><ol className="mt-3 space-y-2 text-xs leading-6 text-muted" lang="tl">{reading.notes.map((note, index) => <li key={index}><span className="font-medium">{chapter}:{note.verse}</span> {note.text}</li>)}</ol></details>}
-            <div className="border-t border-line py-5"><p className="text-xs leading-5 text-muted">{reading.copyright}</p>{translation === "asd" ? <p className="mt-2 text-xs text-olive"><a className="underline" href="https://open.bible/" target="_blank" rel="noreferrer">Biblica / Open.Bible</a> · <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a> · <a className="underline" href="https://bible.helloao.org/" target="_blank" rel="noreferrer">Free Use Bible API</a></p> : <a className="mt-2 inline-block text-xs text-olive underline" href="https://www.youversion.com/" target="_blank" rel="noreferrer">Powered by YouVersion</a>}</div>
+            {reading.notes.length > 0 && <details className="mb-6 rounded-xl border border-line p-4"><summary className="cursor-pointer text-sm font-medium text-olive">Footnotes</summary><ol className="mt-3 space-y-2 text-xs leading-6 text-muted" lang={translation === "asd" ? "tl" : "en"}>{reading.notes.map((note, index) => <li key={index}><span className="font-medium">{chapter}:{note.verse}</span> {note.text}</li>)}</ol></details>}
+            <div className="border-t border-line py-5"><p className="text-xs leading-5 text-muted">{reading.copyright}</p>{translation === "asd" ? <p className="mt-2 text-xs text-olive"><a className="underline" href="https://open.bible/" target="_blank" rel="noreferrer">Biblica / Open.Bible</a> · <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a> · <a className="underline" href="https://bible.helloao.org/" target="_blank" rel="noreferrer">Free Use Bible API</a></p> : <a className="mt-2 inline-block text-xs text-olive underline" href="https://bible.helloao.org/" target="_blank" rel="noreferrer">Free Use Bible API</a>}</div>
           </>}
           <nav aria-label="Chapter navigation" className="flex justify-between gap-3 border-t border-line py-4"><button className="secondary-button min-h-11 disabled:opacity-40" aria-label="Previous chapter" disabled={loading || !adjacentChapter(books, book, chapter, -1)} onClick={() => move(-1)}><ArrowLeft size={16} aria-hidden="true" /><span>Previous</span></button><button className="secondary-button min-h-11 disabled:opacity-40" aria-label="Next chapter" disabled={loading || !adjacentChapter(books, book, chapter, 1)} onClick={() => move(1)}><span>Next chapter</span><ArrowRight size={16} aria-hidden="true" /></button></nav>
         </section>

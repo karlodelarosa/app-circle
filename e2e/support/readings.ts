@@ -16,7 +16,7 @@ export async function mockReadingServices(page: Page) {
     const currentPage = Number(params.get("page") || 1);
     return route.fulfill({ json: { date, devotions: matching.slice((currentPage - 1) * 6, currentPage * 6), featured: fixtures.filter((item) => item.devotionalDate === date), categories: [fixtures[0].category], total: matching.length, page: currentPage, pageSize: 6 } });
   });
-  await page.route("https://bible.helloao.org/api/tgl_bib/**", async (route) => {
+  await page.route("https://bible.helloao.org/api/**", async (route) => {
     const url = route.request().url();
     if (url.endsWith("/books.json")) return route.fulfill({ json: { books: [
       { id: "JHN", name: "Juan", numberOfChapters: 21 },

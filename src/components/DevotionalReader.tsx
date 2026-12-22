@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowRight, BookOpen, CalendarDays, Check, ChevronRight, HandHeart, Link2, List, MessageCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { PortableTextBlock } from "@portabletext/react";
 import { devotionalImageUrl, type Devotional, type ScriptureReference } from "../services/devotionals";
 import { scriptureBookNames } from "../sanity/scriptureBooks";
 import { manilaDate } from "../sanity/queries";
+import { DEVOTIONAL_SHARE_PREVIEW_VERSION } from "../lib/sharePreview";
 import { copyText } from "../lib/share";
 import { formatDate } from "../lib/format";
 import { DevotionalScripture } from "./DevotionalScripture";
@@ -30,11 +31,15 @@ function PrayerLandscape() {
 }
 
 export function DevotionalReader({ reading }: { reading: Devotional }) {
+  const [sectionsOpen, setSectionsOpen] = useState(false);
+  const sectionsButton = useRef<HTMLButtonElement>(null);
   const cover = devotionalImageUrl(reading.coverImage);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
   const copyLink = async () => {
     try {
-      await copyText(new URL(`/devotionals/${encodeURIComponent(reading.slug.current)}`, window.location.origin).href);
+      const url = new URL(`/devotionals/${encodeURIComponent(reading.slug.current)}`, window.location.origin);
+      url.searchParams.set("share", DEVOTIONAL_SHARE_PREVIEW_VERSION);
+      await copyText(url.href);
       setCopyState("copied");
     } catch { setCopyState("error"); }
   };
@@ -74,7 +79,18 @@ export function DevotionalReader({ reading }: { reading: Devotional }) {
           </div>
         </div>
       </header>
-      {(hasReflection || hasPrayer || hasFurtherReading) && <nav aria-label="Reading sections" className="mt-4 flex flex-wrap gap-2 xl:hidden">{sections.filter((section) => !section.id.startsWith("devotional-")).map((section) => <a key={section.id} href={`#${section.id}`} className="secondary-button min-h-11 text-xs">{section.title}</a>)}</nav>}
+      {sections.length > 0 && <div className="relative mt-4 xl:hidden" onKeyDown={(event) => {
+        if (event.key === "Escape") { setSectionsOpen(false); sectionsButton.current?.focus(); }
+      }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setSectionsOpen(false); }}>
+        <button ref={sectionsButton} type="button" aria-label="Reading sections" title="Reading sections" aria-expanded={sectionsOpen} aria-controls="mobile-reading-sections" onClick={() => setSectionsOpen((value) => !value)} className="secondary-button grid h-11 w-11 place-items-center p-0"><List size={21} aria-hidden="true" /></button>
+        <nav id="mobile-reading-sections" aria-label="Reading sections" hidden={!sectionsOpen} className="absolute left-0 top-full z-20 mt-2 w-64 max-w-full rounded-2xl border border-line bg-paper p-2 shadow-quiet">
+          {sections.filter((section) => !section.id.startsWith("devotional-")).map((section) => <a key={section.id} href={`#${section.id}`} onClick={() => {
+            setSectionsOpen(false);
+            const target = document.getElementById(section.id);
+            if (target) { target.tabIndex = -1; target.focus({ preventScroll: true }); }
+          }} className="flex min-h-11 items-center rounded-xl px-4 py-3 text-sm hover:bg-sage/20">{section.title}</a>)}
+        </nav>
+      </div>}
       {reading.summary && <section aria-label="Summary" className="devotional-summary my-4 rounded-2xl border-l-4 border-olive bg-sage/15 px-6 py-4 italic sm:px-7"><DevotionalRichText value={reading.summary} /></section>}
       {reading.mainScripture && <DevotionalScripture reference={reading.mainScripture} />}
       <section aria-label="Devotional content" className="devotional-body mt-5"><h2 className="sr-only">Devotional content</h2><DevotionalRichText value={reading.content} /></section>

@@ -25,14 +25,21 @@ test("published Sanity devotionals load by date, topic, and slug", async ({ page
   await expect(page.getByRole("link", { name: "John 14:15–17" })).toBeVisible();
   await expect(page.getByRole("link", { name: "John 14:15–17" })).toHaveAttribute("href", "#main-reading");
   const mainScripture = page.getByRole("region", { name: "John 14:15–17", exact: true });
-  await expect(mainScripture).toContainText("Biblica", { timeout: 15000 });
+  await expect(mainScripture).toContainText("Berean Standard Bible", { timeout: 15000 });
   await expect(mainScripture.locator("sup")).toHaveText(["15", "16", "17"]);
   await page.getByRole("button", { name: "Copy devotional link" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Link copied" })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("http://127.0.0.1:4174/devotionals/more-than-an-emotion");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("http://127.0.0.1:4174/devotionals/more-than-an-emotion?share=2");
   await expect(page.getByRole("region", { name: "Personal reflection", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Prayer Guide", exact: true })).toContainText("Start with gratitude");
   await expect(page.getByRole("region", { name: "Further Reading", exact: true }).getByRole("link", { name: "Ephesians 1:13–14" })).toHaveAttribute("href", "/bible?book=EPH&chapter=1&verse=13-14");
+  if (isMobile) {
+    const shortcuts = page.getByRole("button", { name: "Reading sections", exact: true });
+    await expect(shortcuts).toHaveAttribute("aria-expanded", "false");
+    await shortcuts.click();
+    await expect(shortcuts).toHaveAttribute("aria-expanded", "true");
+    await page.screenshot({ path: testInfo.outputPath("devotional-shortcuts-open.png") });
+  }
   const sectionNavigation = page.getByRole("navigation", { name: isMobile ? "Reading sections" : "In this reading", exact: true });
   await sectionNavigation.getByRole("link", { name: "Prayer Guide", exact: true }).click();
   await expect(page.getByRole("region", { name: "Prayer Guide", exact: true })).toBeInViewport();
@@ -88,4 +95,28 @@ test("devotional landing browses the date-limited library with search and topic 
     await page.setViewportSize({ width, height: 1000 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
+});
+
+test("shared devotional opens publicly with mobile section shortcuts", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("http://127.0.0.1:4173/devotionals/more-than-an-emotion?share=2");
+  await expect(page.getByRole("heading", { level: 1, name: "More Than an Emotion" })).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
+  const shortcuts = page.getByRole("button", { name: "Reading sections", exact: true });
+  await expect(shortcuts).toHaveAttribute("aria-expanded", "false");
+  await shortcuts.click();
+  const navigation = page.getByRole("navigation", { name: "Reading sections", exact: true });
+  await expect(navigation.getByRole("link")).toHaveCount(4);
+  await page.screenshot({ path: testInfo.outputPath("public-devotional-shortcuts.png") });
+  await navigation.getByRole("link", { name: "Prayer Guide", exact: true }).click();
+  await expect(shortcuts).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("region", { name: "Prayer Guide", exact: true })).toBeInViewport();
+  await shortcuts.click();
+  await shortcuts.press("Escape");
+  await expect(shortcuts).toHaveAttribute("aria-expanded", "false");
+  const accessibility = await new AxeBuilder({ page }).analyze();
+  expect(accessibility.violations).toEqual([]);
+  expect(errors).toEqual([]);
 });

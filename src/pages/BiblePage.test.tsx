@@ -10,7 +10,6 @@ vi.mock("../lib/supabase", () => ({ supabase: {} }));
 vi.mock("../AppContext", () => ({ useCircles: () => ({ data: { organization: { id: "org" }, currentUser: { id: "user", personId: "person" } } }) }));
 vi.mock("../services/bible", async (original) => ({
   ...await original<typeof import("../services/bible")>(),
-  youVersionKey: "",
   loadBibleBooks: vi.fn(),
   loadBibleChapter: vi.fn(),
   loadBiblePassage: vi.fn(),
@@ -76,8 +75,8 @@ describe("Bible reader", () => {
   it("preserves a verse filter across translation changes and clears it for another chapter", async () => {
     open("/bible?book=EPH&chapter=1&verse=13");
     await screen.findByText("Selected passage");
-    fireEvent.change(screen.getByLabelText("Translation"), { target: { value: "niv" } });
-    await waitFor(() => expect(loadBiblePassage).toHaveBeenLastCalledWith("niv", "EPH", 1, 13, 13, expect.any(AbortSignal)));
+    fireEvent.change(screen.getByLabelText("Translation"), { target: { value: "bsb" } });
+    await waitFor(() => expect(loadBiblePassage).toHaveBeenLastCalledWith("bsb", "EPH", 1, 13, 13, expect.any(AbortSignal)));
     await screen.findByText("Selected passage");
     expect(screen.getByLabelText("Reading URL")).toHaveTextContent("verse=13");
     fireEvent.change(screen.getByLabelText("Chapter"), { target: { value: "2" } });
@@ -90,17 +89,19 @@ describe("Bible reader", () => {
     expect(loadBibleChapter).not.toHaveBeenCalled();
     expect(loadBiblePassage).not.toHaveBeenCalled();
   });
-  it("preserves book/chapter when switching to NIV and never substitutes text", async () => {
+  it.each(["bsb", "asv"])("offers %s instead of NIV and preserves book/chapter when switching", async (translation) => {
     open("/bible?translation=asd&book=JHN&chapter=2");
     await screen.findByText("Scripture text");
-    vi.mocked(loadBibleBooks).mockRejectedValueOnce(new Error("NIV is not connected yet."));
-    fireEvent.change(screen.getByLabelText("Translation"), { target: { value: "niv" } });
-    await screen.findByText("NIV is not connected yet.");
-    expect(screen.queryByText("Scripture text")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Translation")).toHaveValue("niv");
-    fireEvent.click(screen.getByRole("button", { name: "Read in Tagalog" }));
+    expect(screen.queryByRole("option", { name: "NIV" })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Translation"), { target: { value: translation } });
+    await waitFor(() => expect(loadBibleChapter).toHaveBeenLastCalledWith(translation, "JHN", 2, expect.any(AbortSignal)));
+    expect(screen.getByLabelText("Translation")).toHaveValue(translation);
+  });
+  it("moves an old saved NIV reading to BSB while preserving its location", async () => {
+    localStorage.setItem("circles:bible-location:org:person", JSON.stringify({ translation: "niv", book: "EPH", chapter: 2 }));
+    open();
     await screen.findByText("Scripture text");
-    expect(screen.getByLabelText("Chapter")).toHaveValue("2");
+    expect(loadBibleChapter).toHaveBeenLastCalledWith("bsb", "EPH", 2, expect.any(AbortSignal));
   });
 
   it("shows an error and retries a failed chapter without showing stale text", async () => {

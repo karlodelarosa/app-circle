@@ -39,3 +39,17 @@ test("Bible links override resume and keep URL filters synchronized", async ({ p
   await expect(page.getByLabel("Chapter text").locator("sup")).toHaveText(["13", "14"], { timeout: 15000 });
   expect(errors).toEqual([]);
 });
+
+test("BSB and ASV load and replace NIV in the Bible selector", async ({ page }) => {
+  await page.goto("/bible?translation=bsb&book=JHN&chapter=1&verse=1-2");
+  const translation = page.getByRole("combobox", { name: "Translation", exact: true });
+  await expect(translation.locator("option")).toHaveText(["BSB", "ASV", "ASD"]);
+  await expect(page.getByLabel("Chapter text").locator("sup")).toHaveText(["1", "2"]);
+  await translation.selectOption("asv");
+  await expect(page).toHaveURL(/translation=asv&book=JHN&chapter=1&verse=1-2$/);
+  await expect(page.getByLabel("Chapter text").locator("sup")).toHaveText(["1", "2"]);
+  await expect(page.getByText("American Standard Version (1901). Public domain.")).toBeVisible();
+  await page.reload();
+  await expect(translation).toHaveValue("asv");
+  await expect(page.getByLabel("Chapter text")).toBeVisible();
+});

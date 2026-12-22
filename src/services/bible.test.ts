@@ -24,31 +24,18 @@ describe("Bible providers", () => {
     expect(chapter.notes).toEqual([{ verse: 1, text: "Paliwanag" }]);
   });
 
-  it("does not request or substitute NIV without an app key", async () => {
-    const fetcher = vi.fn();
-    vi.stubGlobal("fetch", fetcher);
-    await expect(loadBibleBooks("niv", undefined, "")).rejects.toThrow(/NIV.*not connected/);
-    expect(fetcher).not.toHaveBeenCalled();
-  });
-
-  it("discovers the licensed NIV through paginated results and requests plain text", async () => {
+  it.each([["bsb", "BSB", "Berean Standard Bible"], ["asv", "eng_asv", "American Standard Version"]] as const)("loads %s books and selectable verses without a key", async (translation, id, name) => {
     const fetcher = vi.fn()
-      .mockResolvedValueOnce(respond({ data: [{ id: 1, abbreviation: "OTHER" }], next_page_token: "next" }))
-      .mockResolvedValueOnce(respond({ data: [{ id: 111, abbreviation: "NIV" }] }))
-      .mockResolvedValueOnce(respond({ data: [{ id: "JHN", title: "John", chapters: [{ id: "INTRO" }, { id: "1" }, { id: "2" }] }] }))
-      .mockResolvedValueOnce(respond({ copyright: "NIV attribution" }))
-      .mockResolvedValueOnce(respond({ content: "Chapter text", reference: "John 1" }));
+      .mockResolvedValueOnce(respond({ books: [{ id: "JHN", name: "John", numberOfChapters: 21 }] }))
+      .mockResolvedValueOnce(respond({ chapter: { content: [{ type: "verse", number: 1, content: ["In the beginning"] }] } }));
     vi.stubGlobal("fetch", fetcher);
-    expect(await loadBibleBooks("niv", undefined, "test-key")).toEqual([{ id: "JHN", name: "John", chapters: [1, 2] }]);
-    const chapter = await loadBibleChapter("niv", "JHN", 1, undefined, "test-key");
-    expect(chapter.blocks).toEqual([{ type: "text", text: "Chapter text" }]);
-    expect(chapter.copyright).toBe("NIV attribution");
-    expect(fetcher.mock.calls.at(-1)?.[0]).toContain("/111/passages/JHN.1?format=text");
-  });
-
-  it("reports denied access without silently changing translations", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond({}, 403)));
-    await expect(loadBibleBooks("niv", undefined, "denied-key")).rejects.toThrow(/license/);
+    expect((await loadBibleBooks(translation))[0].name).toBe("John");
+    const chapter = await loadBibleChapter(translation, "JHN", 1);
+    expect(chapter.blocks).toEqual([{ type: "verse", number: 1, text: "In the beginning" }]);
+    expect(chapter.copyright).toContain(name);
+    expect(chapter.copyright).toContain("Public domain");
+    expect(fetcher.mock.calls[0][0]).toBe(`https://bible.helloao.org/api/${id}/books.json`);
+    expect(fetcher.mock.calls[1][0]).toBe(`https://bible.helloao.org/api/${id}/JHN/1.json`);
   });
 
   it("returns only the requested Tagalog verses with their attribution", async () => {
@@ -62,16 +49,6 @@ describe("Bible providers", () => {
     const passage = await loadBiblePassage("asd", "JHN", 14, 15, 17);
     expect(passage.blocks.map((block) => block.number)).toEqual([15, 16, 17]);
     expect(passage.copyright).toContain("Biblica");
-  });
-  it("requests the exact NIV passage rather than the whole chapter", async () => {
-    const fetcher = vi.fn()
-      .mockResolvedValueOnce(respond({ data: [{ id: 111, abbreviation: "NIV" }] }))
-      .mockResolvedValueOnce(respond({ copyright: "NIV attribution" }))
-      .mockResolvedValueOnce(respond({ content: "The selected passage" }));
-    vi.stubGlobal("fetch", fetcher);
-    const passage = await loadBiblePassage("niv", "JHN", 14, 15, 17, undefined, "passage-key");
-    expect(passage.blocks).toEqual([{ type: "text", text: "The selected passage" }]);
-    expect(fetcher.mock.calls.at(-1)?.[0]).toContain("/111/passages/JHN.14.15-17?format=text");
   });
   it("rejects invalid ranges before fetching", async () => {
     const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);

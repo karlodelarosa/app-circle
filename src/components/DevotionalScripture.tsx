@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { BookOpen } from "lucide-react";
-import { loadBiblePassage, youVersionKey, type BibleChapter } from "../services/bible";
+import { loadBiblePassage, type BibleChapter } from "../services/bible";
 import type { ScriptureReference } from "../services/devotionals";
 import { scriptureBookNames } from "../sanity/scriptureBooks";
 
@@ -9,7 +9,7 @@ export function DevotionalScripture({ reference }: { reference: ScriptureReferen
   const [reading, setReading] = useState<BibleChapter | null>(null);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
-  const translation = youVersionKey ? "niv" : "asd";
+  const translation = "bsb";
   const label = `${scriptureBookNames[book] || book} ${chapter}:${verseStart}${verseEnd && verseEnd !== verseStart ? `–${verseEnd}` : ""}`;
   useEffect(() => {
     const controller = new AbortController();
@@ -21,10 +21,10 @@ export function DevotionalScripture({ reference }: { reference: ScriptureReferen
   }, [translation, book, chapter, verseStart, verseEnd, retry]);
   return <section id="main-reading" aria-labelledby="main-reading-title" className="devotional-section paper-panel my-6 px-6 py-5 sm:px-7">
     <p className="page-kicker text-xs">Main reading</p>
-    <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><h2 id="main-reading-title" className="flex items-center gap-3 font-display text-2xl"><BookOpen size={21} className="text-olive" aria-hidden="true" />{label}</h2><span className="text-xs text-muted">{translation === "niv" ? "NIV · English" : "Ang Salita ng Diyos · Tagalog"}</span></div>
+    <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><h2 id="main-reading-title" className="flex items-center gap-3 font-display text-2xl"><BookOpen size={21} className="text-olive" aria-hidden="true" />{label}</h2><span className="text-xs text-muted">BSB · English</span></div>
     {!reading && !error && <p role="status" className="mt-4 text-sm text-muted">Loading scripture…</p>}
     {error && <div role="alert" className="mt-4 text-sm"><p>The scripture could not be loaded. Please try again.</p><button type="button" className="secondary-button mt-3" onClick={() => setRetry((value) => value + 1)}>Retry scripture</button></div>}
-    {reading && <div lang={translation === "asd" ? "tl" : "en"}>
+    {reading && <div lang="en">
       <div className="mt-5 space-y-3 font-display text-xl leading-relaxed">{reading.blocks.map((block, index) => <p key={index} className="whitespace-pre-line">{block.number !== undefined && <sup className="mr-2 font-sans text-[11px] text-olive">{block.number}</sup>}{block.text}</p>)}</div>
       <p className="mt-5 border-t border-line pt-3 text-xs leading-5 text-muted">{reading.copyright}</p>
     </div>}

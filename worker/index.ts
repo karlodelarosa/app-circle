@@ -2,7 +2,7 @@ import { createImageUrlBuilder } from "@sanity/image-url";
 import type { Devotional, DevotionalResponse } from "../src/services/devotionals";
 import { handleDevotionals } from "./devotionals";
 import { cleanupChallengeUploads } from "./challengeCleanup";
-import { GATHERING_SHARE_PREVIEW_VERSION } from "../src/lib/sharePreview";
+import { DEVOTIONAL_SHARE_PREVIEW_VERSION, GATHERING_SHARE_PREVIEW_VERSION } from "../src/lib/sharePreview";
 
 interface AssetFetcher {
   fetch(request: Request): Promise<Response>;
@@ -403,6 +403,8 @@ async function devotionalHtml(request: Request, env: WorkerEnv) {
   canonical.pathname = `/devotionals/${encodeURIComponent(reading.slug.current)}`;
   canonical.search = "";
   canonical.hash = "";
+  const socialUrl = new URL(canonical);
+  socialUrl.searchParams.set("share", DEVOTIONAL_SHARE_PREVIEW_VERSION);
   const title = `${reading.title} | Circles`;
   const summary = typeof reading.summary === "string" ? reading.summary : reading.summary?.flatMap((block) =>
     "children" in block ? block.children.map((child) => typeof child.text === "string" ? child.text : "").join("") : [],
@@ -424,8 +426,9 @@ async function devotionalHtml(request: Request, env: WorkerEnv) {
     <meta property="og:site_name" content="Circles" />
     <meta property="og:title" content="${escapeHtml(title)}" />
     <meta property="og:description" content="${escapeHtml(description)}" />
-    <meta property="og:url" content="${escapeHtml(canonical.href)}" />
+    <meta property="og:url" content="${escapeHtml(socialUrl.href)}" />
     <meta property="og:image" content="${escapeHtml(image)}" />
+    <meta property="og:image:secure_url" content="${escapeHtml(image)}" />
     <meta property="og:image:alt" content="${escapeHtml(reading.coverImage?.alt || reading.title)}" />
     ${coverImage ? '<meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:type" content="image/jpeg" />' : ""}
     <meta name="twitter:card" content="summary_large_image" />

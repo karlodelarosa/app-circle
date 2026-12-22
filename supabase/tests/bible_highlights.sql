@@ -45,7 +45,7 @@ INSERT INTO public.cell_group_members(cell_group_id,person_id,role) VALUES
 ALTER TABLE public.cell_group_members ENABLE TRIGGER enforce_cell_leader_training_trigger;
 
 
--- Run after 20261219010000_bible_highlights.sql on a staging database.
+-- Run after 20261222010000_english_bible_translations.sql on a staging database.
 SELECT set_config('request.jwt.claim.sub','41000000-0000-0000-0000-000000000003',true);
 SET LOCAL ROLE authenticated;
 DO $$
@@ -102,6 +102,27 @@ BEGIN
   IF EXISTS(SELECT 1 FROM public.circle_bible_highlights WHERE id=item) OR EXISTS(SELECT 1 FROM public.circle_feed_posts WHERE id=shared_post) THEN
     RAISE EXCEPTION 'Removing a highlight did not remove its shared update';
   END IF;
+END $$;
+RESET ROLE;
+-- English editions must use the same atomic save/share path as Tagalog.
+SELECT set_config('request.jwt.claim.sub','41000000-0000-0000-0000-000000000003',true);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE edition TEXT; highlight UUID; payload JSONB;
+BEGIN
+  FOREACH edition IN ARRAY ARRAY['bsb','asv'] LOOP
+    highlight:=public.set_circle_bible_highlight('41000000-0000-0000-0000-000000000010',edition,'JHN',1,1,'John 1:1','In the beginning','Public domain',true);
+    SELECT public.get_circle_community_feed_item(item.id) INTO payload FROM public.circle_feed_items item
+      JOIN public.circle_bible_highlights h ON h.feed_post_id=item.source_id
+      WHERE h.id=highlight AND item.source_type='post';
+    IF payload->'bibleReading'->>'translation' IS DISTINCT FROM edition THEN
+      RAISE EXCEPTION 'English highlight did not retain translation %',edition;
+    END IF;
+    PERFORM public.set_circle_bible_highlight('41000000-0000-0000-0000-000000000010',edition,'JHN',1,1,'John 1:1','In the beginning','Public domain',false);
+    IF EXISTS(SELECT 1 FROM public.circle_bible_highlights WHERE id=highlight) THEN
+      RAISE EXCEPTION 'English highlight was not removed';
+    END IF;
+  END LOOP;
 END $$;
 RESET ROLE;
 ROLLBACK;

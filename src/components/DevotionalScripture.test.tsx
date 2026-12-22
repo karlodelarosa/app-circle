@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DevotionalScripture } from "./DevotionalScripture";
 import { loadBiblePassage } from "../services/bible";
-vi.mock("../services/bible", () => ({ loadBiblePassage: vi.fn(), youVersionKey: "" }));
+vi.mock("../services/bible", () => ({ loadBiblePassage: vi.fn() }));
 afterEach(() => vi.resetAllMocks());
 const reference = { book: "JHN", chapter: 14, verseStart: 15, verseEnd: 17 };
 describe("main devotional scripture", () => {
@@ -11,7 +11,7 @@ describe("main devotional scripture", () => {
     render(<DevotionalScripture reference={reference} />);
     expect(await screen.findByText("Keep my commands.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "John 14:15–17" })).toBeInTheDocument();
-    expect(screen.getByText(/Tagalog/)).toBeInTheDocument();
+    expect(screen.getByText(/BSB · English/)).toBeInTheDocument();
     expect(screen.getByText("Bible attribution")).toBeInTheDocument();
   });
   it("allows retry without hiding the rest of the devotional", async () => {

@@ -15,7 +15,8 @@ describe("devotional sharing metadata", () => {
     const document = new DOMParser().parseFromString(html, "text/html");
     expect(document.title).toBe('Faith & "Hope" | Circles');
     expect(document.querySelector('meta[property="og:description"]')?.getAttribute("content")).toBe('A faithful <response> to God.');
-    expect(document.querySelector('meta[property="og:url"]')?.getAttribute("content")).toBe("https://circles.test/devotionals/faith-and-hope");
+    expect(document.querySelector('meta[property="og:url"]')?.getAttribute("content")).toBe("https://circles.test/devotionals/faith-and-hope?share=2");
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe("https://circles.test/devotionals/faith-and-hope");
     const image = document.querySelector('meta[property="og:image"]')?.getAttribute("content");
     expect(image).toContain("https://cdn.sanity.io/images/7nvpldws/production/abc123-1600x900.jpg");
     expect(image).toContain("w=1200");
