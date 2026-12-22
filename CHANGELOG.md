@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 — December 22, 2026
+
+- Preserved health, telemetry, and existing public sharing routes before the SPA asset fallback.
+- Avoided unnecessary public-community lookups for private app routes.
+
 ## 0.3.0 — December 22, 2026
 
 - Connected daily devotionals to the existing ELGC Sanity CMS, including rich text and reusable images.

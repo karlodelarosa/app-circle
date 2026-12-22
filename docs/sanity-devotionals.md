@@ -53,7 +53,8 @@ Circles' own origin, and only the worker calls Sanity. Sanity CORS changes are n
 needed. Vite development and preview use the same endpoint implementation.
 
 Run `npm run dev` for local development. Production uses the Cloudflare worker;
-`wrangler.jsonc` routes `/api/*` and `/devotionals/*` through the worker before static assets. Serve the
+`wrangler.jsonc` runs the worker before static assets so API, health, telemetry,
+and public sharing routes are handled before the SPA fallback. Serve the
 build with the worker rather than a static-only host.
 
 If the dataset becomes private, store a read credential as the Cloudflare secret

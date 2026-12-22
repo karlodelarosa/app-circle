@@ -303,6 +303,8 @@ async function organizationHtml(request: Request, env: WorkerEnv) {
   if (!match || [
     "sign-in", "forgot-password", "reset-password", "app", "gatherings", "circles",
     "prayer", "content", "connections", "signups", "more", "change-password",
+    "bible", "devotionals", "challenges", "members", "people", "share-testimony",
+    "community", "community-settings", "moderation", "feed",
   ].includes(match[1])) return null;
   const space = await loadPublicSpace(match[1], env);
   if (!space?.organization) return null;
