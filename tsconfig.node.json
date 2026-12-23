@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "target": "ES2022",
     "composite": true,
     "skipLibCheck": true,
     "module": "ESNext",
@@ -7,5 +8,6 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["vite.config.ts", "worker/devotionals.ts", "src/sanity/queries.ts", "src/sanity/libraryQueries.ts"]
+  "include": ["vite.config.ts", "worker/**/*.ts", "src/sanity/queries.ts", "src/sanity/libraryQueries.ts", "src/sanity/scriptureBooks.ts", "src/services/devotionals.ts", "src/lib/devotionalShare.ts", "src/lib/sharePreview.ts"],
+  "exclude": ["worker/**/*.test.ts"]
 }

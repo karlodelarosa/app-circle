@@ -1,5 +1,12 @@
 import { scriptureBookNames } from "../sanity/scriptureBooks";
 import type { Devotional, RichText } from "../services/devotionals";
+import { DEVOTIONAL_SHARE_PREVIEW_VERSION } from "./sharePreview";
+
+export function devotionalShareUrl(slug: string, origin: string): string {
+  const url = new URL(`/devotionals/${encodeURIComponent(slug)}`, origin);
+  url.searchParams.set("share", DEVOTIONAL_SHARE_PREVIEW_VERSION);
+  return url.href;
+}
 
 export function devotionalSummaryText(summary: RichText | undefined): string {
   const text = typeof summary === "string" ? summary : Array.isArray(summary)

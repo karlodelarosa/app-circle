@@ -5,8 +5,7 @@ import type { PortableTextBlock } from "@portabletext/react";
 import { devotionalImageUrl, type Devotional, type ScriptureReference } from "../services/devotionals";
 import { scriptureBookNames } from "../sanity/scriptureBooks";
 import { manilaDate } from "../sanity/queries";
-import { DEVOTIONAL_SHARE_PREVIEW_VERSION } from "../lib/sharePreview";
-import { devotionalShareMessage } from "../lib/devotionalShare";
+import { devotionalShareMessage, devotionalShareUrl } from "../lib/devotionalShare";
 import { copyText } from "../lib/share";
 import { formatDate } from "../lib/format";
 import { DevotionalImageActions } from "./DevotionalImageActions";
@@ -39,9 +38,8 @@ export function DevotionalReader({ reading }: { reading: Devotional }) {
   const [copyState, setCopyState] = useState<{ kind: "link" | "message"; status: "copied" | "error" } | null>(null);
   const copyReading = async (kind: "link" | "message") => {
     try {
-      const url = new URL(`/devotionals/${encodeURIComponent(reading.slug.current)}`, window.location.origin);
-      url.searchParams.set("share", DEVOTIONAL_SHARE_PREVIEW_VERSION);
-      await copyText(kind === "message" ? devotionalShareMessage(reading, url.href) : url.href);
+      const url = devotionalShareUrl(reading.slug.current, window.location.origin);
+      await copyText(kind === "message" ? devotionalShareMessage(reading, url) : url);
       setCopyState({ kind, status: "copied" });
     } catch { setCopyState({ kind, status: "error" }); }
   };

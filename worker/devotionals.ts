@@ -1,5 +1,6 @@
 import { devotionalLibraryQuery } from "../src/sanity/libraryQueries";
 import { DEVOTIONS_BY_CATEGORY_QUERY, DEVOTIONS_BY_DATE_QUERY, DEVOTION_BY_SLUG_QUERY, manilaDate } from "../src/sanity/queries";
+import { querySanity } from "./sanity";
 
 export interface DevotionalEnv { SANITY_API_READ_TOKEN?: string }
 const categoriesQuery = `*[_type == "devotionCategory"] | order(name asc) {
@@ -21,17 +22,7 @@ export async function handleDevotionals(request: Request, env: DevotionalEnv): P
     return json({ error: "Choose a valid reading date or topic." }, 400);
   }
   async function query(groq: string, values: Record<string, string | number> = {}) {
-    const url = new URL("https://7nvpldws.apicdn.sanity.io/v2026-12-22/data/query/production");
-    url.searchParams.set("query", groq);
-    url.searchParams.set("perspective", "published");
-    for (const [key, value] of Object.entries(values)) url.searchParams.set(`$${key}`, JSON.stringify(value));
-    const response = await fetch(url, {
-      headers: env.SANITY_API_READ_TOKEN ? { Authorization: `Bearer ${env.SANITY_API_READ_TOKEN}` } : {},
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!response.ok) throw new Error("CMS unavailable");
-    const body = await response.json() as { result: unknown };
-    return body.result;
+    return querySanity(env, groq, values);
   }
   try {
     if (slug) {

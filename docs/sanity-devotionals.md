@@ -70,6 +70,11 @@ from its navigation fallback.
 
 ## Verification
 
+Daily Facebook Page publishing reuses the exact-date query and the reader's
+message/URL helpers. It is disabled by default. See
+[Facebook devotional publishing](facebook-devotional-publishing.md) for category
+configuration, free-tier limits, dry runs, manual commands, and activation.
+
 Unit and component tests cover Manila date boundaries, endpoint configuration,
 credential handling, failure states, rendering, unsafe links, and reading navigation.
 `e2e/devotionals.spec.ts` checks the December 22, 2026 reading fixture on

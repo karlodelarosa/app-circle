@@ -4,6 +4,8 @@
   "version": "0.7.1",
   "type": "module",
   "scripts": {
+    "devotional:facebook:dry-run": "node scripts/devotional-facebook.mjs",
+    "devotional:facebook:publish": "node scripts/devotional-facebook.mjs --publish",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:e2e": "tsc -b && vite build --mode e2e",

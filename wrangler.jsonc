@@ -3,7 +3,20 @@
   "name": "app-circle",
   "main": "worker/index.ts",
   "compatibility_date": "2026-10-21",
-  "triggers": { "crons": ["17 * * * *"] },
+  "triggers": { "crons": ["17 * * * *", "0 22 * * *"] },
+  "vars": {
+    "FACEBOOK_PUBLISHING_ENABLED": "true",
+    "FACEBOOK_COMMENT_ENABLED": "true",
+    "FACEBOOK_INSTAGRAM_URL": "https://www.instagram.com/elgc.official/",
+    "FACEBOOK_TIKTOK_URL": "https://www.tiktok.com/@elgchurch",
+    "FACEBOOK_DEVOTIONAL_CATEGORY_SLUG": "worship",
+    "FACEBOOK_GRAPH_API_VERSION": "v27.0",
+    "FACEBOOK_PUBLISH_ORIGIN": "https://circles.elgchurch.com"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "DEVOTIONAL_PUBLISHER", "class_name": "DevotionalFacebookPublisher" }]
+  },
+  "migrations": [{ "tag": "v1-devotional-facebook", "new_sqlite_classes": ["DevotionalFacebookPublisher"] }],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

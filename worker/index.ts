@@ -1,7 +1,9 @@
 import { createImageUrlBuilder } from "@sanity/image-url";
 import type { Devotional, DevotionalResponse } from "../src/services/devotionals";
 import { handleDevotionals } from "./devotionals";
-import { cleanupChallengeUploads } from "./challengeCleanup";
+import { handleScheduled } from "./scheduled";
+import { FACEBOOK_PUBLISHING_ROUTE, handleFacebookPublishing, type FacebookEnv } from "./facebookPublishing";
+export { DevotionalFacebookPublisher } from "./facebookPublishing";
 import { devotionalPreviewTitle, devotionalSummaryText } from "../src/lib/devotionalShare";
 import { DEVOTIONAL_SHARE_PREVIEW_VERSION, GATHERING_SHARE_PREVIEW_VERSION } from "../src/lib/sharePreview";
 
@@ -9,7 +11,7 @@ interface AssetFetcher {
   fetch(request: Request): Promise<Response>;
 }
 
-export interface WorkerEnv {
+export interface WorkerEnv extends FacebookEnv {
   ASSETS: AssetFetcher;
   SANITY_API_READ_TOKEN?: string;
   SUPABASE_URL?: string;
@@ -551,6 +553,8 @@ export async function handleRequest(
 ) {
   const requestUrl = new URL(request.url);
   const id = requestId(request);
+  if (requestUrl.pathname === FACEBOOK_PUBLISHING_ROUTE)
+    return secureResponse(await handleFacebookPublishing(request, env), id);
   if (requestUrl.pathname === "/api/devotionals")
     return secureResponse(await handleDevotionals(request, env), id);
   if (requestUrl.pathname === healthRoute && request.method === "GET")
@@ -615,4 +619,4 @@ export async function handleRequest(
   return secureResponse(await env.ASSETS.fetch(request), id);
 }
 
-export default { fetch: handleRequest, scheduled: (_event: unknown, env: WorkerEnv, context: WorkerContext) => { context.waitUntil(cleanupChallengeUploads(env).then(removed => { console.info(JSON.stringify({event:"challenge_upload_cleanup",removed})); })); } };
+export default { fetch: handleRequest, scheduled: handleScheduled };
