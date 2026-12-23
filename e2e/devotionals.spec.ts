@@ -127,3 +127,24 @@ test("shared devotional opens publicly with mobile section shortcuts", async ({ 
   expect(accessibility.violations).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("downloads the devotional cover and passes it to native sharing", async ({ page }) => {
+  await page.route("**/__share/devotional-image?*", (route) => route.fulfill({ contentType: "image/jpeg", body: Buffer.from([255, 216, 255, 217]) }));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "canShare", { configurable: true, value: () => true });
+    Object.defineProperty(navigator, "share", { configurable: true, value: async (data: ShareData) => {
+      (window as Window & { sharedImage?: { name: string; type: string; text: string } }).sharedImage = { name: data.files![0].name, type: data.files![0].type, text: data.text! };
+    } });
+  });
+  await page.goto("/devotionals/more-than-an-emotion");
+  const share = page.getByRole("button", { name: "Share with image", exact: true });
+  await expect(share).toBeEnabled();
+  await share.click();
+  const payload = await page.evaluate(() => (window as Window & { sharedImage?: { name: string; type: string; text: string } }).sharedImage);
+  expect(payload).toMatchObject({ name: "more-than-an-emotion.jpg", type: "image/jpeg" });
+  expect(payload?.text).toContain("Main Reading: John 14:15–17");
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download image", exact: true }).click();
+  expect((await downloadPromise).suggestedFilename()).toBe("more-than-an-emotion.jpg");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

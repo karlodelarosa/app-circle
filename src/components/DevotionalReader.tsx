@@ -9,6 +9,7 @@ import { DEVOTIONAL_SHARE_PREVIEW_VERSION } from "../lib/sharePreview";
 import { devotionalShareMessage } from "../lib/devotionalShare";
 import { copyText } from "../lib/share";
 import { formatDate } from "../lib/format";
+import { DevotionalImageActions } from "./DevotionalImageActions";
 import { DevotionalScripture } from "./DevotionalScripture";
 import { DevotionalRichText } from "./DevotionalRichText";
 
@@ -84,6 +85,7 @@ export function DevotionalReader({ reading }: { reading: Devotional }) {
           </div>
         </div>
       </header>
+      <DevotionalImageActions key={reading.slug.current} reading={reading} />
       {copyState && <p role={copyState.status === "error" ? "alert" : "status"} className="mt-3 text-xs text-olive">{copyState.status === "copied" ? copyState.kind === "message" ? "Share message copied" : "Link copied" : `Could not copy ${copyState.kind === "message" ? "share message" : "link"}. Please try again.`}</p>}
       {sections.length > 0 && <div className="relative mt-4 xl:hidden" onKeyDown={(event) => {
         if (event.key === "Escape") { setSectionsOpen(false); sectionsButton.current?.focus(); }

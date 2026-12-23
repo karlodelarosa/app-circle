@@ -123,7 +123,10 @@ negative social previews. Existing messages can retain their earlier cached card
 copy and resend the new versioned link after deployment. “Copy share message”
 adds a plain-text title, main scripture reference when available, the reading summary (or a general
 invitation if empty), its versioned URL, and a closing “Circles by ELGC” credit alongside the existing link-only
-action. Open Graph, Twitter, and document titles use
+action. “Share with image” prepares a JPEG and opens the native share sheet with
+the devotional message (including its link) on supported devices. “Download image”
+saves the same JPEG for manual attachment. The receiving app may omit the caption
+or offer only some conversations; use Copy share message when needed. Open Graph, Twitter, and document titles use
 “Today’s Devotional: [Title] | Circles by ELGC”. On mobile, the icon below the cover expands section shortcuts and
 closes after selection, Escape, or focus leaving the menu.
 

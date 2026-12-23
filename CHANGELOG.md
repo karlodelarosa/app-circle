@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 — 2026-12-23
+
+- Add Share with image using the device share menu and Download image as a fallback, while retaining both devotional copy actions.
+
 ## 0.6.1 — 2026-12-23
 
 - Include the main scripture reference in copied devotional messages, separate the title, and close with Circles by ELGC.

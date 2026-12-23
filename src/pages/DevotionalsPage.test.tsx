@@ -5,6 +5,7 @@ import { DevotionalsPage } from "./DevotionalsPage";
 import { copyText } from "../lib/share";
 import { loadDevotionals } from "../services/devotionals";
 vi.mock("../services/devotionals", async (importOriginal) => ({ ...await importOriginal<typeof import("../services/devotionals")>(), loadDevotionals: vi.fn() }));
+vi.mock("../components/DevotionalImageActions", () => ({ DevotionalImageActions: () => null }));
 vi.mock("../components/DevotionalScripture", () => ({ DevotionalScripture: () => <section aria-label="Main scripture" /> }));
 vi.mock("../lib/share", () => ({ copyText: vi.fn() }));
 afterEach(() => vi.resetAllMocks());
