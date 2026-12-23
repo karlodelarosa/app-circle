@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1 — 2026-12-23
+
+- Include the main scripture reference in copied devotional messages, separate the title, and close with Circles by ELGC.
+
 ## 0.6.0 — December 23, 2026
 
 - Added “Copy share message” beside “Copy link” on devotionals, including the reading title, Circles by ELGC, summary, and reading link as plain text.

@@ -34,9 +34,9 @@ test("published Sanity devotionals load by date, topic, and slug", async ({ page
   await page.getByRole("button", { name: "Copy share message", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Share message copied" })).toBeVisible();
   const message = await page.evaluate(() => navigator.clipboard.readText());
-  expect(message).toMatch(/^Today’s Devotional: More Than an Emotion\nCircles by ELGC\n\n/);
+  expect(message).toMatch(/^Today’s Devotional:\nMore Than an Emotion\n\nMain Reading: John 14:15–17\n\n/);
   expect(message).toContain("Holy Spirit");
-  expect(message).toMatch(/\n\nRead today’s devotional:\nhttp:\/\/127\.0\.0\.1:4174\/devotionals\/more-than-an-emotion\?share=4$/);
+  expect(message).toMatch(/\n\nRead today’s devotional:\nhttp:\/\/127\.0\.0\.1:4174\/devotionals\/more-than-an-emotion\?share=4\n\nCircles by ELGC$/);
   await expect(page.getByRole("region", { name: "Personal reflection", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Prayer Guide", exact: true })).toContainText("Start with gratitude");
   await expect(page.getByRole("region", { name: "Further Reading", exact: true }).getByRole("link", { name: "Ephesians 1:13–14" })).toHaveAttribute("href", "/bible?book=EPH&chapter=1&verse=13-14");

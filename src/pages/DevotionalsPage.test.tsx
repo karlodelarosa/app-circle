@@ -100,7 +100,7 @@ it("copies a complete plain-text share message alongside the link action", async
   const message = await screen.findByRole("button", { name: "Copy share message" });
   expect(screen.getByRole("button", { name: "Copy devotional link" })).toBeInTheDocument();
   fireEvent.click(message);
-  await waitFor(() => expect(copyText).toHaveBeenCalledWith(`Today’s Devotional: Walk with Him\nCircles by ELGC\n\nAn older summary\n\nRead today’s devotional:\n${window.location.origin}/devotionals/walk-with-him?share=4`));
+  await waitFor(() => expect(copyText).toHaveBeenCalledWith(`Today’s Devotional:\nWalk with Him\n\nMain Reading: John 14:15–17\n\nAn older summary\n\nRead today’s devotional:\n${window.location.origin}/devotionals/walk-with-him?share=4\n\nCircles by ELGC`));
   expect(await screen.findByRole("status")).toHaveTextContent("Share message copied");
 });
 it("reports a share-message clipboard failure and allows retry", async () => {
