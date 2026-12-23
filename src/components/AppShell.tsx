@@ -85,7 +85,7 @@ function AccountMenu({
     <div className="relative" ref={menuRef}>
       <button
         type="button"
-        className="flex min-h-11 items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive"
+        className="desktop-glass-control flex min-h-11 items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -108,7 +108,7 @@ function AccountMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-[calc(100%+.5rem)] z-50 min-w-56 rounded-2xl border border-line bg-paper p-2 shadow-quiet"
+          className="desktop-glass-panel absolute right-0 top-[calc(100%+.5rem)] z-50 min-w-56 rounded-2xl border border-line bg-paper p-2 shadow-quiet"
         >
           <div className="border-b border-line px-3 py-2 sm:hidden">
             <p className="truncate text-sm font-medium">{person.fullName}</p>

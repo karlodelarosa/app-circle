@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 — December 23, 2026
+
+- Added frosted glass surfaces, light borders and soft shadows to desktop notification and account controls and dropdowns so they remain legible over images.
+- Kept the header transparent and mobile unchanged, with opaque fallbacks and support for reduced transparency.
+
 ## 0.4.0 — December 22, 2026
 
 - Opened devotional reading to signed-out visitors and refreshed shared-link previews.
