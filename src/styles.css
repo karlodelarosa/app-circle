@@ -276,6 +276,7 @@
     position: fixed;
     right: 2.5rem;
     width: max-content;
+    min-width: 320px;
     padding: 0;
     border: 0;
     background: transparent;
@@ -283,6 +284,8 @@
     backdrop-filter: none;
     pointer-events: none;
   }
+  .app-global-header:has(.demo) { min-width: 464px; }
+  .app-global-header > div:last-child { margin-left: auto; }
   .app-global-header button,
   .app-global-header [role="menu"] { pointer-events: auto; }
   /* A short float lets the first content block wrap beside the controls.
@@ -303,44 +306,76 @@
   .home-summaries { margin-top: 2.5rem; }
 }
 
-/* Frost only the floating controls, leaving the desktop header transparent. */
+/* Clear, glossy control surfaces; text-heavy popovers retain a denser material. */
 @media (min-width: 1024px) {
-  .desktop-glass-control,
-  .desktop-glass-panel {
-    background: rgba(252, 250, 245, .96);
-    border: 1px solid rgba(255, 255, 255, .8);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 4px 18px rgba(41, 43, 36, .12);
-    color: #292B24;
+  .app-global-header .desktop-glass-control,
+  .app-global-header .desktop-glass-panel {
+    background-color: rgba(252, 250, 245, .96);
+    border: 1px solid rgba(255, 255, 255, .72);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 1px 0 0 rgba(255, 255, 255, .3), inset 0 -1px 0 rgba(255, 255, 255, .25), 0 5px 18px rgba(32, 37, 27, .14);
+    color: #20251B;
   }
-  .desktop-glass-control {
+  .app-global-header .desktop-glass-control {
     border-radius: 9999px;
-    transition: background-color 160ms ease, box-shadow 160ms ease;
+    background-image: linear-gradient(145deg, rgba(255, 255, 255, .32), rgba(255, 255, 255, .06) 48%, rgba(255, 255, 255, .18));
+    transition: background-color 180ms ease, box-shadow 180ms ease;
   }
-  .desktop-glass-control .text-muted { color: #3C4032; }
-  .desktop-glass-panel .text-muted { color: #494D3C; }
-  .desktop-glass-control:focus-visible { outline: 2px solid #596047; outline-offset: 3px; }
-  .desktop-glass-control:hover,
-  .desktop-glass-control[aria-expanded="true"] {
-    background: rgba(252, 250, 245, .84);
-    box-shadow: inset 0 1px 0 #fff, 0 5px 20px rgba(41, 43, 36, .16);
+  .app-global-header .desktop-glass-control .text-muted { color: #33392C; }
+  .app-global-header .desktop-glass-panel .text-muted { color: #494D3C; }
+  .app-global-header .desktop-glass-control:focus-visible { outline: 2px solid #596047; outline-offset: 3px; }
+  .app-global-header .desktop-glass-control:hover,
+  .app-global-header .desktop-glass-control[aria-expanded="true"] {
+    box-shadow: inset 0 1px 0 #fff, inset 1px 0 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(255, 255, 255, .35), 0 7px 22px rgba(32, 37, 27, .18);
   }
+  .bell-control { width: 44px; height: 44px; }
+  .app-global-header .activity-panel { position: fixed; top: 66px; right: 2.5rem; }
+  .app-global-header .profile-control {
+    --profile-expanded-width: 264px;
+    width: 44px;
+    height: 44px;
+    padding: 3px;
+    gap: 0;
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: width 320ms cubic-bezier(.2, .8, .2, 1) 220ms, gap 320ms ease 220ms, background-color 180ms ease, box-shadow 180ms ease;
+  }
+  .profile-control .profile-info {
+    max-width: 0;
+    opacity: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: max-width 320ms cubic-bezier(.2, .8, .2, 1) 220ms, opacity 160ms ease 220ms;
+  }
+  .profile-control .account-chevron { width: 0; opacity: 0; flex-shrink: 0; }
+  .app-global-header .profile-control:is(:hover, :focus-visible, [aria-expanded="true"], [data-preview="true"]) {
+    width: var(--profile-expanded-width);
+    gap: 10px;
+    transition-delay: 0ms;
+  }
+  .app-global-header .profile-control:is(:hover, :focus-visible, [aria-expanded="true"], [data-preview="true"]) .profile-info { max-width: 176px; opacity: 1; transition-delay: 0ms; }
+  .app-global-header .profile-control:is(:hover, :focus-visible, [aria-expanded="true"], [data-preview="true"]) .account-chevron { width: 15px; opacity: 1; }
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .desktop-glass-control,
-    .desktop-glass-panel {
-      -webkit-backdrop-filter: blur(20px) saturate(150%);
-      backdrop-filter: blur(20px) saturate(150%);
+    .app-global-header .desktop-glass-control,
+    .app-global-header .desktop-glass-panel {
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      backdrop-filter: blur(16px) saturate(180%);
     }
-    .desktop-glass-control { background: rgba(252, 250, 245, .70); }
-    .desktop-glass-control:hover,
-    .desktop-glass-control[aria-expanded="true"] { background: rgba(252, 250, 245, .84); }
-    .desktop-glass-panel { background: rgba(252, 250, 245, .86); }
+    .app-global-header .desktop-glass-control { background-color: rgba(252, 250, 245, .56); }
+    .app-global-header .desktop-glass-control:hover { background-color: rgba(252, 250, 245, .72); }
+    .app-global-header .profile-control:is(:hover, :focus-visible, [aria-expanded="true"], [data-preview="true"]) { background-color: rgba(252, 250, 245, .78); }
+    .app-global-header .desktop-glass-panel { background-color: rgba(252, 250, 245, .86); }
   }
 }
-@media (min-width: 1024px) and (prefers-reduced-transparency: reduce) {
-  .desktop-glass-control,
-  .desktop-glass-control:hover,
-  .desktop-glass-control[aria-expanded="true"],
-  .desktop-glass-panel {
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .profile-control,
+  .profile-control .profile-info,
+  .profile-control .account-chevron { transition: none; }
+}
+@media (min-width: 1024px) and (prefers-reduced-transparency: reduce), (min-width: 1024px) and (prefers-contrast: more) {
+  .app-global-header .desktop-glass-control,
+  .app-global-header .desktop-glass-control:hover,
+  .app-global-header .profile-control:is(:hover, :focus-visible, [aria-expanded="true"], [data-preview="true"]),
+  .app-global-header .desktop-glass-panel {
     background: #FCFAF5;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

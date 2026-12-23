@@ -55,7 +55,7 @@ export function FeedNotifications() {
 
   return (
     <div className="relative" ref={panelRef}>
-      <button type="button" className="desktop-glass-control icon-button relative" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} aria-haspopup="menu" aria-expanded={open} onClick={() => void toggle()}>
+      <button type="button" className="bell-control desktop-glass-control icon-button relative" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} aria-haspopup="menu" aria-expanded={open} onClick={() => void toggle()}>
         <Bell size={18} />
         {unread > 0 && <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-olive px-1 text-center text-[10px] leading-4 text-paper" aria-hidden="true">{unread > 9 ? "9+" : unread}</span>}
       </button>

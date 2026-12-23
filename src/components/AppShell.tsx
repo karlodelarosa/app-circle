@@ -62,8 +62,18 @@ function AccountMenu({
   signupAttentionCount?: number;
 }) {
   const [open, setOpen] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const closeMenu = () => setOpen(false);
   const { enabled: challengesEnabled } = useChallengeSchedule();
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const group = menuRef.current?.parentElement;
+    if (!preview || !group) return;
+    const collapse = () => setPreview(false);
+    group.addEventListener("pointerleave", collapse);
+    return () => group.removeEventListener("pointerleave", collapse);
+  }, [preview]);
 
   useEffect(() => {
     if (!open) return;
@@ -85,14 +95,16 @@ function AccountMenu({
     <div className="relative" ref={menuRef}>
       <button
         type="button"
-        className="desktop-glass-control flex min-h-11 items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive"
+        className="profile-control desktop-glass-control flex min-h-11 items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive"
+        data-preview={preview || undefined}
+        onPointerEnter={() => setPreview(true)}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
         <Avatar person={person} />
         <span className="sr-only">Open account menu</span>
-        <span className="hidden min-w-0 sm:block">
+        <span className="profile-info hidden min-w-0 sm:block">
           <span className="block max-w-44 truncate text-sm font-medium">
             {person.fullName}
           </span>
@@ -102,7 +114,7 @@ function AccountMenu({
         </span>
         <ChevronDown
           size={15}
-          className={`hidden text-muted transition-transform sm:block ${open ? "rotate-180" : ""}`}
+          className={`account-chevron hidden text-muted transition-transform sm:block ${open ? "rotate-180" : ""}`}
         />
       </button>
       {open && (
@@ -128,15 +140,15 @@ function AccountMenu({
                 { to: "/content", label: "Publish", icon: FileText, badge: 0 },
               ] : []),
             ].map(({ to, label, icon: Icon, badge }) => (
-              <Link key={to} to={to} role="menuitem" className="flex min-h-11 w-full items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm hover:bg-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive" onClick={() => setOpen(false)}>
+              <Link key={to} to={to} role="menuitem" className="flex min-h-11 w-full items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm hover:bg-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive" onClick={closeMenu}>
                 <Icon size={16} aria-hidden="true" />
                 {label}
                 {Boolean(badge) && <span className="ml-auto rounded-full bg-parchment px-2 py-0.5 text-[10px] text-olive">{badge}</span>}
               </Link>
             ))}
           </div>
-          {person.personId && <Link to={`/members/${person.personId}`} role="menuitem" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-parchment" onClick={()=>setOpen(false)}><CircleUserRound size={16}/>Community profile</Link>}
-          <Link to="/community-settings" role="menuitem" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-parchment" onClick={()=>setOpen(false)}><Settings size={16}/>Community settings</Link>
+          {person.personId && <Link to={`/members/${person.personId}`} role="menuitem" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-parchment" onClick={closeMenu}><CircleUserRound size={16}/>Community profile</Link>}
+          <Link to="/community-settings" role="menuitem" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-parchment" onClick={closeMenu}><Settings size={16}/>Community settings</Link>
           {demoMode ? (
             <>
               <p className="px-3 py-2 text-xs text-muted">Demo session</p>
@@ -144,7 +156,7 @@ function AccountMenu({
                 to="/sign-in?next=/"
                 role="menuitem"
                 className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive"
-                onClick={() => setOpen(false)}
+                onClick={closeMenu}
               >
                 <LogIn size={16} />
                 Sign in with SheepCount
@@ -152,7 +164,7 @@ function AccountMenu({
             </>
           ) : (
             <>
-            <Link to="/change-password" role="menuitem" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-parchment" onClick={()=>setOpen(false)}><KeyRound size={16}/>Change password</Link>
+            <Link to="/change-password" role="menuitem" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-parchment" onClick={closeMenu}><KeyRound size={16}/>Change password</Link>
             <button
               type="button"
               role="menuitem"
@@ -181,7 +193,7 @@ export function AppShell() {
     const header = headerRef.current;
     const shell = shellRef.current;
     if (!header || !shell) return;
-    const measure = () => shell.style.setProperty("--app-controls-clearance", `${header.getBoundingClientRect().width + 16}px`);
+    const measure = () => shell.style.setProperty("--app-controls-clearance", `${header.offsetWidth + 16}px`);
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
@@ -202,21 +214,21 @@ export function AppShell() {
     icon: LucideIcon;
     badge?: number | "NEW";
   };
-  const leaderLinks: NavigationItem[] = [
-    { to: base, label: "Dashboard", mobileLabel: "Home", icon: Home },
-    { to: "/circles", label: "My Circles", mobileLabel: "Circles", icon: CircleUserRound },
+  const sharedLinks: NavigationItem[] = [
     { to: "/gatherings", label: "Gatherings", mobileLabel: "Gatherings", icon: CalendarDays },
     { to: "/prayer", label: "Prayer", mobileLabel: "Prayer", icon: Heart },
     { to: "/bible", label: "Bible", mobileLabel: "Bible", icon: BookOpen, badge: "NEW" },
     { to: "/devotionals", label: "Devotionals", mobileLabel: "Devotionals", icon: BookOpen },
   ];
+  const leaderLinks: NavigationItem[] = [
+    { to: base, label: "Dashboard", mobileLabel: "Home", icon: Home },
+    { to: "/circles", label: "My Circles", mobileLabel: "Circles", icon: CircleUserRound },
+    ...sharedLinks,
+  ];
   const memberLinks: NavigationItem[] = [
     { to: base, label: "Home", mobileLabel: "Home", icon: Home },
     { to: memberHome, label: "My Circle", mobileLabel: "My Circle", icon: CircleUserRound },
-    { to: "/gatherings", label: "Gatherings", mobileLabel: "Gatherings", icon: CalendarDays },
-    { to: "/prayer", label: "Prayer", mobileLabel: "Prayer", icon: Heart },
-    { to: "/bible", label: "Bible", mobileLabel: "Bible", icon: BookOpen, badge: "NEW" },
-    { to: "/devotionals", label: "Devotionals", mobileLabel: "Devotionals", icon: BookOpen },
+    ...sharedLinks,
     { to: "/community", label: "Community", mobileLabel: "Community", icon: Globe2 },
   ];
   const links = [...(isMember ? memberLinks : leaderLinks), ...(challengesEnabled ? [{ to: "/challenges", label: "Challenges", mobileLabel: "Challenges", icon: Target }] : [])];
@@ -311,13 +323,13 @@ export function AppShell() {
         </nav>
       </aside>
       <div className="lg:pl-64">
-        <header ref={headerRef} className="app-global-header sticky top-0 z-10 flex h-[72px] items-center justify-between border-b border-line/80 bg-parchment/90 px-5 backdrop-blur-md lg:px-10">
+        <header ref={headerRef} className="app-global-header sticky top-0 z-10 flex h-[72px] items-center justify-between border-b border-line/80 bg-parchment/90 px-5 backdrop-blur-md">
           <div className="lg:hidden">
             <Brand />
           </div>
           <div className="flex items-center gap-3">
             {demoMode && (
-              <span className="hidden items-center gap-1.5 rounded-full bg-paper px-3 py-1.5 text-xs text-muted ring-1 ring-line sm:flex">
+              <span className="demo hidden items-center gap-1.5 rounded-full bg-paper px-3 py-1.5 text-xs text-muted ring-1 ring-line sm:flex">
                 <WifiOff size={13} /> Demo mode
               </span>
             )}
