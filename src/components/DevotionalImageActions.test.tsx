@@ -8,23 +8,22 @@ function setup() {
   vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, blob: async () => new Blob(["image"], { type: "image/jpeg" }) }));
 }
-it("shares the prepared JPEG with the devotional message and link", async () => {
-  setup(); const share = vi.fn().mockResolvedValue(undefined);
-  vi.stubGlobal("navigator", { share, canShare: () => true });
+it("copies an image through the clipboard instead of opening a share sheet", async () => {
+  setup(); const write = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("navigator", { clipboard: { write } });
+  vi.stubGlobal("ClipboardItem", class { constructor(public data: Record<string, Promise<Blob>>) {} });
   render(<DevotionalImageActions reading={reading} />);
-  const button = screen.getByRole("button", { name: "Share with image" });
-  await waitFor(() => expect(button).toBeEnabled());fireEvent.click(button);
-  await waitFor(() => expect(share).toHaveBeenCalled());
-  const payload = share.mock.calls[0][0];
-  expect(payload.files[0]).toMatchObject({ name: "hope.jpg", type: "image/jpeg" });
-  expect(payload.text).toContain("Today’s Devotional:\nHope");
-  expect(payload.text).toContain("/devotionals/hope?share=4");
+  const button = screen.getByRole("button", { name: "Copy share image" });
+  await waitFor(() => expect(button).toBeEnabled()); fireEvent.click(button);
+  await waitFor(() => expect(write).toHaveBeenCalled());
+  expect(write.mock.calls[0][0][0].data).toHaveProperty("image/png");
+  expect(button.textContent).toBe("");
 });
-it("offers a download when native image sharing is unsupported", async () => {
+it("offers a download when image clipboard is unsupported", async () => {
   setup(); vi.stubGlobal("navigator", {});
   render(<DevotionalImageActions reading={reading} />);
-  await waitFor(() => expect(screen.getByRole("button", { name: "Share with image" })).toBeEnabled());
-  fireEvent.click(screen.getByRole("button", { name: "Share with image" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Copy share image" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Copy share image" }));
   expect(await screen.findByRole("status")).toHaveTextContent("Download image");
 });
 it("shows a recoverable image-loading error", async () => {
@@ -41,12 +40,4 @@ it("downloads a prepared image and releases its object URL on unmount", async ()
   expect(link).toHaveAttribute("href", "blob:cover");
   expect(link).toHaveAttribute("download", "hope.jpg");
   unmount(); expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:cover");
-});
-it("treats a dismissed share sheet as cancellation", async () => {
-  setup(); vi.stubGlobal("navigator", { canShare: () => true, share: vi.fn().mockRejectedValue(new DOMException("Dismissed", "AbortError")) });
-  render(<DevotionalImageActions reading={reading} />);
-  const button = screen.getByRole("button", { name: "Share with image" });
-  await waitFor(() => expect(button).toBeEnabled()); fireEvent.click(button);
-  await waitFor(() => expect(button).toBeEnabled());
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });

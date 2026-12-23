@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { Download, Share2 } from "lucide-react";
+import { Download, ImagePlus } from "lucide-react";
 import type { Devotional } from "../services/devotionals";
-import { devotionalShareMessage } from "../lib/devotionalShare";
 import { DEVOTIONAL_SHARE_PREVIEW_VERSION } from "../lib/sharePreview";
 
 export function DevotionalImageActions({ reading }: { reading: Devotional }) {
@@ -31,27 +30,43 @@ export function DevotionalImageActions({ reading }: { reading: Devotional }) {
     return () => { controller.abort(); if (href) URL.revokeObjectURL(href); };
   }, [slug, attempt]);
   const ready = image?.slug === slug ? image : null;
-  const share = async () => {
+  const copyImage = async () => {
     if (!ready || sharing) return;
     setNotice(null);
-    if (!navigator.share || !navigator.canShare?.({ files: [ready.file] })) {
-      setNotice({ text: "Image sharing isn’t supported here. Use Download image, then Copy share message to send them together." });
+    if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
+      setNotice({ text: "Image copying isn’t supported here. Use Download image, then attach it to your message." });
       return;
     }
     setSharing(true);
     try {
-      const url = new URL(`/devotionals/${encodeURIComponent(slug)}`, window.location.origin);
-      url.searchParams.set("share", DEVOTIONAL_SHARE_PREVIEW_VERSION);
-      await navigator.share({ files: [ready.file], title: reading.title, text: devotionalShareMessage(reading, url.href) });
-    } catch (error) {
-      if (!((error instanceof DOMException || error instanceof Error) && error.name === "AbortError")) setNotice({ error: true, text: "Could not share the image. Use Download image and Copy share message instead." });
+      // Pass the conversion promise directly to preserve Safari's user activation.
+      const png = new Promise<Blob>((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+            const context = canvas.getContext("2d");
+            if (!context) throw new Error("Image conversion unavailable");
+            context.drawImage(img, 0, 0);
+            canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Image conversion failed")), "image/png");
+          } catch (error) { reject(error); }
+        };
+        img.onerror = () => reject(new Error("Image could not be decoded"));
+        img.src = ready.href;
+      });
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+      setNotice({ text: "Share image copied. Paste it into your message." });
+    } catch {
+      setNotice({ error: true, text: "Could not copy the image. Use Download image instead." });
     } finally { setSharing(false); }
   };
   return <div className="mt-3" aria-label="Devotional image actions">
     <div className="flex flex-wrap gap-2">
-      <button type="button" className="secondary-button inline-flex min-h-11 items-center gap-2 px-4 text-xs disabled:opacity-50" disabled={!ready || sharing} onClick={() => void share()}><Share2 size={17} aria-hidden="true" />Share with image</button>
-      {ready ? <a className="secondary-button inline-flex min-h-11 items-center gap-2 px-4 text-xs" href={ready.href} download={ready.file.name}><Download size={17} aria-hidden="true" />Download image</a>
-        : <button type="button" className="secondary-button inline-flex min-h-11 items-center gap-2 px-4 text-xs opacity-50" disabled><Download size={17} aria-hidden="true" />Download image</button>}
+      <button type="button" aria-label="Copy share image" title="Copy share image — paste the image into your message" className="secondary-button grid h-11 w-11 place-items-center p-0 disabled:opacity-50" disabled={!ready || sharing} onClick={() => void copyImage()}><ImagePlus size={19} aria-hidden="true" /></button>
+      {ready ? <a aria-label="Download image" title="Download image — save the cover for manual attachment" className="secondary-button grid h-11 w-11 place-items-center p-0" href={ready.href} download={ready.file.name}><Download size={19} aria-hidden="true" /></a>
+        : <button type="button" aria-label="Download image" title="Download image" className="secondary-button grid h-11 w-11 place-items-center p-0 opacity-50" disabled><Download size={19} aria-hidden="true" /></button>}
+
     </div>
     {!ready && !failed && <p role="status" className="mt-2 text-xs text-muted">Preparing image…</p>}
     {failed && <p role="alert" className="mt-2 text-xs text-olive">Could not load the share image. <button type="button" className="min-h-11 underline" onClick={() => setAttempt((value) => value + 1)}>Retry image</button></p>}

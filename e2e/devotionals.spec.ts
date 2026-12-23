@@ -128,21 +128,20 @@ test("shared devotional opens publicly with mobile section shortcuts", async ({ 
   expect(errors).toEqual([]);
 });
 
-test("downloads the devotional cover and passes it to native sharing", async ({ page }) => {
-  await page.route("**/__share/devotional-image?*", (route) => route.fulfill({ contentType: "image/jpeg", body: Buffer.from([255, 216, 255, 217]) }));
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "canShare", { configurable: true, value: () => true });
-    Object.defineProperty(navigator, "share", { configurable: true, value: async (data: ShareData) => {
-      (window as Window & { sharedImage?: { name: string; type: string; text: string } }).sharedImage = { name: data.files![0].name, type: data.files![0].type, text: data.text! };
-    } });
-  });
+test("copies the cover as a PNG and keeps icon-only download available", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/devotionals");
+  const jpeg = await page.evaluate(() => { const canvas = document.createElement("canvas"); canvas.width = 8; canvas.height = 8; const ctx = canvas.getContext("2d")!; ctx.fillStyle = "#596044"; ctx.fillRect(0, 0, 8, 8); return canvas.toDataURL("image/jpeg").split(",")[1]; });
+  await page.route("**/__share/devotional-image?*", (route) => route.fulfill({ contentType: "image/jpeg", body: Buffer.from(jpeg, "base64") }));
   await page.goto("/devotionals/more-than-an-emotion");
-  const share = page.getByRole("button", { name: "Share with image", exact: true });
-  await expect(share).toBeEnabled();
-  await share.click();
-  const payload = await page.evaluate(() => (window as Window & { sharedImage?: { name: string; type: string; text: string } }).sharedImage);
-  expect(payload).toMatchObject({ name: "more-than-an-emotion.jpg", type: "image/jpeg" });
-  expect(payload?.text).toContain("Main Reading: John 14:15–17");
+  const copy = page.getByRole("button", { name: "Copy share image", exact: true });
+  await expect(copy).toBeEnabled();
+  await expect(copy).toHaveText("");
+  await expect(copy).toHaveAttribute("title", /Copy share image/);
+  await copy.click();
+  await expect(page.getByRole("status").filter({ hasText: "Share image copied" })).toBeVisible();
+  const types = await page.evaluate(async () => (await navigator.clipboard.read())[0].types);
+  expect(types).toContain("image/png");
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download image", exact: true }).click();
   expect((await downloadPromise).suggestedFilename()).toBe("more-than-an-emotion.jpg");

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1 — 2026-12-24
+
+- Replace native image sharing with Copy share image. Use icon-only image controls with descriptive tooltips and keep the download fallback.
+
 ## 0.7.0 — 2026-12-23
 
 - Add Share with image using the device share menu and Download image as a fallback, while retaining both devotional copy actions.
