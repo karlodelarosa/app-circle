@@ -316,11 +316,12 @@
     border-radius: 9999px;
     transition: background-color 160ms ease, box-shadow 160ms ease;
   }
-  .desktop-glass-control .text-muted { color: #494D3C; }
+  .desktop-glass-control .text-muted { color: #3C4032; }
+  .desktop-glass-panel .text-muted { color: #494D3C; }
   .desktop-glass-control:focus-visible { outline: 2px solid #596047; outline-offset: 3px; }
   .desktop-glass-control:hover,
   .desktop-glass-control[aria-expanded="true"] {
-    background: rgba(252, 250, 245, .94);
+    background: rgba(252, 250, 245, .84);
     box-shadow: inset 0 1px 0 #fff, 0 5px 20px rgba(41, 43, 36, .16);
   }
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -329,10 +330,10 @@
       -webkit-backdrop-filter: blur(20px) saturate(150%);
       backdrop-filter: blur(20px) saturate(150%);
     }
-    .desktop-glass-control { background: rgba(252, 250, 245, .82); }
+    .desktop-glass-control { background: rgba(252, 250, 245, .70); }
     .desktop-glass-control:hover,
-    .desktop-glass-control[aria-expanded="true"] { background: rgba(252, 250, 245, .94); }
-    .desktop-glass-panel { background: rgba(252, 250, 245, .92); }
+    .desktop-glass-control[aria-expanded="true"] { background: rgba(252, 250, 245, .84); }
+    .desktop-glass-panel { background: rgba(252, 250, 245, .86); }
   }
 }
 @media (min-width: 1024px) and (prefers-reduced-transparency: reduce) {

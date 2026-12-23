@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2 — December 23, 2026
+
+- Made desktop glass controls and dropdowns more transparent while retaining readable text and icons.
+- Included the manual devotional landing layout: the featured devotional replaces the separate title block, with an accessible page heading retained.
+
 ## 0.4.1 — December 23, 2026
 
 - Added frosted glass surfaces, light borders and soft shadows to desktop notification and account controls and dropdowns so they remain legible over images.
