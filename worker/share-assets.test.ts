@@ -33,3 +33,8 @@ describe("gathering share assets", () => {
     expect(jpegDimensions(bytes)).toEqual({ width: 1200, height: 630 });
   });
 });
+
+it("keeps the devotional fallback as a 1200 by 630 JPEG", () => {
+  const bytes = readFileSync(resolve(process.cwd(), "public/assets/devotional-share-placeholder.jpg"));
+  expect(jpegDimensions(bytes)).toEqual({ width: 1200, height: 630 });
+});

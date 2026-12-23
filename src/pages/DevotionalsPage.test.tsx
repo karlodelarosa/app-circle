@@ -53,7 +53,7 @@ describe("devotional readings", () => {
     const button = await screen.findByRole("button", { name: "Copy devotional link" });
     expect(button.textContent).toBe("");
     fireEvent.click(button);
-    await waitFor(() => expect(copyText).toHaveBeenCalledWith(`${window.location.origin}/devotionals/walk-with-him?share=2`));
+    await waitFor(() => expect(copyText).toHaveBeenCalledWith(`${window.location.origin}/devotionals/walk-with-him?share=3`));
     expect(await screen.findByRole("status")).toHaveTextContent("Link copied");
   });
   it("shows a copy failure without claiming that the link was copied", async () => {

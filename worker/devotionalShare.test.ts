@@ -15,12 +15,13 @@ describe("devotional sharing metadata", () => {
     const document = new DOMParser().parseFromString(html, "text/html");
     expect(document.title).toBe('Faith & "Hope" | Circles');
     expect(document.querySelector('meta[property="og:description"]')?.getAttribute("content")).toBe('A faithful <response> to God.');
-    expect(document.querySelector('meta[property="og:url"]')?.getAttribute("content")).toBe("https://circles.test/devotionals/faith-and-hope?share=2");
+    expect(document.querySelector('meta[property="og:url"]')?.getAttribute("content")).toBe("https://circles.test/devotionals/faith-and-hope?share=3");
     expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe("https://circles.test/devotionals/faith-and-hope");
     const image = document.querySelector('meta[property="og:image"]')?.getAttribute("content");
-    expect(image).toContain("https://cdn.sanity.io/images/7nvpldws/production/abc123-1600x900.jpg");
-    expect(image).toContain("w=1200");
-    expect(image).toContain("h=630");
+    expect(image).toBe("https://circles.test/__share/devotional-image?slug=faith-and-hope&v=3");
+    expect(document.querySelector('meta[property="og:image:type"]')?.getAttribute("content")).toBe("image/jpeg");
+    expect(document.querySelector('meta[property="og:image:width"]')?.getAttribute("content")).toBe("1200");
+    expect(document.querySelector('meta[property="og:image:height"]')?.getAttribute("content")).toBe("630");
     expect(document.querySelector('meta[name="twitter:image"]')?.getAttribute("content")).toBe(image);
     expect(document.querySelectorAll('meta[name="description"]')).toHaveLength(1);
     expect(document.querySelector("response")).toBeNull();
@@ -30,7 +31,7 @@ describe("devotional sharing metadata", () => {
     const response = await request({ ...reading, summary: "An earlier plain-text summary.", coverImage: null });
     const html = new DOMParser().parseFromString(await response.text(), "text/html");
     expect(html.querySelector('meta[property="og:description"]')?.getAttribute("content")).toBe("An earlier plain-text summary.");
-    expect(html.querySelector('meta[property="og:image"]')?.getAttribute("content")).toBe("https://circles.test/assets/devotional-table.webp");
+    expect(html.querySelector('meta[property="og:image"]')?.getAttribute("content")).toBe("https://circles.test/__share/devotional-image?slug=faith-and-hope&v=3");
   });
   it("keeps the SPA's missing-reading behavior", async () => {
     expect(await (await request(null)).text()).toBe(shell);
@@ -40,4 +41,47 @@ describe("devotional sharing metadata", () => {
     expect(await response.text()).toBe("");
     expect(response.headers.get("content-type")).toContain("text/html");
   });
+});
+
+const jpeg = new Uint8Array([255,216,255,217]);
+const imageEnv = { ASSETS: { fetch: vi.fn(async (_request: Request) => new Response(jpeg, { headers: { "content-type": "image/jpeg" } })) } };
+it("serves a published devotional thumbnail as a public same-origin JPEG", async () => {
+  const upstream = vi.fn(async (url: string) => String(url).includes("/data/query/")
+    ? Response.json({ result: reading })
+    : new Response(jpeg, { headers: { "content-type": "image/jpeg", "set-cookie": "private=value" } }));
+  vi.stubGlobal("fetch", upstream);
+  const response = await handleRequest(new Request("https://circles.test/__share/devotional-image?slug=faith-and-hope&v=3"), imageEnv);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-type")).toBe("image/jpeg");
+  expect(response.headers.get("access-control-allow-origin")).toBe("*");
+  expect(response.headers.get("cache-control")).toContain("public");
+  expect(response.headers.has("set-cookie")).toBe(false);
+  expect(new Uint8Array(await response.arrayBuffer())).toEqual(jpeg);
+  expect(upstream.mock.calls[1][0]).toContain("https://cdn.sanity.io/images/7nvpldws/production/abc123-1600x900.jpg");
+  const head = await handleRequest(new Request("https://circles.test/__share/devotional-image?slug=faith-and-hope&v=3", { method: "HEAD" }), imageEnv);
+  expect(head.headers.get("content-type")).toBe("image/jpeg");
+  expect(await head.text()).toBe("");
+});
+it("uses the JPEG fallback when a cover cannot be loaded", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => String(url).includes("/data/query/") ? Response.json({ result: reading }) : new Response("unavailable", { status: 503 })));
+  const response = await handleRequest(new Request("https://circles.test/__share/devotional-image?slug=faith-and-hope&v=3"), imageEnv);
+  expect(response.status).toBe(200);
+  expect(new Uint8Array(await response.arrayBuffer())).toEqual(jpeg);
+  expect(new URL(imageEnv.ASSETS.fetch.mock.calls.at(-1)![0].url).pathname).toBe("/assets/devotional-share-placeholder.jpg");
+});
+it("does not serve the SPA as an image for missing or invalid readings", async () => {
+  const upstream = vi.fn(async () => Response.json({ result: null }));
+  vi.stubGlobal("fetch", upstream);
+  const response = await handleRequest(new Request("https://circles.test/__share/devotional-image?slug=missing"), imageEnv);
+  expect(response.status).toBe(404);
+  const invalid = await handleRequest(new Request("https://circles.test/__share/devotional-image?slug=..%2Fprivate"), imageEnv);
+  expect(invalid.status).toBe(404);
+  expect(upstream).toHaveBeenCalledTimes(1);
+});
+it("returns a retryable error rather than caching a generic preview during CMS outages", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("unavailable", { status: 503 })));
+  const response = await handleRequest(new Request("https://circles.test/devotionals/faith-and-hope?share=3"), imageEnv);
+  expect(response.status).toBe(503);
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  expect(response.headers.get("retry-after")).toBe("60");
 });

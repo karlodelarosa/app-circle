@@ -115,7 +115,12 @@ Devotional library and detail routes are public without signing in; signed-in
 members keep the app navigation. The worker inserts title, summary and cover-image
 Open Graph/Twitter metadata into initial HTML for crawlers. Copied devotional links
 include a `share` version to refresh previously cached previews; canonical URLs
-remain clean. On mobile, the icon below the cover expands section shortcuts and
+remain clean. Devotional thumbnails use `/__share/devotional-image?slug=…&v=3`,
+a public same-origin 1200×630 JPEG endpoint matching the gathering share flow.
+A local JPEG is used if a published cover cannot be fetched. CMS outages return
+HTTP 503 with `Retry-After` and `no-store` so generic success pages do not become
+negative social previews. Existing messages can retain their earlier cached card;
+copy and resend the new versioned link after deployment. On mobile, the icon below the cover expands section shortcuts and
 closes after selection, Escape, or focus leaving the menu.
 
 ## Deploying to Cloudflare

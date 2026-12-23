@@ -59,6 +59,7 @@ const escapeHtml = (value: unknown) =>
 const devotionalRoute = /^\/devotionals\/([^/]+)\/?$/;
 const gatheringRoute = /^\/([^/]+)\/gatherings\/([^/]+)\/?$/;
 const gatheringImageRoute = "/__share/gathering-image";
+const devotionalImageRoute = "/__share/devotional-image";
 const galleryImageRoute = "/__media/gallery-image";
 const clientTelemetryRoute = "/__telemetry/client-error";
 const healthRoute = "/healthz";
@@ -386,18 +387,51 @@ async function gatheringHtml(request: Request, env: WorkerEnv) {
   return new Response(html, { status: 200, headers });
 }
 
+function devotionalUnavailable() {
+  return new Response("Devotional preview temporarily unavailable", {
+    status: 503,
+    headers: { "cache-control": "no-store", "retry-after": "60" },
+  });
+}
+
+async function loadPublicDevotional(slug: string, request: Request, env: WorkerEnv) {
+  const endpoint = new URL("/api/devotionals", request.url);
+  endpoint.searchParams.set("slug", slug);
+  const response = await handleDevotionals(new Request(endpoint), env);
+  if (!response.ok) throw new Error("Devotional provider unavailable");
+  const { devotions } = await response.json() as DevotionalResponse;
+  return devotions[0] as Devotional | undefined;
+}
+
+async function devotionalImage(request: Request, env: WorkerEnv) {
+  const slug = new URL(request.url).searchParams.get("slug");
+  if (!slug || !/^[A-Za-z0-9-]{1,200}$/.test(slug)) return null;
+  let reading: Devotional | undefined;
+  try { reading = await loadPublicDevotional(slug, request, env); }
+  catch { return devotionalUnavailable(); }
+  if (!reading) return null;
+  if (reading.coverImage?.asset?._ref) {
+    try {
+      const image = createImageUrlBuilder({ projectId: "7nvpldws", dataset: "production" })
+        .image(reading.coverImage).width(1200).height(630).fit("crop").format("jpg").url();
+      const source = await fetch(image, { signal: AbortSignal.timeout(10000) });
+      if (source.ok && source.headers.get("content-type")?.split(";")[0] === "image/jpeg")
+        return publicImageResponse(source);
+    } catch { /* Use the local JPEG when a cover or its CDN is unavailable. */ }
+  }
+  const fallback = await env.ASSETS.fetch(new Request(new URL("/assets/devotional-share-placeholder.jpg", request.url)));
+  return fallback.ok ? publicImageResponse(fallback) : null;
+}
+
 async function devotionalHtml(request: Request, env: WorkerEnv) {
   const canonical = new URL(request.url);
   const match = canonical.pathname.match(devotionalRoute);
   if (!match) return null;
   let slug: string;
   try { slug = decodeURIComponent(match[1]); } catch { return null; }
-  const endpoint = new URL("/api/devotionals", canonical);
-  endpoint.searchParams.set("slug", slug);
-  const response = await handleDevotionals(new Request(endpoint), env);
-  if (!response.ok) return null;
-  const { devotions } = await response.json() as DevotionalResponse;
-  const reading: Devotional | undefined = devotions[0];
+  let reading: Devotional | undefined;
+  try { reading = await loadPublicDevotional(slug, request, env); }
+  catch { return devotionalUnavailable(); }
   if (!reading) return null;
 
   canonical.pathname = `/devotionals/${encodeURIComponent(reading.slug.current)}`;
@@ -410,15 +444,9 @@ async function devotionalHtml(request: Request, env: WorkerEnv) {
     "children" in block ? block.children.map((child) => typeof child.text === "string" ? child.text : "").join("") : [],
   ).join(" ");
   const description = (summary || "A daily devotional to read, reflect, and grow together.").replace(/\s+/g, " ").trim().slice(0, 220);
-  let image = new URL("/assets/devotional-table.webp", canonical).href;
-  let coverImage = false;
-  if (reading.coverImage?.asset?._ref) {
-    try {
-      image = createImageUrlBuilder({ projectId: "7nvpldws", dataset: "production" })
-        .image(reading.coverImage).width(1200).height(630).fit("crop").format("jpg").url();
-      coverImage = true;
-    } catch { /* Older readings may not have a valid cover asset. */ }
-  }
+  const image = new URL(devotionalImageRoute, canonical);
+  image.searchParams.set("slug", reading.slug.current);
+  image.searchParams.set("v", DEVOTIONAL_SHARE_PREVIEW_VERSION);
   const metadata = `
     <link rel="canonical" href="${escapeHtml(canonical.href)}" />
     <meta name="description" content="${escapeHtml(description)}" />
@@ -427,14 +455,16 @@ async function devotionalHtml(request: Request, env: WorkerEnv) {
     <meta property="og:title" content="${escapeHtml(title)}" />
     <meta property="og:description" content="${escapeHtml(description)}" />
     <meta property="og:url" content="${escapeHtml(socialUrl.href)}" />
-    <meta property="og:image" content="${escapeHtml(image)}" />
-    <meta property="og:image:secure_url" content="${escapeHtml(image)}" />
+    <meta property="og:image" content="${escapeHtml(image.href)}" />
+    <meta property="og:image:secure_url" content="${escapeHtml(image.href)}" />
     <meta property="og:image:alt" content="${escapeHtml(reading.coverImage?.alt || reading.title)}" />
-    ${coverImage ? '<meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:type" content="image/jpeg" />' : ""}
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeHtml(title)}" />
     <meta name="twitter:description" content="${escapeHtml(description)}" />
-    <meta name="twitter:image" content="${escapeHtml(image)}" />`;
+    <meta name="twitter:image" content="${escapeHtml(image.href)}" />`;
   const shell = await env.ASSETS.fetch(new Request(new URL("/index.html", canonical), { headers: request.headers }));
   if (!shell.ok) return null;
   const html = (await shell.text())
@@ -536,6 +566,7 @@ export async function handleRequest(
     return secureResponse(response || new Response("Sitemap unavailable", { status: 503 }), id);
   }
   const isImage = requestUrl.pathname === gatheringImageRoute;
+  const isDevotionalImage = requestUrl.pathname === devotionalImageRoute;
   const isGalleryImage = requestUrl.pathname === galleryImageRoute;
   const isDevotional = devotionalRoute.test(requestUrl.pathname);
   const isGathering = Boolean(routeParts(requestUrl.pathname));
@@ -543,7 +574,7 @@ export async function handleRequest(
   const isHead = request.method === "HEAD";
   if (
     (request.method !== "GET" && !isHead) ||
-    (!isImage && !isGalleryImage && !isDevotional && !isGathering && !isOrganization)
+    (!isImage && !isDevotionalImage && !isGalleryImage && !isDevotional && !isGathering && !isOrganization)
   )
     return secureResponse(await env.ASSETS.fetch(request), id);
 
@@ -556,7 +587,9 @@ export async function handleRequest(
   if (cached) return secureResponse(cached, id);
 
   try {
-    const response = isDevotional
+    const response = isDevotionalImage
+      ? await devotionalImage(request, env)
+      : isDevotional
       ? await devotionalHtml(request, env)
       : isGalleryImage
       ? await galleryImage(request, env)
@@ -566,7 +599,7 @@ export async function handleRequest(
         ? await gatheringHtml(request, env)
         : await organizationHtml(request, env);
     if (response) {
-      if (!isHead && edgeCache && context)
+      if (!isHead && response.ok && edgeCache && context)
         context.waitUntil(edgeCache.put(request, response.clone()));
       return secureResponse(isHead ? headResponse(response) : response, id);
     }
@@ -574,12 +607,12 @@ export async function handleRequest(
     console.error(JSON.stringify({
       event: "worker_request_failed",
       requestId: id,
-      route: isDevotional ? devotionalRoute.source : isGalleryImage ? galleryImageRoute : isImage ? gatheringImageRoute : isGathering ? gatheringRoute.source : organizationRoute.source,
+      route: isDevotionalImage ? devotionalImageRoute : isDevotional ? devotionalRoute.source : isGalleryImage ? galleryImageRoute : isImage ? gatheringImageRoute : isGathering ? gatheringRoute.source : organizationRoute.source,
       errorType: error instanceof Error ? error.name : "UnknownError",
     }));
     // The SPA still provides its normal not-found and retry experience.
   }
-  if (isImage || isGalleryImage)
+  if (isImage || isDevotionalImage || isGalleryImage)
     return secureResponse(mediaNotFound(), id);
   return secureResponse(await env.ASSETS.fetch(request), id);
 }

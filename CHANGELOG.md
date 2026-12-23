@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — December 23, 2026
+
+- Matched the desktop bell and avatar to 44px glass circles, with profile details expanding on hover, keyboard focus or menu opening.
+- Added clearer liquid-glass highlights and smooth expansion while retaining reduced-motion and reduced-transparency preferences.
+- Routed devotional thumbnails through a public same-origin 1200×630 JPEG endpoint, with a local fallback and refreshed share links.
+- Return retryable errors during CMS outages rather than allowing generic successful pages to become cached social previews.
+
 ## 0.4.2 — December 23, 2026
 
 - Made desktop glass controls and dropdowns more transparent while retaining readable text and icons.
