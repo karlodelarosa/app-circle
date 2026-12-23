@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
-import { ArrowRight, BookOpen, CalendarDays, Check, ChevronRight, HandHeart, Link2, List, MessageCircle } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, Check, Copy, ChevronRight, HandHeart, Link2, List, MessageCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { PortableTextBlock } from "@portabletext/react";
 import { devotionalImageUrl, type Devotional, type ScriptureReference } from "../services/devotionals";
 import { scriptureBookNames } from "../sanity/scriptureBooks";
 import { manilaDate } from "../sanity/queries";
 import { DEVOTIONAL_SHARE_PREVIEW_VERSION } from "../lib/sharePreview";
+import { devotionalShareMessage } from "../lib/devotionalShare";
 import { copyText } from "../lib/share";
 import { formatDate } from "../lib/format";
 import { DevotionalScripture } from "./DevotionalScripture";
@@ -34,14 +35,14 @@ export function DevotionalReader({ reading }: { reading: Devotional }) {
   const [sectionsOpen, setSectionsOpen] = useState(false);
   const sectionsButton = useRef<HTMLButtonElement>(null);
   const cover = devotionalImageUrl(reading.coverImage);
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
-  const copyLink = async () => {
+  const [copyState, setCopyState] = useState<{ kind: "link" | "message"; status: "copied" | "error" } | null>(null);
+  const copyReading = async (kind: "link" | "message") => {
     try {
       const url = new URL(`/devotionals/${encodeURIComponent(reading.slug.current)}`, window.location.origin);
       url.searchParams.set("share", DEVOTIONAL_SHARE_PREVIEW_VERSION);
-      await copyText(url.href);
-      setCopyState("copied");
-    } catch { setCopyState("error"); }
+      await copyText(kind === "message" ? devotionalShareMessage(reading, url.href) : url.href);
+      setCopyState({ kind, status: "copied" });
+    } catch { setCopyState({ kind, status: "error" }); }
   };
   const hasReflection = !!reading.reflectionQuestions?.length;
   const hasPrayer = !!reading.prayerGuide?.length;
@@ -66,10 +67,14 @@ export function DevotionalReader({ reading }: { reading: Devotional }) {
       <header className="relative isolate overflow-hidden rounded-3xl bg-olive text-paper">
         {cover && <img src={cover} alt={reading.coverImage?.alt || ""} className="absolute inset-0 -z-20 h-full w-full object-cover" />}
         {cover && <div className="devotional-cover-shade absolute inset-0 -z-10" />}
-        <button type="button" onClick={() => void copyLink()} aria-label="Copy devotional link" title="Copy link" className="devotional-copy-button absolute right-5 top-5 z-10 grid h-11 w-11 place-items-center rounded-full bg-ink/35 text-paper transition-colors hover:bg-ink/55 focus-visible:outline-paper">
-          {copyState === "copied" ? <Check size={19} aria-hidden="true" /> : <Link2 size={19} aria-hidden="true" />}
-        </button>
-        {copyState !== "idle" && <p role={copyState === "error" ? "alert" : "status"} className="absolute right-5 top-[4.5rem] z-10 max-w-[calc(100%-2.5rem)] rounded-xl bg-paper px-3 py-2 text-xs text-ink shadow-quiet">{copyState === "copied" ? "Link copied" : "Could not copy link. Please try again."}</p>}
+        <div className="absolute right-5 top-5 z-10 flex items-center gap-2">
+          <button type="button" onClick={() => void copyReading("message")} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-paper/30 bg-ink/70 px-3 text-xs font-medium text-paper transition-colors hover:bg-ink/85 focus-visible:outline-paper">
+            {copyState?.kind === "message" && copyState.status === "copied" ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}Copy share message
+          </button>
+          <button type="button" onClick={() => void copyReading("link")} aria-label="Copy devotional link" title="Copy link" className="devotional-copy-button grid h-11 w-11 place-items-center rounded-full bg-ink/70 text-paper transition-colors hover:bg-ink/85 focus-visible:outline-paper">
+            {copyState?.kind === "link" && copyState.status === "copied" ? <Check size={19} aria-hidden="true" /> : <Link2 size={19} aria-hidden="true" />}
+          </button>
+        </div>
         <div className="flex min-h-64 flex-col justify-end px-6 pb-6 pt-20 sm:min-h-[15.25rem] sm:px-8">
           <p className="mb-3 self-start rounded-full bg-paper/20 px-4 py-1.5 text-sm font-medium">{reading.category?.name || "Daily devotional"}</p>
           <h1 className="font-display text-4xl font-semibold leading-tight sm:text-[2.65rem]">{reading.title}</h1>
@@ -79,6 +84,7 @@ export function DevotionalReader({ reading }: { reading: Devotional }) {
           </div>
         </div>
       </header>
+      {copyState && <p role={copyState.status === "error" ? "alert" : "status"} className="mt-3 text-xs text-olive">{copyState.status === "copied" ? copyState.kind === "message" ? "Share message copied" : "Link copied" : `Could not copy ${copyState.kind === "message" ? "share message" : "link"}. Please try again.`}</p>}
       {sections.length > 0 && <div className="relative mt-4 xl:hidden" onKeyDown={(event) => {
         if (event.key === "Escape") { setSectionsOpen(false); sectionsButton.current?.focus(); }
       }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setSectionsOpen(false); }}>

@@ -53,7 +53,7 @@ describe("devotional readings", () => {
     const button = await screen.findByRole("button", { name: "Copy devotional link" });
     expect(button.textContent).toBe("");
     fireEvent.click(button);
-    await waitFor(() => expect(copyText).toHaveBeenCalledWith(`${window.location.origin}/devotionals/walk-with-him?share=3`));
+    await waitFor(() => expect(copyText).toHaveBeenCalledWith(`${window.location.origin}/devotionals/walk-with-him?share=4`));
     expect(await screen.findByRole("status")).toHaveTextContent("Link copied");
   });
   it("shows a copy failure without claiming that the link was copied", async () => {
@@ -91,4 +91,26 @@ it("toggles mobile section shortcuts and closes after choosing a section or pres
   fireEvent.click(toggle);
   fireEvent.keyDown(toggle, { key: "Escape" });
   expect(toggle).toHaveAttribute("aria-expanded", "false");
+});
+
+it("copies a complete plain-text share message alongside the link action", async () => {
+  vi.mocked(loadDevotionals).mockResolvedValue({ date: "2026-12-22", devotions: [reading], categories: [] });
+  vi.mocked(copyText).mockResolvedValue();
+  open("/devotionals/walk-with-him?date=2026-12-22#prayer-guide");
+  const message = await screen.findByRole("button", { name: "Copy share message" });
+  expect(screen.getByRole("button", { name: "Copy devotional link" })).toBeInTheDocument();
+  fireEvent.click(message);
+  await waitFor(() => expect(copyText).toHaveBeenCalledWith(`Today’s Devotional: Walk with Him\nCircles by ELGC\n\nAn older summary\n\nRead today’s devotional:\n${window.location.origin}/devotionals/walk-with-him?share=4`));
+  expect(await screen.findByRole("status")).toHaveTextContent("Share message copied");
+});
+it("reports a share-message clipboard failure and allows retry", async () => {
+  vi.mocked(loadDevotionals).mockResolvedValue({ date: "2026-12-22", devotions: [reading], categories: [] });
+  vi.mocked(copyText).mockRejectedValueOnce(new Error("Clipboard unavailable")).mockResolvedValueOnce();
+  open("/devotionals/walk-with-him");
+  const button = await screen.findByRole("button", { name: "Copy share message" });
+  fireEvent.click(button);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not copy share message");
+  expect(screen.queryByText("Share message copied")).not.toBeInTheDocument();
+  fireEvent.click(button);
+  expect(await screen.findByRole("status")).toHaveTextContent("Share message copied");
 });

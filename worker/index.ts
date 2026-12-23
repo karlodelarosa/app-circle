@@ -2,6 +2,7 @@ import { createImageUrlBuilder } from "@sanity/image-url";
 import type { Devotional, DevotionalResponse } from "../src/services/devotionals";
 import { handleDevotionals } from "./devotionals";
 import { cleanupChallengeUploads } from "./challengeCleanup";
+import { devotionalPreviewTitle, devotionalSummaryText } from "../src/lib/devotionalShare";
 import { DEVOTIONAL_SHARE_PREVIEW_VERSION, GATHERING_SHARE_PREVIEW_VERSION } from "../src/lib/sharePreview";
 
 interface AssetFetcher {
@@ -439,11 +440,8 @@ async function devotionalHtml(request: Request, env: WorkerEnv) {
   canonical.hash = "";
   const socialUrl = new URL(canonical);
   socialUrl.searchParams.set("share", DEVOTIONAL_SHARE_PREVIEW_VERSION);
-  const title = `${reading.title} | Circles`;
-  const summary = typeof reading.summary === "string" ? reading.summary : reading.summary?.flatMap((block) =>
-    "children" in block ? block.children.map((child) => typeof child.text === "string" ? child.text : "").join("") : [],
-  ).join(" ");
-  const description = (summary || "A daily devotional to read, reflect, and grow together.").replace(/\s+/g, " ").trim().slice(0, 220);
+  const title = devotionalPreviewTitle(reading.title);
+  const description = (devotionalSummaryText(reading.summary) || "A daily devotional to read, reflect, and grow together.").slice(0, 220);
   const image = new URL(devotionalImageRoute, canonical);
   image.searchParams.set("slug", reading.slug.current);
   image.searchParams.set("v", DEVOTIONAL_SHARE_PREVIEW_VERSION);

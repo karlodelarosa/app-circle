@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 — December 23, 2026
+
+- Added “Copy share message” beside “Copy link” on devotionals, including the reading title, Circles by ELGC, summary, and reading link as plain text.
+- Updated devotional preview titles to “Today’s Devotional: [Title] | Circles by ELGC” and refreshed share links.
+
 ## 0.5.0 — December 23, 2026
 
 - Matched the desktop bell and avatar to 44px glass circles, with profile details expanding on hover, keyboard focus or menu opening.

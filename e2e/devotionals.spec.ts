@@ -30,7 +30,13 @@ test("published Sanity devotionals load by date, topic, and slug", async ({ page
   await expect(mainScripture.locator("sup")).toHaveText(["15", "16", "17"]);
   await page.getByRole("button", { name: "Copy devotional link" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Link copied" })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("http://127.0.0.1:4174/devotionals/more-than-an-emotion?share=3");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("http://127.0.0.1:4174/devotionals/more-than-an-emotion?share=4");
+  await page.getByRole("button", { name: "Copy share message", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Share message copied" })).toBeVisible();
+  const message = await page.evaluate(() => navigator.clipboard.readText());
+  expect(message).toMatch(/^Today’s Devotional: More Than an Emotion\nCircles by ELGC\n\n/);
+  expect(message).toContain("Holy Spirit");
+  expect(message).toMatch(/\n\nRead today’s devotional:\nhttp:\/\/127\.0\.0\.1:4174\/devotionals\/more-than-an-emotion\?share=4$/);
   await expect(page.getByRole("region", { name: "Personal reflection", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Prayer Guide", exact: true })).toContainText("Start with gratitude");
   await expect(page.getByRole("region", { name: "Further Reading", exact: true }).getByRole("link", { name: "Ephesians 1:13–14" })).toHaveAttribute("href", "/bible?book=EPH&chapter=1&verse=13-14");
@@ -102,7 +108,7 @@ test("shared devotional opens publicly with mobile section shortcuts", async ({ 
   await page.setViewportSize({ width: 390, height: 844 });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("http://127.0.0.1:4173/devotionals/more-than-an-emotion?share=3");
+  await page.goto("http://127.0.0.1:4173/devotionals/more-than-an-emotion?share=4");
   await expect(page.getByRole("heading", { level: 1, name: "More Than an Emotion" })).toBeVisible();
   await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
   const shortcuts = page.getByRole("button", { name: "Reading sections", exact: true });
