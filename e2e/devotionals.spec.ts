@@ -17,7 +17,8 @@ test("published Sanity devotionals load by date, topic, and slug", async ({ page
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/devotionals?date=2026-12-22", { waitUntil: "domcontentloaded" });
-  await expect(page.getByRole("heading", { level: 1, name: "Devotionals" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Devotionals" })).toHaveClass("sr-only");
+  await expect(page.getByRole("region", { name: "Featured devotional", exact: true })).toBeVisible();
   await page.getByRole("link", { name: /More Than an Emotion/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "More Than an Emotion" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Summary", exact: true })).toBeVisible();

@@ -11,6 +11,7 @@ function open(value = result) { render(<MemoryRouter initialEntries={["/devotion
 describe("devotional landing", () => {
   it("features the daily reading separately from latest and previous readings", () => {
     open();
+    expect(screen.getByRole("heading", { name: "Devotionals", level: 1 })).toHaveClass("sr-only");
     expect(within(screen.getByRole("region", { name: "Featured devotional" })).getByRole("heading", { name: "Today’s teaching" })).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Latest devotionals" })).getByRole("link", { name: /Earlier teaching/ })).toHaveAttribute("href", "/devotionals/earlier");
     expect(screen.getByRole("button", { name: "Worship" })).toBeInTheDocument();

@@ -11,15 +11,6 @@ const topicIcons: Record<string, LucideIcon> = { worship: Music2, discipleship: 
 const summaryText = (value?: RichText) => typeof value === "string" ? value : value ? toPlainText(value) : "";
 const dateLabel = (date: string) => formatDate(date, { month: "short", day: "numeric", year: "numeric" }, "Asia/Manila");
 
-function LandingLandscape() {
-  return <svg viewBox="0 0 1000 150" preserveAspectRatio="xMaxYMax slice" className="devotional-landing-landscape" aria-hidden="true" focusable="false">
-    <circle cx="875" cy="65" r="58" className="fill-line/40" />
-    <path d="M0 150Q140 145 235 115T410 116T565 96T760 111T1000 120V150Z" className="fill-sage/35" />
-    <path d="M70 150Q250 130 345 124T520 101T720 105T895 136T1000 134V150Z" className="fill-olive/20" />
-    <path d="M310 150Q420 133 515 137T710 124T850 139T1000 145V150Z" className="fill-olive/20" />
-  </svg>;
-}
-
 function ReadingCard({ reading }: { reading: Devotional }) {
   const image = devotionalImageUrl(reading.coverImage, 700) || "/assets/devotional-table.webp";
   return <Link to={`/devotionals/${encodeURIComponent(reading.slug.current)}`} className="devotional-library-card paper-panel group block h-full overflow-hidden transition-colors hover:border-sage">
@@ -60,20 +51,19 @@ export function DevotionalLanding({ result, loading, error, onRetry }: { result:
     topicsRef.current?.scrollIntoView?.({ block: "start", behavior: "auto" });
   };
   return <div className="devotional-landing">
-    <header className="relative isolate overflow-hidden pb-7 pt-1 sm:pb-9 mb-6 lg:mb-8">
-      <LandingLandscape />
-      <div className="page-heading relative"><div><p className="page-kicker">Read · Reflect · Grow</p><h1>Devotionals</h1><p>A little room for God’s Word, every day.</p></div></div>
+    <h1 className="sr-only">Devotionals</h1>
+    <header className="relative isolate w-full overflow-hidden pb-7 pt-1 sm:pb-9 mb-6 lg:mb-8">
+      {feature && <section aria-label="Featured devotional" className="devotional-feature relative isolate overflow-hidden rounded-3xl bg-paper">
+        <img src={devotionalImageUrl(feature.coverImage) || "/assets/devotional-table.webp"} alt={feature.coverImage?.alt || ""} className="absolute inset-0 -z-20 h-full w-full object-cover object-right" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-parchment via-parchment/95 to-parchment/80 sm:from-10% sm:via-parchment/90 sm:via-35% sm:to-transparent sm:to-75%" />
+        <div className="flex min-h-64 max-w-2xl flex-col items-start justify-center px-6 py-7 sm:min-h-[17rem] sm:px-10 sm:py-8">
+          <p className="rounded-full border border-line/50 bg-paper/90 px-4 py-1.5 text-xs font-semibold">{date === manilaDate() ? "Today’s Devotional" : `Devotional · ${dateLabel(date)}`}</p>
+          <h2 className="mt-3 max-w-xl font-display text-4xl leading-tight sm:text-5xl">{feature.title}</h2>
+          {summaryText(feature.summary) && <p className="mt-3 max-w-md text-base leading-6 line-clamp-2">{summaryText(feature.summary)}</p>}
+          <Link to={`/devotionals/${encodeURIComponent(feature.slug.current)}`} className="primary-button mt-5">{date === manilaDate() ? "Read today’s devotional" : "Read devotional"}<ArrowRight size={17} aria-hidden="true" /></Link>
+        </div>
+      </section>}
     </header>
-    {feature && <section aria-label="Featured devotional" className="devotional-feature relative isolate overflow-hidden rounded-3xl bg-paper">
-      <img src={devotionalImageUrl(feature.coverImage) || "/assets/devotional-table.webp"} alt={feature.coverImage?.alt || ""} className="absolute inset-0 -z-20 h-full w-full object-cover object-right" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-parchment via-parchment/95 to-parchment/80 sm:from-10% sm:via-parchment/90 sm:via-35% sm:to-transparent sm:to-75%" />
-      <div className="flex min-h-64 max-w-2xl flex-col items-start justify-center px-6 py-7 sm:min-h-[17rem] sm:px-10 sm:py-8">
-        <p className="rounded-full border border-line/50 bg-paper/90 px-4 py-1.5 text-xs font-semibold">{date === manilaDate() ? "Today’s Devotional" : `Devotional · ${dateLabel(date)}`}</p>
-        <h2 className="mt-3 max-w-xl font-display text-4xl leading-tight sm:text-5xl">{feature.title}</h2>
-        {summaryText(feature.summary) && <p className="mt-3 max-w-md text-base leading-6 line-clamp-2">{summaryText(feature.summary)}</p>}
-        <Link to={`/devotionals/${encodeURIComponent(feature.slug.current)}`} className="primary-button mt-5">{date === manilaDate() ? "Read today’s devotional" : "Read devotional"}<ArrowRight size={17} aria-hidden="true" /></Link>
-      </div>
-    </section>}
     {featured.length > 1 && <div className="mt-2 flex justify-center gap-1" role="group" aria-label="Featured readings">{featured.map((reading, index) => <button key={reading._id} type="button" aria-label={`Feature ${reading.title}`} aria-pressed={index === activeFeature} className="grid h-11 w-7 place-items-center" onClick={() => setActiveFeature(index)}><span className={`h-2.5 w-2.5 rounded-full ${index === activeFeature ? "bg-olive" : "bg-sage/50"}`} /></button>)}</div>}
     <section className="mt-8 scroll-mt-24" aria-labelledby="devotional-topics" ref={topicsRef}>
       <div className="mb-4 flex items-center justify-between gap-4"><h2 id="devotional-topics" className="font-display text-3xl">Explore by topic</h2>{categories.length > 5 && <button type="button" className="inline-flex min-h-11 items-center gap-2 text-xs text-olive" onClick={() => setShowAllTopics((value) => !value)} aria-expanded={showAllTopics}>{showAllTopics ? "Fewer topics" : "View all topics"}<ArrowRight size={16} aria-hidden="true" /></button>}</div>
