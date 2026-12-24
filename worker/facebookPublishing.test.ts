@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DevotionalFacebookPublisher, handleFacebookPublishing, type FacebookEnv, type PublicationRecord, type PublicationStorage } from "./facebookPublishing";
 import { devotionalShareMessage } from "../src/lib/devotionalShare";
 
-const reading = { _id: "reading-1", title: "Worship Him", slug: { current: "worship-him" }, devotionalDate: "2026-12-24", summary: "  Read\n and reflect. ", mainScripture: { book: "JHN", chapter: 14, verseStart: 15, verseEnd: 17 } };
+const reading = { coverImage: { asset: { _ref: "image-abcdef123456-1600x900-jpg" }, alt: "Worship cover" }, _id: "reading-1", title: "Worship Him", slug: { current: "worship-him" }, devotionalDate: "2026-12-24", summary: "  Read\n and reflect. ", mainScripture: { book: "JHN", chapter: 14, verseStart: 15, verseEnd: 17 } };
 const env: FacebookEnv = { FACEBOOK_PAGE_ID: "12345", FACEBOOK_PAGE_ACCESS_TOKEN: "secret-page-token", FACEBOOK_PUBLISHING_ADMIN_TOKEN: "a".repeat(48) };
 
 function storageFixture() {
@@ -25,7 +25,7 @@ function setup(overrides: Partial<FacebookEnv> = {}, readings: unknown = [readin
   const config = { ...env, ...overrides };
   const publisher = new DevotionalFacebookPublisher({ storage }, config);
   const upstream = vi.fn(async (url: string | URL | Request) => String(url).includes("sanity.io")
-    ? Response.json({ result: readings }) : Response.json({ id: "12345_67890" }));
+    ? Response.json({ result: readings }) : Response.json({ id: "98765", post_id: "12345_67890" }));
   vi.stubGlobal("fetch", upstream);
   const invoke = async (action = "dry-run", extra = {}) => {
     const response = await publisher.fetch(new Request("https://publisher.internal/", { method: "POST", body: JSON.stringify({ action, ...extra }) }));
@@ -50,6 +50,29 @@ describe("Facebook devotional publishing", () => {
     expect(url.searchParams.get("$categorySlug")).toBe('"worship"');
     expect(url.searchParams.get("query")).toContain("devotionalDate == $date");
   });
+  it("previews the JPEG cover without a Meta call or publication claim", async () => {
+    const { invoke, upstream, rows } = setup();
+    const result = await invoke();
+    expect(result).toMatchObject({ postType: "photo", photoUrl: "https://cdn.sanity.io/images/7nvpldws/production/abcdef123456-1600x900.jpg?w=1200&fit=max&fm=jpg" });
+    expect(new URL(String(upstream.mock.calls[0][0])).searchParams.get("query")).toContain("mainScripture,coverImage");
+    expect(rows.size).toBe(0);
+    expect(upstream).toHaveBeenCalledTimes(1);
+  });
+  it.each([undefined, { asset: { _ref: "invalid" } }, { asset: { _ref: "https://other.example/cover.jpg" } }])("skips an absent or invalid cover before claiming or posting", async coverImage => {
+    const { invoke, upstream, rows } = setup({}, [{ ...reading, coverImage }]);
+    expect(await invoke("publish")).toMatchObject({ status: "missing_cover" });
+    expect(await invoke()).toMatchObject({ status: "missing_cover" });
+    expect(rows.size).toBe(0);
+    expect(upstream.mock.calls.every(([url]) => String(url).includes("sanity.io"))).toBe(true);
+  });
+  it.each([{ id: "98765" }, { id: "98765", post_id: "99999_67890" }, { id: "invalid", post_id: "12345_67890" }])("blocks retries and comments when a photo response cannot confirm the Page post: %j", async response => {
+    const { invoke, upstream, rows } = setup({ FACEBOOK_COMMENT_ENABLED: "true", FACEBOOK_INSTAGRAM_URL: "https://www.instagram.com/elgc.official/", FACEBOOK_TIKTOK_URL: "https://www.tiktok.com/@elgchurch" });
+    upstream.mockImplementation(async url => String(url).includes("sanity.io") ? Response.json({ result: [reading] }) : Response.json(response));
+    expect(await invoke("publish")).toMatchObject({ status: "needs_review" });
+    expect(await invoke("publish")).toMatchObject({ status: "needs_review" });
+    expect(upstream.mock.calls.filter(([url]) => String(url).includes("graph.facebook.com"))).toHaveLength(1);
+    expect([...rows.values()][0].status).toBe("needs_review");
+  });
   it("supports a configured category slug", async () => {
     const { invoke, upstream } = setup({ FACEBOOK_DEVOTIONAL_CATEGORY_SLUG: "prayer" });
     expect(await invoke()).toMatchObject({ category: "prayer" });
@@ -68,18 +91,25 @@ describe("Facebook devotional publishing", () => {
     expect(await invoke("automatic")).toMatchObject({ status: "disabled" });
     expect(upstream).not.toHaveBeenCalled();
   });
-  it("publishes one link post and prevents repeats even after category or content changes", async () => {
+  it("publishes one photo post and prevents repeats even after category or content changes", async () => {
     const { invoke, upstream, rows } = setup();
     expect(await invoke("publish")).toMatchObject({ status: "published", postId: "12345_67890" });
     expect(await invoke("publish")).toMatchObject({ status: "already_published", postId: "12345_67890" });
     const meta = upstream.mock.calls.filter(([url]) => String(url).includes("graph.facebook.com"));
     expect(meta).toHaveLength(1);
     const options = (upstream.mock.calls as unknown as [string, RequestInit][]).find(([url]) => String(url).includes("graph.facebook.com"))![1];
+    expect(meta[0][0]).toBe("https://graph.facebook.com/v27.0/12345/photos");
     expect(options.method).toBe("POST");
     expect(options.redirect).toBe("manual");
     expect(new Headers(options.headers).get("authorization")).toBe("Bearer secret-page-token");
-    expect(JSON.parse(String(options.body))).toEqual({ message: devotionalShareMessage(reading, "https://circles.elgchurch.com/devotionals/worship-him?share=4"), link: "https://circles.elgchurch.com/devotionals/worship-him?share=4", published: true });
+    expect(JSON.parse(String(options.body))).toEqual({ caption: devotionalShareMessage(reading, "https://circles.elgchurch.com/devotionals/worship-him?share=4"), url: "https://cdn.sanity.io/images/7nvpldws/production/abcdef123456-1600x900.jpg?w=1200&fit=max&fm=jpg", published: true, alt_text_custom: "Worship cover" });
     expect(JSON.stringify([...rows.values()])).not.toContain("secret-page-token");
+  });
+  it("retains duplicate protection for link posts published before the photo change", async () => {
+    const { invoke, upstream, rows } = setup();
+    rows.set("publication:2026-12-24", { status: "published", attemptId: "old-attempt", devotionalId: reading._id, category: "worship", attemptedAt: "2026-12-23T22:00:00Z", postId: "12345_11111" });
+    expect(await invoke("publish")).toMatchObject({ status: "already_published", postId: "12345_11111" });
+    expect(upstream).not.toHaveBeenCalled();
   });
   it("claims atomically across concurrent manual and automatic calls", async () => {
     const { invoke, upstream } = setup({ FACEBOOK_PUBLISHING_ENABLED: "true" });
@@ -119,7 +149,7 @@ describe("Facebook devotional publishing", () => {
     let writes = 0;
     storage.put = async (key, value) => { if (++writes === 2) throw new Error("storage down"); await put(key, value); };
     const publisher = new DevotionalFacebookPublisher({ storage }, env);
-    const upstream = vi.fn(async (url: string) => String(url).includes("sanity.io") ? Response.json({ result: [reading] }) : Response.json({ id: "12345_67890" }));
+    const upstream = vi.fn(async (url: string) => String(url).includes("sanity.io") ? Response.json({ result: [reading] }) : Response.json({ id: "98765", post_id: "12345_67890" }));
     vi.stubGlobal("fetch", upstream);
     const send = () => publisher.fetch(new Request("https://publisher.internal/", { method: "POST", body: JSON.stringify({ action: "publish" }) }));
     expect((await send()).status).toBe(503);
@@ -214,7 +244,7 @@ describe("one follow-up comment", () => {
   });
   it("publishes exactly one comment after the post and persists its ID", async () => {
     const { invoke, upstream, rows } = setup(social);
-    upstream.mockImplementation(async url => String(url).includes("sanity.io") ? Response.json({ result: [reading] }) : Response.json({ id: String(url).endsWith("/comments") ? "67890_11111" : "12345_67890" }));
+    upstream.mockImplementation(async url => String(url).includes("sanity.io") ? Response.json({ result: [reading] }) : Response.json(String(url).endsWith("/comments") ? { id: "67890_11111" } : { id: "98765", post_id: "12345_67890" }));
     expect(await invoke("publish")).toMatchObject({ status: "published", comment: { status: "commented", commentId: "67890_11111" } });
     expect(await invoke("publish")).toMatchObject({ status: "already_published" });
     const calls = (upstream.mock.calls as unknown as [string, RequestInit][]).filter(([url]) => String(url).endsWith("/comments"));
@@ -229,7 +259,7 @@ describe("one follow-up comment", () => {
     upstream.mockImplementation(async url => {
       if (String(url).includes("sanity.io")) return Response.json({ result: [reading] });
       if (String(url).endsWith("/comments")) throw new Error("secret-page-token");
-      return Response.json({ id: "12345_67890" });
+      return Response.json({ id: "98765", post_id: "12345_67890" });
     });
     expect(await invoke("publish")).toMatchObject({ status: "published", comment: { status: "needs_review" } });
     expect(await invoke("publish")).toMatchObject({ status: "already_published", comment: { status: "needs_review" } });
@@ -254,7 +284,7 @@ describe("one follow-up comment", () => {
   it("logs a permission failure separately without exposing upstream text", async () => {
     const warnings = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { invoke, upstream } = setup(social);
-    upstream.mockImplementation(async url => String(url).includes("sanity.io") ? Response.json({ result: [reading] }) : String(url).endsWith("/comments") ? Response.json({ error: { code: 200, message: "secret-page-token" } }, { status: 403 }) : Response.json({ id: "12345_67890" }));
+    upstream.mockImplementation(async url => String(url).includes("sanity.io") ? Response.json({ result: [reading] }) : String(url).endsWith("/comments") ? Response.json({ error: { code: 200, message: "secret-page-token" } }, { status: 403 }) : Response.json({ id: "98765", post_id: "12345_67890" }));
     expect(await invoke("publish")).toMatchObject({ status: "published", comment: { status: "needs_review", httpStatus: 403, metaCode: 200 } });
     expect(JSON.stringify(warnings.mock.calls)).not.toContain("secret-page-token");
   });
