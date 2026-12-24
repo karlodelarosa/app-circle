@@ -10,11 +10,6 @@ describe("Facebook publishing CLI", () => {
     expect(JSON.parse(send.mock.calls[0][1].body)).toEqual({ action: "dry-run" });
     expect(send.mock.calls[0][1].redirect).toBe("error");
   });
-  it("reports a missing cover as a content skip without retrying", async () => {
-    const send = vi.fn(async () => Response.json({ status: "missing_cover" }));
-    await expect(run([], env, send, () => {})).resolves.toMatchObject({ status: "missing_cover" });
-    expect(send).toHaveBeenCalledTimes(1);
-  });
   it("requires an explicit page confirmation before sending a live request", async () => {
     const send = vi.fn(async () => Response.json({ status: "published" }));
     await expect(run(["--publish"], env, send, () => {})).rejects.toThrow("--confirm-page");

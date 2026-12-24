@@ -28,7 +28,7 @@ export async function run(args, env = process.env, send = fetch, output = consol
   });
   const result = await response.json();
   output(JSON.stringify(result, null, 2));
-  if (!response.ok || !["ready", "published", "already_published", "no_devotional", "multiple_devotionals", "missing_cover"].includes(result.status)) throw new Error(`Publishing returned ${result.status || response.status}. Inspect the result before retrying.`);
+  if (!response.ok || !["ready", "published", "already_published", "no_devotional", "multiple_devotionals"].includes(result.status)) throw new Error(`Publishing returned ${result.status || response.status}. Inspect the result before retrying.`);
   return result;
 }
 

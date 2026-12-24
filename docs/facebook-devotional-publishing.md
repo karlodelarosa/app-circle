@@ -1,6 +1,6 @@
 # Daily Facebook devotionals
 
-The existing Cloudflare Worker can publish one devotional photo post per Facebook
+The existing Cloudflare Worker can publish one devotional link post per Facebook
 Page and Manila calendar date. Automatic posting and the first comment were
 initially disabled. The operator approved production activation on December 24,
 2026; both enable flags are now explicitly set to `"true"` in `wrangler.jsonc`.
@@ -18,23 +18,12 @@ Missing flags still default to disabled in code.
   `src/lib/devotionalShare.ts`. The reader's copy actions use those same helpers.
   Message text and `https://circles.elgchurch.com/devotionals/SLUG?share=4` are
   preserved, including punctuation, whitespace, scripture ranges, and branding.
-- Meta receives the devotional cover as `url`, the unchanged share message as
-  `caption` (including its versioned Circles link), `published: true`, and image
-  alt text at `POST https://graph.facebook.com/v27.0/PAGE_ID/photos`. The resolved
-  Sanity cover uses the reader's URL builder, capped at 1200px without changing
-  its aspect ratio, with explicit JPEG output. Missing/invalid covers return
-  `missing_cover` before claiming a date or contacting Meta; no link-post fallback.
-- The response's numeric `id` is retained as `photoId`; `post_id` must identify
-  the configured Page's post before the existing first-comment flow runs.
-  Missing/malformed IDs or uncertain responses block retries and comments.
-  Existing link-post ledger records still prevent another post that day.
-  Messenger controls the final preview; the directly attached photo is intended
-  to match Meta Business Suite photo posts more closely.
-  See [Meta Page Photos](https://developers.facebook.com/docs/graph-api/reference/page/photos/).
-- Dry runs include `postType: "photo"` and `photoUrl` along with the existing
-  message, link, comment preview, and publication state. They never upload a photo.
+- Meta receives `message`, `link`, and `published: true` at
+  `POST https://graph.facebook.com/v27.0/PAGE_ID/feed`. The existing public Open
+  Graph metadata supplies the preview. Facebook controls final preview rendering;
+  this code does not upload a photo or override the preview.
 - The authenticated admin endpoint is `POST /api/devotional-facebook`.
-  It accepts `dry-run`, `publish`, and the guarded operator reset described below; the browser UI cannot trigger it with
+  It accepts only `dry-run` and `publish`; the browser UI cannot trigger it with
   an ordinary Circles session. Manual publishing works while the cron is disabled.
 
 ## Free-tier compatibility and limits
@@ -149,8 +138,6 @@ Cloudflare configuration, but do not publish a Facebook post.
 3. Verify `date` is today's Manila date, `category` is correct, `pageId` is the
    intended Page, and `message`/`link` exactly match the reader's copy action.
    JSON escapes line breaks as `\n`; the actual message contains real newlines.
-   Open `photoUrl` to check the actual cover. `missing_cover` skips that date
-   without a claim; fix the devotional cover in Sanity before trying again.
    `ready` means one matching devotional exists. `no_devotional` and
    `multiple_devotionals` explain content skips. A dry run never calls Meta or
    writes a publication claim. It can work without a Meta Page token, so `ready`
@@ -329,9 +316,7 @@ npm run build
 npx wrangler deploy --dry-run
 ```
 
-Unit/component tests cover photo endpoint/payload and caption parity, JPEG cover
-selection, missing/invalid covers, separate photo/post IDs, first comments on the
-post, and compatibility with existing link-post ledger records, plus exact clipboard parity, Manila date boundaries,
+Unit/component tests cover exact clipboard parity, Manila date boundaries,
 category parameters, missing/ambiguous results, atomic claims, repeated and
 concurrent invocations, pending claims after storage failures, controlled retries,
 Meta failures, server authorization, input bounds, CLI safety, and cron isolation.
@@ -354,14 +339,13 @@ The fix was deployed with `FACEBOOK_PUBLISHING_ENABLED=false`; the production
 Worship devotional. The fix's 37 focused tests, production build, and lint passed
 (the same five pre-existing lint warnings remain). No Facebook publish was run.
 
-## Photo-post rollout — December 24, 2026
+## Retained link-post format — December 24, 2026
 
-The publisher now uses a directly attached cover photo rather than a link preview.
-The full 404-test suite, coverage thresholds, typecheck, production build, bundle
-budget, and production dependency audit passed. Lint retains the five existing
-hook warnings with no errors. A local workerd dry run used the real published
-Sanity devotional and fetched its 1200px JPEG successfully (149,352 bytes). Tests
-verify separate photo/post IDs, first-comment targeting, caption/link parity,
-missing covers, uncertain responses, concurrent attempts, and legacy claims.
-Today's existing link post remains claimed; deploying does not replace or repost
-it. No live test post or comment is created during verification.
+After the Messenger photo-post experiment, the operator chose to retain the
+original 06:00 link-post format: the existing caption and devotional URL,
+Facebook's clickable website preview, and the first follow-up comment. The
+photo-post change was reverted; existing posts and daily publication claims
+remain intact. Meta app 1500360285530267 was renamed from Circles Devotional
+Publisher to **ELGC Devotional Publisher** in App settings → Basic. The saved
+display name was verified in the Meta dashboard. No credential or permission
+changes are needed for this display-name change.

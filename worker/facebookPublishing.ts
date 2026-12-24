@@ -1,6 +1,6 @@
 import { devotionalShareMessage, devotionalShareUrl } from "../src/lib/devotionalShare";
 import { DEVOTIONS_BY_DATE_QUERY, manilaDate } from "../src/sanity/queries";
-import { devotionalImageUrl, type Devotional } from "../src/services/devotionals";
+import type { Devotional } from "../src/services/devotionals";
 import { querySanity, type SanityEnv } from "./sanity";
 import { devotionalCommentMessage, publishFollowupComment, type FollowupComment } from "./facebookComment";
 
@@ -14,7 +14,6 @@ export interface PublicationRecord {
   category: string;
   attemptedAt: string;
   postId?: string;
-  photoId?: string;
   httpStatus?: number;
   metaCode?: number;
   comment?: FollowupComment;
@@ -70,7 +69,7 @@ function configuration(env: FacebookEnv) {
   return { pageId, category, version, origin: origin.origin };
 }
 function recordResult(record: PublicationRecord) {
-  return { status: record.status === "published" ? "already_published" : "needs_review", attemptId: record.attemptId, postId: record.postId, photoId: record.photoId, httpStatus: record.httpStatus, metaCode: record.metaCode, comment: record.comment };
+  return { status: record.status === "published" ? "already_published" : "needs_review", attemptId: record.attemptId, postId: record.postId, httpStatus: record.httpStatus, metaCode: record.metaCode, comment: record.comment };
 }
 
 function checkedRetry(input: PublishInput, record: PublicationRecord) {
@@ -145,9 +144,9 @@ export class DevotionalFacebookPublisher {
     let readings: Devotional[];
     try {
       // Reuse the exact-date query, filter its resolved category, return at most two
-      // matches to detect ambiguity, retaining the resolved cover metadata only.
+      // matches to detect ambiguity, and omit heavy content/image payloads.
       readings = await querySanity<Devotional[]>(this.env,
-        `${DEVOTIONS_BY_DATE_QUERY}[category.slug.current == $categorySlug][0...2]{_id,title,slug,devotionalDate,summary,mainScripture,coverImage}`,
+        `${DEVOTIONS_BY_DATE_QUERY}[category.slug.current == $categorySlug][0...2]{_id,title,slug,devotionalDate,summary,mainScripture}`,
         { date, categorySlug: category });
       if (!Array.isArray(readings) || readings.some(r => !r || r.devotionalDate !== date || typeof r._id !== "string" || !r._id || typeof r.title !== "string" || !r.title || typeof r.slug?.current !== "string" || !/^[A-Za-z0-9-]{1,200}$/.test(r.slug.current))) throw new Error("Invalid CMS response");
     } catch { return finish({ category, status: "cms_error" }); }
@@ -155,23 +154,13 @@ export class DevotionalFacebookPublisher {
     if (readings.length > 1) return finish({ category, status: "multiple_devotionals" });
     const reading = readings[0];
     const link = devotionalShareUrl(reading.slug.current, origin);
-    // Use the same resolved cover and URL builder as the reader. Explicit JPEG
-    // keeps Meta's remote fetch independent of Accept-based format negotiation.
-    const coverUrl = devotionalImageUrl(reading.coverImage);
-    if (!coverUrl) return finish({ category, status: "missing_cover" });
-    const photo = new URL(coverUrl);
-    if (photo.protocol !== "https:" || photo.hostname !== "cdn.sanity.io" || !photo.pathname.startsWith("/images/7nvpldws/production/")) return finish({ category, status: "missing_cover" });
-    photo.searchParams.delete("auto");
-    photo.searchParams.set("fm", "jpg");
-    const photoUrl = photo.href;
-    const altText = typeof reading.coverImage?.alt === "string" ? reading.coverImage.alt : reading.title;
     let message: string;
     try { message = devotionalShareMessage(reading, link); }
     catch { return finish({ category, status: "cms_error" }); }
     let commentMessage: string | undefined;
     try { commentMessage = devotionalCommentMessage(this.env, link); }
     catch { return finish({ category, status: "configuration_error" }); }
-    if (input.action === "dry-run") return finish({ category, status: previous ? recordResult(previous).status : "ready", pageId, devotionalId: reading._id, postType: "photo", photoUrl, message, link, commentMessage, commentEnabled: this.env.FACEBOOK_COMMENT_ENABLED === "true", publication: previous });
+    if (input.action === "dry-run") return finish({ category, status: previous ? recordResult(previous).status : "ready", pageId, devotionalId: reading._id, message, link, commentMessage, commentEnabled: this.env.FACEBOOK_COMMENT_ENABLED === "true", publication: previous });
 
     const record: PublicationRecord = { status: "pending", attemptId: crypto.randomUUID(), devotionalId: reading._id, category, attemptedAt: new Date().toISOString() };
     const claimed = await this.state.storage.transaction(async storage => {
@@ -182,29 +171,25 @@ export class DevotionalFacebookPublisher {
     });
     if (claimed) return finish({ category, ...recordResult(claimed) });
     try {
-      const response = await fetch(`https://graph.facebook.com/${version}/${pageId}/photos`, {
+      const response = await fetch(`https://graph.facebook.com/${version}/${pageId}/feed`, {
         method: "POST", redirect: "manual", // Never forward credentials on redirects.
         headers: { authorization: `Bearer ${this.env.FACEBOOK_PAGE_ACCESS_TOKEN}`, "content-type": "application/json" },
-        body: JSON.stringify({ caption: message, url: photoUrl, published: true, alt_text_custom: altText }),
+        body: JSON.stringify({ message, link, published: true }),
         signal: AbortSignal.timeout(15000),
       });
       record.httpStatus = response.status;
-      const body = await response.json() as { id?: unknown; post_id?: unknown; error?: { code?: unknown } };
+      const body = await response.json() as { id?: unknown; error?: { code?: unknown } };
       if (typeof body.error?.code === "number") record.metaCode = body.error.code;
-      if (typeof body.id === "string" && /^\d+$/.test(body.id)) record.photoId = body.id;
-      // A photo ID is not a post ID: require the confirmed Page post before
-      // commenting. An incomplete response blocks blind retries as before.
-      if (response.ok && !body.error && record.photoId && typeof body.post_id === "string" &&
-          /^\d+_\d+$/.test(body.post_id) && body.post_id.startsWith(`${pageId}_`)) {
+      if (response.ok && !body.error && typeof body.id === "string" && /^\d+_\d+$/.test(body.id)) {
         record.status = "published";
-        record.postId = body.post_id;
+        record.postId = body.id;
       } else record.status = "needs_review";
     } catch { record.status = "needs_review"; }
     // A crash or CPU limit before this write leaves 'pending'; it is never auto-retried.
     await this.state.storage.put(key, record);
     const comment = record.status === "published" && this.env.FACEBOOK_COMMENT_ENABLED === "true" && commentMessage
       ? await publishFollowupComment(this.state.storage, key, this.env, version, commentMessage) : undefined;
-    return finish({ category, status: record.status, postId: record.postId, photoId: record.photoId, attemptId: record.attemptId, httpStatus: record.httpStatus, metaCode: record.metaCode, comment });
+    return finish({ category, status: record.status, postId: record.postId, attemptId: record.attemptId, httpStatus: record.httpStatus, metaCode: record.metaCode, comment });
   }
 }
 
