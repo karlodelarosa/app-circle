@@ -87,3 +87,30 @@ it("returns a retryable error rather than caching a generic preview during CMS o
   expect(response.headers.get("cache-control")).toBe("no-store");
   expect(response.headers.get("retry-after")).toBe("60");
 });
+
+it("serves today's short URL with the current reading's preview without redirecting", async () => {
+  const upstream = vi.fn(async () => Response.json({ result: [reading] }));
+  vi.stubGlobal("fetch", upstream);
+  const response = await handleRequest(new Request("https://circles.test/devotion/today"), { ASSETS: { fetch: async () => new Response(shell) } });
+  const html = new DOMParser().parseFromString(await response.text(), "text/html");
+  expect(response.status).toBe(200);
+  expect(response.headers.has("location")).toBe(false);
+  expect(html.title).toContain('Faith & "Hope"');
+  expect(html.querySelector('meta[property="og:description"]')?.getAttribute("content")).toBe('A faithful <response> to God.');
+  expect(html.querySelector('meta[property="og:image"]')?.getAttribute("content")).toContain("slug=faith-and-hope");
+  expect(html.querySelector('meta[property="og:url"]')?.getAttribute("content")).toBe("https://circles.test/devotion/today");
+  expect(String(upstream.mock.calls[0])).toContain("date");
+});
+
+it("supports HEAD and retryable outages on today's short URL", async () => {
+  const env = { ASSETS: { fetch: async () => new Response(shell) } };
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ result: [reading] })));
+  const head = await handleRequest(new Request("https://circles.test/devotion/today", { method: "HEAD" }), env);
+  expect(head.status).toBe(200);
+  expect(await head.text()).toBe("");
+  expect(head.headers.get("cache-control")).toBe("public, max-age=0, s-maxage=60");
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("unavailable", { status: 503 })));
+  const unavailable = await handleRequest(new Request("https://circles.test/devotion/today"), env);
+  expect(unavailable.status).toBe(503);
+  expect(unavailable.headers.get("cache-control")).toBe("no-store");
+});

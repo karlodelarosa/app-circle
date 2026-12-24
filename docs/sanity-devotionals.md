@@ -96,3 +96,13 @@ The preceding production Worker version is
 `4a1d5e16-d2c1-4411-943b-c7fc94c51cbf`. If critical reading, sign-in, or public
 submission flows regress, run `npx wrangler rollback` targeting that version and
 repeat the health and public-submit checks. No content rollback is required.
+
+### Today's memorable URL
+
+`/devotion/today` opens the first published devotional for the current Asia/Manila calendar date, using the same title/ID ordering as the daily featured readings. It keeps the short URL in the address bar and supplies the reading's title, summary, and thumbnail in server-generated Open Graph and Twitter metadata. The featured reading button and reader copy actions on this route use this URL; existing `/devotionals/:slug` links remain available for specific readings. If today's reading is missing, the reader shows its empty state rather than an older reading.
+
+The server preview cache lasts 60 seconds. Social platforms maintain their own preview caches, so a previously shared `/devotion/today` preview may need refreshing on the platform after the daily reading changes.
+
+### Mobile reader layout
+
+Below 640px, copy link and copy share message stay in one compact row at the cover's top right. Image copy/download controls are hidden together with their surrounding UI; desktop controls remain available. The collapsed full-width Go to section navigation follows the summary, lists scripture, teaching headings, reflection, prayer, and further reading, and closes after focusing and smoothly scrolling to a selection. Reduced-motion preferences use an instant scroll. Content stays expanded, with 16px gaps between reader sections. Header, bottom navigation, content rendering, and CMS fields are unchanged.

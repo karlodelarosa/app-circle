@@ -60,7 +60,7 @@ export function DevotionalLanding({ result, loading, error, onRetry }: { result:
           <p className="rounded-full border border-line/50 bg-paper/90 px-4 py-1.5 text-xs font-semibold">{date === manilaDate() ? "Today’s Devotional" : `Devotional · ${dateLabel(date)}`}</p>
           <h2 className="mt-3 max-w-xl font-display text-4xl leading-tight sm:text-5xl">{feature.title}</h2>
           {summaryText(feature.summary) && <p className="mt-3 max-w-md text-base leading-6 line-clamp-2">{summaryText(feature.summary)}</p>}
-          <Link to={`/devotionals/${encodeURIComponent(feature.slug.current)}`} className="primary-button mt-5">{date === manilaDate() ? "Read today’s devotional" : "Read devotional"}<ArrowRight size={17} aria-hidden="true" /></Link>
+          <Link to={date === manilaDate() && feature === featured[0] ? "/devotion/today" : `/devotionals/${encodeURIComponent(feature.slug.current)}`} className="primary-button mt-5">{date === manilaDate() ? "Read today’s devotional" : "Read devotional"}<ArrowRight size={17} aria-hidden="true" /></Link>
         </div>
       </section>}
     </header>

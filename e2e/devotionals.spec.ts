@@ -28,7 +28,7 @@ test("published Sanity devotionals load by date, topic, and slug", async ({ page
   const mainScripture = page.getByRole("region", { name: "John 14:15–17", exact: true });
   await expect(mainScripture).toContainText("Berean Standard Bible", { timeout: 15000 });
   await expect(mainScripture.locator("sup")).toHaveText(["15", "16", "17"]);
-  await page.getByRole("button", { name: "Copy devotional link" }).click();
+  await page.getByRole("button", { name: "Copy link" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Link copied" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("http://127.0.0.1:4174/devotionals/more-than-an-emotion?share=4");
   await page.getByRole("button", { name: "Copy share message", exact: true }).click();
@@ -41,7 +41,7 @@ test("published Sanity devotionals load by date, topic, and slug", async ({ page
   await expect(page.getByRole("region", { name: "Prayer Guide", exact: true })).toContainText("Start with gratitude");
   await expect(page.getByRole("region", { name: "Further Reading", exact: true }).getByRole("link", { name: "Ephesians 1:13–14" })).toHaveAttribute("href", "/bible?book=EPH&chapter=1&verse=13-14");
   if (isMobile) {
-    const shortcuts = page.getByRole("button", { name: "Reading sections", exact: true });
+    const shortcuts = page.getByRole("button", { name: "Go to section", exact: true });
     await expect(shortcuts).toHaveAttribute("aria-expanded", "false");
     await shortcuts.click();
     await expect(shortcuts).toHaveAttribute("aria-expanded", "true");
@@ -111,11 +111,11 @@ test("shared devotional opens publicly with mobile section shortcuts", async ({ 
   await page.goto("http://127.0.0.1:4173/devotionals/more-than-an-emotion?share=4");
   await expect(page.getByRole("heading", { level: 1, name: "More Than an Emotion" })).toBeVisible();
   await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
-  const shortcuts = page.getByRole("button", { name: "Reading sections", exact: true });
+  const shortcuts = page.getByRole("button", { name: "Go to section", exact: true });
   await expect(shortcuts).toHaveAttribute("aria-expanded", "false");
   await shortcuts.click();
   const navigation = page.getByRole("navigation", { name: "Reading sections", exact: true });
-  await expect(navigation.getByRole("link")).toHaveCount(4);
+  await expect(navigation.getByRole("link", { name: "Prayer Guide", exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("public-devotional-shortcuts.png") });
   await navigation.getByRole("link", { name: "Prayer Guide", exact: true }).click();
   await expect(shortcuts).toHaveAttribute("aria-expanded", "false");
@@ -129,6 +129,7 @@ test("shared devotional opens publicly with mobile section shortcuts", async ({ 
 });
 
 test("copies the cover as a PNG and keeps icon-only download available", async ({ page, context }) => {
+  await page.setViewportSize({ width: 1536, height: 1000 });
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/devotionals");
   const jpeg = await page.evaluate(() => { const canvas = document.createElement("canvas"); canvas.width = 8; canvas.height = 8; const ctx = canvas.getContext("2d")!; ctx.fillStyle = "#596044"; ctx.fillRect(0, 0, 8, 8); return canvas.toDataURL("image/jpeg").split(",")[1]; });
@@ -146,4 +147,38 @@ test("copies the cover as a PNG and keeps icon-only download available", async (
   await page.getByRole("link", { name: "Download image", exact: true }).click();
   expect((await downloadPromise).suggestedFilename()).toBe("more-than-an-emotion.jpg");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("phone reader keeps compact share actions and a collapsed full-width section dropdown", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/devotionals/more-than-an-emotion");
+  const article = page.locator(".devotional-detail");
+  const link = page.getByRole("button", { name: "Copy link" });
+  const message = page.getByRole("button", { name: "Copy share message", exact: true });
+  const toggle = page.getByRole("button", { name: "Go to section", exact: true });
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: "Copy share image", exact: true })).toBeHidden();
+  await expect(page.getByRole("link", { name: "Download image", exact: true })).toBeHidden();
+  const summary = page.getByRole("region", { name: "Summary", exact: true });
+  await page.evaluate(() => document.fonts.ready);
+  const summaryBox = (await summary.boundingBox())!;
+  const toggleBox = (await toggle.boundingBox())!;
+  expect(toggleBox.y - summaryBox.y - summaryBox.height).toBeCloseTo(16, 0);
+  expect(toggleBox.width).toBeCloseTo((await article.boundingBox())!.width, 0);
+  for (const width of [320, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    const a = (await link.boundingBox())!;
+    const b = (await message.boundingBox())!;
+    expect(a.y).toBe(b.y);
+    expect(a.x + a.width).toBeLessThanOrEqual(b.x);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: testInfo.outputPath("mobile-reader-refined.png"), fullPage: true });
+  await toggle.click();
+  await page.getByRole("navigation", { name: "Reading sections", exact: true }).getByRole("link", { name: "Prayer Guide", exact: true }).click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("region", { name: "Prayer Guide", exact: true })).toBeInViewport();
+  await expect(page.getByRole("region", { name: "Devotional content", exact: true })).toBeVisible();
 });

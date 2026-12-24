@@ -59,6 +59,7 @@ const escapeHtml = (value: unknown) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 
+const todayDevotionalRoute = /^\/devotion\/today\/?$/;
 const devotionalRoute = /^\/devotionals\/([^/]+)\/?$/;
 const gatheringRoute = /^\/([^/]+)\/gatherings\/([^/]+)\/?$/;
 const gatheringImageRoute = "/__share/gathering-image";
@@ -397,9 +398,9 @@ function devotionalUnavailable() {
   });
 }
 
-async function loadPublicDevotional(slug: string, request: Request, env: WorkerEnv) {
+async function loadPublicDevotional(slug: string | null, request: Request, env: WorkerEnv) {
   const endpoint = new URL("/api/devotionals", request.url);
-  endpoint.searchParams.set("slug", slug);
+  if (slug) endpoint.searchParams.set("slug", slug);
   const response = await handleDevotionals(new Request(endpoint), env);
   if (!response.ok) throw new Error("Devotional provider unavailable");
   const { devotions } = await response.json() as DevotionalResponse;
@@ -428,20 +429,21 @@ async function devotionalImage(request: Request, env: WorkerEnv) {
 
 async function devotionalHtml(request: Request, env: WorkerEnv) {
   const canonical = new URL(request.url);
+  const today = todayDevotionalRoute.test(canonical.pathname);
   const match = canonical.pathname.match(devotionalRoute);
-  if (!match) return null;
-  let slug: string;
-  try { slug = decodeURIComponent(match[1]); } catch { return null; }
+  if (!today && !match) return null;
+  let slug: string | null = null;
+  try { if (match) slug = decodeURIComponent(match[1]); } catch { return null; }
   let reading: Devotional | undefined;
   try { reading = await loadPublicDevotional(slug, request, env); }
   catch { return devotionalUnavailable(); }
   if (!reading) return null;
 
-  canonical.pathname = `/devotionals/${encodeURIComponent(reading.slug.current)}`;
+  canonical.pathname = today ? "/devotion/today" : `/devotionals/${encodeURIComponent(reading.slug.current)}`;
   canonical.search = "";
   canonical.hash = "";
   const socialUrl = new URL(canonical);
-  socialUrl.searchParams.set("share", DEVOTIONAL_SHARE_PREVIEW_VERSION);
+  if (!today) socialUrl.searchParams.set("share", DEVOTIONAL_SHARE_PREVIEW_VERSION);
   const title = devotionalPreviewTitle(reading.title);
   const description = (devotionalSummaryText(reading.summary) || "A daily devotional to read, reflect, and grow together.").slice(0, 220);
   const image = new URL(devotionalImageRoute, canonical);
@@ -570,7 +572,7 @@ export async function handleRequest(
   const isImage = requestUrl.pathname === gatheringImageRoute;
   const isDevotionalImage = requestUrl.pathname === devotionalImageRoute;
   const isGalleryImage = requestUrl.pathname === galleryImageRoute;
-  const isDevotional = devotionalRoute.test(requestUrl.pathname);
+  const isDevotional = devotionalRoute.test(requestUrl.pathname) || todayDevotionalRoute.test(requestUrl.pathname);
   const isGathering = Boolean(routeParts(requestUrl.pathname));
   const isOrganization = organizationRoute.test(requestUrl.pathname);
   const isHead = request.method === "HEAD";

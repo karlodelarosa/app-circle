@@ -38,3 +38,18 @@
 .devotional-topic svg { @apply text-olive; }
 .devotional-topic-active { @apply border-sage/30 bg-sage/25; }
 .devotional-library-card { @apply bg-paper/70; }
+
+/* Compact reading controls and consistent section rhythm on phones only. */
+@media (max-width: 639px) {
+  .devotional-detail { gap: 1rem; }
+  .devotional-reader-main { display: flex; flex-direction: column; gap: 1rem; }
+  .devotional-reader-main > * { margin-top: 0; margin-bottom: 0; }
+  .devotional-share-actions { top: 1rem; right: 1rem; left: 1rem; justify-content: flex-end; gap: .5rem; }
+  .devotional-share-actions button { white-space: nowrap; gap: .375rem; padding-inline: .625rem; font-size: .6875rem; }
+  .devotional-share-actions .devotional-copy-button { display: inline-flex; align-items: center; justify-content: center; width: auto; order: -1; @apply border border-paper/30; font-weight: 500; }
+  .devotional-share-actions svg { flex-shrink: 0; width: 1rem; height: 1rem; }
+  .devotional-section-toggle { display: flex; width: 100%; padding-inline: 1rem; gap: .75rem; justify-content: flex-start; }
+  .devotional-section-toggle > :last-child { margin-left: auto; }
+  .devotional-section-dropdown { width: 100%; }
+  .devotional-detail .devotional-rich-text > * + * { margin-top: 1rem; }
+}

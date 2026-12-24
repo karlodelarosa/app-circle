@@ -146,8 +146,9 @@ export default function App() {
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route element={<DevotionalAccess />}>
-        <Route path="/devotionals" element={<DeferredPage><DevotionalsPage /></DeferredPage>} />
-        <Route path="/devotionals/:slug" element={<DeferredPage><DevotionalsPage /></DeferredPage>} />
+        {["/devotion/today", "/devotionals", "/devotionals/:slug"].map((path) => (
+          <Route key={path} path={path} element={<DeferredPage><DevotionalsPage today={path === "/devotion/today"} /></DeferredPage>} />
+        ))}
       </Route>
       <Route element={<ProtectedApp />}>
         <Route path="/" element={<HomeEntry />} />
