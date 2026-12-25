@@ -13,7 +13,5 @@ export function BibleHighlightCard({ reading }: { reading: BibleReadingHighlight
       <div className="bible-landscape" aria-hidden="true" />
     </div>
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs"><Link className="inline-flex min-h-11 items-center gap-2 text-olive hover:underline" to={`/bible?${params}`}><BookOpen size={16} aria-hidden="true" />Read chapter</Link><span className="inline-flex items-center gap-1.5 rounded-full bg-parchment px-3 py-1.5 text-olive"><Highlighter size={13} aria-hidden="true" />Highlighted</span></div>
-    <p className="mt-1 text-[11px] leading-5 text-muted">{reading.copyright}</p>
-    {reading.translation === "asd" && <p className="mt-1 text-[11px] text-olive"><a href="https://open.bible/" className="underline" target="_blank" rel="noreferrer">Biblica / Open.Bible</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" className="underline" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>}
   </div>;
 }

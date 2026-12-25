@@ -385,8 +385,8 @@
 /* The mobile home follows the compact, warm paper layout. */
 .mobile-home-actions, .home-challenge-label, .composer-photo-button { display: none; }
 @media (max-width: 1023px) {
-  .app-shell { background: #fbf5ed; color: #171b14; }
-  .app-global-header { height: 88px; padding: 10px 20px; border: 0; background: rgb(251 245 237 / 94%); }
+  .app-shell { color: #171b14; }
+  .app-global-header { height: 88px; padding: 10px 20px; border: 0; background: rgb(243 239 229 / 94%); }
   .app-brand { gap: 9px; }
   .app-brand img { width: 40px; height: 40px; }
   .app-brand .font-display { font-size: 28px; }
@@ -396,7 +396,7 @@
   .app-global-header .profile-info, .app-global-header .account-chevron { display: none; }
   .app-global-header .demo { display: none; }
   .app-content { padding-top: 6px; padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
-  .app-mobile-nav { background: rgb(251 245 237 / 97%); padding: 6px 6px max(10px, env(safe-area-inset-bottom)); border-color: #e3dcd1; }
+  .app-mobile-nav { background: rgb(243 239 229 / 97%); padding: 6px 6px max(10px, env(safe-area-inset-bottom)); border-color: #e3dcd1; }
   .app-mobile-nav .mobile-nav-link { min-height: 58px; gap: 5px; font-size: 11px; }
   .app-mobile-nav .mobile-nav-link > svg { width: 23px; height: 23px; stroke-width: 1.8; }
   .app-mobile-nav .mobile-nav-link[aria-current="page"] > svg { stroke-width: 2.4; }
@@ -470,7 +470,6 @@
 .home-prayer-summary > svg { flex-shrink: 0; }
 .home-prayer-summary:hover h3 { text-decoration: underline; }
 @media (min-width: 1024px) {
-  .app-shell:has(.home-page) { background: #f8f5ef; }
   .app-shell:has(.home-page) .app-global-header { min-width: 104px; }
   .app-shell:has(.home-page) .app-global-header .demo { display: none; }
   .app-home-content { max-width: 1640px; padding: 26px 28px 48px 40px; }
@@ -554,3 +553,12 @@
   .feed-composer[data-expanded="true"] fieldset { animation: composer-content-in 220ms ease-out; }
   @keyframes composer-content-in { from { opacity: .45; } to { opacity: 1; } }
 }
+
+.feed-card .bible-highlight-card { margin-inline: -1rem; border-radius: 0; }
+@media (min-width: 640px) {
+  .feed-card .bible-highlight-card { margin-inline: -1.25rem; }
+}
+.feed-photo-viewer { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; padding: 5rem 1rem; background: #000; color: #fff; }
+.feed-photo-viewer[open] { display: flex; align-items: center; justify-content: center; }
+.feed-photo-viewer::backdrop { background: #000; }
+html:has(.feed-photo-viewer[open]) { overflow: hidden; }

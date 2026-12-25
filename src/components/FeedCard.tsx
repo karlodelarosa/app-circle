@@ -12,6 +12,7 @@ import { Avatar } from "./Avatar";
 import { BibleHighlightCard } from "./BibleHighlightCard";
 import { updateDemoChallengePost, removeDemoChallengePost } from "../lib/demoChallenges";
 import { removeDemoBiblePost } from "../lib/demoBibleHighlights";
+import { FeedPhoto } from "./FeedPhoto";
 import { FeedComments } from "./FeedComments";
 import { PrayerJourney } from "./PrayerJourney";
 import { ReactionPicker } from "./ReactionPicker";
@@ -204,9 +205,9 @@ export function FeedCard({ item, onUpdate: onItemUpdate, onRemove }: { item: Com
           </div>
         ) : item.bibleReading ? <BibleHighlightCard reading={item.bibleReading} /> : item.body ? <p className={`${item.title ? "mt-3" : ""} whitespace-pre-line break-words leading-7 text-[#45483F]`}>{item.body}</p> : null}
         {item.photos.length > 0 && (
-          <div className={`mt-4 grid gap-1 overflow-hidden rounded-xl ${item.photos.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+          <div className={`-mx-4 mt-4 grid gap-1 overflow-hidden sm:-mx-5 ${item.photos.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
             {item.photos.map((photo) => <div className="group relative" key={photo.id}>
-              <img src={photo.url} alt={photo.altText} className="max-h-[28rem] h-full w-full object-cover" />
+              <FeedPhoto url={photo.url} alt={photo.altText} />
               {item.type === "post" && item.canEdit && <button type="button" className="absolute right-2 top-2 rounded-full bg-ink/75 p-2 text-paper opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100" aria-label={`Remove photo: ${photo.altText}`} disabled={busy} onClick={() => void removePhoto(photo.id)}><X size={15} /></button>}
             </div>)}
           </div>
