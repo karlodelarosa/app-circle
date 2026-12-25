@@ -26,8 +26,9 @@ export function ChallengeWeek({ challenge }: { challenge: WeeklyChallenge }) {
 export function WeeklyChallengeCard({ challenge, now }: { challenge: WeeklyChallenge; now: number }) {
   const state = challengeState(challenge, now);
   return <Link to={`/challenges/${challenge.id}`} className="challenge-banner group block">
-    <div className="relative z-[1] flex items-start justify-between gap-2 p-5 sm:p-7">
+    <div className="challenge-banner-body relative z-[1] flex items-start justify-between gap-2 p-5 sm:p-7">
       <div className="min-w-0 max-w-sm">
+        <p className="home-challenge-label"><Target size={21} aria-hidden="true" />This Week’s Challenge</p>
         <ChallengeWeek challenge={challenge} />
         <h2 className="mt-4 font-display text-3xl leading-tight sm:text-4xl">{challenge.title}</h2>
         <p className="mt-2 text-sm leading-6">{challenge.mission}</p>
@@ -53,7 +54,7 @@ export function HomeChallengeCard() {
   if (!enabled) return null;
   const { featured, finished } = challengeSummary(challenges, now);
   if (!featured) return null;
-  return <div className="mb-5">
+  return <div className="home-challenge mb-5">
     <WeeklyChallengeCard challenge={featured} now={now} />
     <div className="mt-2 px-1"><ChallengeCircleProgress challengeId={featured.id}/></div>
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted">

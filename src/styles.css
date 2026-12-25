@@ -381,3 +381,170 @@
     backdrop-filter: none;
   }
 }
+
+/* The mobile home follows the compact, warm paper layout. */
+.mobile-home-actions, .home-challenge-label, .composer-photo-button { display: none; }
+@media (max-width: 1023px) {
+  .app-shell { background: #fbf5ed; color: #171b14; }
+  .app-global-header { height: 88px; padding: 10px 20px; border: 0; background: rgb(251 245 237 / 94%); }
+  .app-brand { gap: 9px; }
+  .app-brand img { width: 40px; height: 40px; }
+  .app-brand .font-display { font-size: 28px; }
+  .app-brand .text-muted { margin-top: 4px; font-size: 12px; letter-spacing: 0; }
+  .app-global-header .profile-control { padding: 0; border-radius: 50%; }
+  .app-global-header .profile-control > :first-child { width: 38px; height: 38px; font-size: 13px; background-color: #dfc9ba; box-shadow: none; }
+  .app-global-header .profile-info, .app-global-header .account-chevron { display: none; }
+  .app-global-header .demo { display: none; }
+  .app-content { padding-top: 6px; padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .app-mobile-nav { background: rgb(251 245 237 / 97%); padding: 6px 6px max(10px, env(safe-area-inset-bottom)); border-color: #e3dcd1; }
+  .app-mobile-nav .mobile-nav-link { min-height: 58px; gap: 5px; font-size: 11px; }
+  .app-mobile-nav .mobile-nav-link > svg { width: 23px; height: 23px; stroke-width: 1.8; }
+  .app-mobile-nav .mobile-nav-link[aria-current="page"] > svg { stroke-width: 2.4; }
+  .app-mobile-nav .bible-mobile-nav-link { border-radius: 12px; background: #e4e2d3; }
+  .app-mobile-nav .bible-mobile-nav-link > span:last-child { top: -2px; right: 4px; font-size: 8px; padding: 2px 6px; }
+  .mobile-home-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 12px; }
+  .mobile-faith-card { position: relative; width: 100%; min-width: 0; min-height: 150px; aspect-ratio: .79; overflow: hidden; border-radius: 16px; padding: 12px 13px 42px; background-size: cover; background-position: center; }
+  .mobile-faith-card > svg { width: 23px; height: 23px; stroke-width: 1.7; }
+  .mobile-faith-card h2 { position: relative; margin-top: 8px; font-family: Newsreader, Georgia, serif; font-size: clamp(16px, 5vw, 26px); line-height: .98; letter-spacing: -.045em; font-weight: 500; }
+  .mobile-faith-card p { position: relative; margin-top: 9px; font-size: clamp(9px, 2.55vw, 13px); line-height: 1.3; letter-spacing: -.025em; }
+  .mobile-faith-bible { color: #fffdf5; background-image: linear-gradient(130deg, rgb(45 57 23 / 93%), rgb(49 60 28 / 48%)), url('/assets/devotional-table.webp'); background-position: 64% center; }
+  .mobile-faith-devotional { background-image: url('/assets/devotional-sunrise.svg'); }
+  .mobile-faith-prayer { background-image: url('/assets/prayer-leaves.svg'); }
+  .faith-card-arrow { position: absolute; right: 8px; bottom: 8px; display: grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; color: #22271d; background: #fffaf0; }
+  .faith-card-arrow svg { width: 21px; height: 21px; stroke-width: 1.5; }
+  .home-summaries { display: none; }
+  .home-page .community-feed { display: flex; flex-direction: column; }
+  .home-page .community-feed-challenge { order: -3; }
+  .home-page .community-feed-composer { order: -2; margin-bottom: 12px; }
+  .home-page .community-feed-heading { margin: 0; flex-wrap: nowrap; gap: 4px; }
+  .home-page .community-feed-heading h1 { font-size: clamp(22px, 5.7vw, 28px); letter-spacing: -.035em; white-space: nowrap; }
+  .home-page .community-feed-heading select { font-size: 12px; color: #373930; max-width: 112px; padding-left: 0; }
+  .home-page .community-feed-heading button { width: 32px; color: #373930; }
+  .home-page .community-feed-heading button svg { width: 21px; height: 21px; }
+  .home-challenge { margin-bottom: 12px; }
+  .home-challenge .challenge-banner { min-height: 160px; border-radius: 21px; background: #fcf7ef; box-shadow: none; }
+  .home-challenge .challenge-banner::before, .home-challenge .challenge-banner::after { height: 31px; }
+  .home-challenge .challenge-banner-body { padding: 12px 17px 42px; }
+  .home-challenge .home-challenge-label { display: flex; align-items: center; gap: 9px; margin-bottom: 5px; font-family: Newsreader, Georgia, serif; font-size: 18px; line-height: 1.2; white-space: nowrap; }
+  .home-challenge-label svg { flex-shrink: 0; color: #48592c; }
+  .home-challenge .challenge-banner-body .uppercase { font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; color: #66655d; }
+  .home-challenge .challenge-banner h2 { margin-top: 6px; padding-right: 55px; font-size: 28px; line-height: 1; letter-spacing: -.035em; }
+  .home-challenge .challenge-banner h2 + p { max-width: 72%; margin-top: 6px; font-size: 12px; line-height: 1.4; }
+  .home-challenge .challenge-artwork { position: absolute; top: 30px; right: 17px; width: 54px; height: 60px; margin: 0; }
+  .home-challenge .challenge-photo { padding: 4px 4px 10px; }
+  .home-challenge .challenge-banner-footer { position: absolute; right: 8px; bottom: 15px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+  .home-challenge .challenge-banner-footer > span:first-child { display: none; }
+  .home-challenge .challenge-banner-footer > span:last-child { min-height: 32px; gap: 8px; padding: 6px 13px; font-size: 12px; background: #4d602f; }
+  .home-challenge > div { display: none; }
+  .home-page .feed-composer { border-radius: 24px; background: rgb(255 252 247 / 65%); box-shadow: 0 1px 2px rgb(52 48 37 / 7%); }
+  .home-page .feed-composer[data-expanded="false"] { padding: 6px 10px; }
+  .home-page .feed-composer[data-expanded="false"] fieldset > div { gap: 6px; }
+  .home-page .feed-composer[data-expanded="false"] textarea { height: 36px; min-height: 36px; padding: 9px 4px; font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+  .home-page .feed-composer[data-expanded="false"] fieldset > div > div > :first-child { width: 34px; height: 34px; background: #dfc9ba; box-shadow: none; }
+  .home-page .composer-photo-button { display: grid; flex-shrink: 0; width: 36px; height: 40px; place-items: center; border-radius: 50%; }
+  .home-page .feed-card { border-radius: 18px; background: rgb(255 252 247 / 65%); box-shadow: none; }
+  .home-page .feed-card > header { padding: 12px 13px; gap: 10px; }
+  .home-page .feed-card > header > :first-child { background-color: #dfc9ba; box-shadow: none; }
+  .home-page .feed-card > header .role-label { display: block; width: fit-content; padding: 2px 8px; font-size: 10px; }
+  .home-page .feed-card > header .flex-wrap:has(> .role-label) { display: block; }
+  .home-page .feed-card > header p { font-size: 11px; }
+  .home-page .bible-highlight-card { border: 0; border-radius: 14px; background: #f5efe2; padding: 10px 14px 28px; }
+  .home-page .bible-highlight-card blockquote { margin-top: 6px; font-size: 19px; line-height: 1.18; }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .mobile-faith-card { aspect-ratio: 1.1; padding: 20px; }
+  .mobile-faith-card h2 { font-size: 32px; }
+  .mobile-faith-card p { font-size: 15px; }
+  .faith-card-arrow { right: 12px; bottom: 12px; width: 36px; height: 36px; }
+}
+@media (max-width: 359px) {
+  .mobile-faith-card { padding-right: 10px; padding-left: 10px; }
+}
+
+.home-welcome, .faith-card-cta { display: none; }
+.home-prayer-summary { display: flex; min-height: 76px; align-items: center; gap: 12px; padding: 12px 0; }
+.home-prayer-summary > div { min-width: 0; flex: 1; }
+.home-prayer-summary h3 { font-size: 14px; font-weight: 600; line-height: 1.4; }
+.home-prayer-summary p { margin-top: 2px; font-size: 12px; color: #66655d; }
+.home-prayer-summary > svg { flex-shrink: 0; }
+.home-prayer-summary:hover h3 { text-decoration: underline; }
+@media (min-width: 1024px) {
+  .app-shell:has(.home-page) { background: #f8f5ef; }
+  .app-shell:has(.home-page) .app-global-header { min-width: 104px; }
+  .app-shell:has(.home-page) .app-global-header .demo { display: none; }
+  .app-home-content { max-width: 1640px; padding: 26px 28px 48px 40px; }
+  .home-page { grid-template-columns: minmax(0, 1fr); gap: 22px 28px; }
+  .app-shell:has(.home-page) .nav-link.bible-nav-link:not(.nav-link-active) { background: transparent; color: #494b42; font-weight: 400; }
+  .home-welcome { display: block; grid-column: 1 / -1; padding-right: var(--app-controls-clearance, 120px); }
+  .home-welcome h2 { font-family: Newsreader, Georgia, serif; font-size: clamp(28px, 2.4vw, 36px); font-weight: 500; line-height: 1.15; letter-spacing: -.025em; }
+  .home-welcome h2 span { display: inline-block; margin-left: 4px; font-size: .8em; }
+  .home-welcome p { margin-top: 5px; font-size: 17px; color: #494b42; }
+  .home-feed::before { content: none; }
+  .home-summaries { margin-top: 0; position: static; }
+  .home-summaries > * + * { margin-top: 17px; }
+  .home-summaries .paper-panel { border-radius: 20px; background: rgb(255 253 249 / 50%); }
+  .home-summaries > section > div:first-child { padding: 18px 24px; }
+  .home-summaries .page-kicker { font-size: 13px; letter-spacing: 0; text-transform: none; }
+  .home-summaries section h2 { margin-top: 4px; font-size: 25px; line-height: 1.1; }
+  .home-summaries section > a:last-child { padding: 16px 24px; }
+  .home-summaries > div > a { padding: 17px 24px; }
+  .home-summaries progress { display: block; overflow: hidden; border-radius: 10px; background: #dcdad2; }
+  .home-summaries progress::-webkit-progress-bar { border-radius: 10px; background: #dcdad2; }
+  .home-summaries progress::-webkit-progress-value { border-radius: 10px; background: #596047; }
+  .home-summaries progress::-moz-progress-bar { border-radius: 10px; background: #596047; }
+  .mobile-home-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .mobile-faith-card { position: relative; min-width: 0; min-height: 245px; overflow: hidden; border-radius: 25px; padding: 22px 24px 70px; background-size: cover; background-position: center; }
+  .mobile-faith-card > svg { width: 36px; height: 36px; stroke-width: 1.7; }
+  .mobile-faith-card h2 { margin-top: 12px; font-family: Newsreader, Georgia, serif; font-size: clamp(25px, 2.1vw, 34px); font-weight: 500; line-height: .98; letter-spacing: -.035em; }
+  .mobile-faith-card p { margin-top: 10px; font-size: 14px; line-height: 1.3; }
+  .mobile-faith-bible { color: #fffdf5; background-image: linear-gradient(130deg, rgb(45 57 23 / 90%), rgb(49 60 28 / 25%)), url('/assets/devotional-table.webp'); background-position: 64% center; }
+  .mobile-faith-devotional { background-image: url('/assets/devotional-sunrise.svg'); background-size: 100% 100%; }
+  .mobile-faith-prayer { background-image: url('/assets/prayer-leaves.svg'); }
+  .faith-card-arrow { position: absolute; right: 22px; bottom: 23px; left: 22px; display: flex; min-height: 38px; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 16px; border-radius: 24px; color: #1f241b; background: #fffaf0; }
+  .faith-card-cta { display: inline; font-size: 13px; font-weight: 600; }
+  .faith-card-arrow svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .home-page .community-feed { display: flex; flex-direction: column; }
+  .home-page .community-feed-challenge { order: -3; }
+  .home-page .community-feed-composer { order: -2; margin-bottom: 16px; }
+  .home-page .community-feed-heading { margin-bottom: 0; padding: 0 5px; }
+  .home-page .community-feed-heading h1 { font-size: 31px; letter-spacing: -.025em; }
+  .home-challenge { margin-bottom: 14px; }
+  .home-challenge > div { display: none; }
+  .home-challenge .challenge-banner { min-height: 142px; border-radius: 23px; background: rgb(255 253 249 / 50%); box-shadow: none; }
+  .home-challenge .challenge-banner::before, .home-challenge .challenge-banner::after { height: 36px; }
+  .home-challenge .challenge-banner-body { padding: 21px 174px 40px 25px; }
+  .home-challenge .challenge-banner-body > div:first-child { position: relative; display: grid; max-width: none; flex: 1; grid-template-columns: minmax(180px, .9fr) minmax(0, 1fr); column-gap: 25px; }
+  .home-challenge .challenge-banner-body > div:first-child::after { position: absolute; top: 0; bottom: 0; left: calc((100% - 25px) * .9 / 1.9 + 12px); width: 1px; background: #ddd7ca; content: ""; }
+  .home-challenge .home-challenge-label { display: flex; align-items: center; align-self: end; gap: 12px; grid-column: 1; grid-row: 1; font-family: Newsreader, Georgia, serif; font-size: clamp(19px, 1.6vw, 25px); line-height: 1.15; }
+  .home-challenge .home-challenge-label svg { width: 29px; height: 29px; flex-shrink: 0; color: #4b5c31; }
+  .home-challenge .challenge-banner-body .uppercase { grid-column: 1; grid-row: 2; margin-top: 5px; padding-left: 41px; font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: 0; }
+  .home-challenge .challenge-banner h2 { grid-column: 2; grid-row: 1; margin: 0; font-size: clamp(28px, 2.3vw, 36px); line-height: 1; letter-spacing: -.025em; }
+  .home-challenge .challenge-banner h2 + p { grid-column: 2; grid-row: 2; margin-top: 7px; font-size: 14px; line-height: 1.4; }
+  .home-challenge .challenge-artwork { position: absolute; right: 27px; top: 8px; width: 63px; height: 68px; margin: 0; }
+  .home-challenge .challenge-photo { padding: 5px 5px 12px; }
+  .home-challenge .challenge-banner-footer { position: absolute; right: 20px; bottom: 16px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+  .home-challenge .challenge-banner-footer > span:first-child { display: none; }
+  .home-challenge .challenge-banner-footer > span:last-child { min-height: 36px; padding: 7px 18px; font-size: 12px; background: #53623b; }
+  .home-page .feed-composer { border-radius: 26px; background: rgb(255 253 249 / 70%); box-shadow: 0 2px 4px rgb(52 48 37 / 4%); }
+  .home-page .feed-composer[data-expanded="false"] { padding: 8px 17px; }
+  .home-page .feed-composer[data-expanded="false"] textarea { white-space: nowrap; text-overflow: ellipsis; font-size: 15px; }
+  .home-page .feed-composer[data-expanded="false"] fieldset > div > div > :first-child { width: 40px; height: 40px; background-color: #dfc9ba; box-shadow: none; }
+  .home-page .composer-photo-button { display: grid; width: 40px; height: 40px; flex-shrink: 0; place-items: center; border-radius: 50%; background: #f1eee4; color: #465730; }
+  .home-page .feed-card { border-radius: 23px; background: rgb(255 253 249 / 65%); }
+  .home-page .feed-card > header > :first-child { width: 43px; height: 43px; background-color: #dfc9ba; box-shadow: none; }
+  .home-page .bible-highlight-card { border-radius: 16px; background: #f5f0e5; padding: 15px 26px 30px; }
+  .home-page .bible-highlight-card blockquote { margin-top: 11px; line-height: 1.3; }
+}
+@media (min-width: 1280px) {
+  .home-page { grid-template-columns: minmax(0, 1fr) clamp(280px, 23.2vw, 360px); }
+  .home-summaries { position: sticky; top: 24px; }
+  .mobile-faith-card { min-height: 264px; padding-left: 34px; padding-right: 24px; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .home-summaries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px; }
+  .home-summaries > * + * { margin-top: 0; }
+  .home-summaries > div { grid-column: 1 / -1; }
+  .home-summaries > div > a { flex: 1; }
+  .home-summaries > div { display: flex; gap: 18px; }
+  .home-summaries > div > * + * { margin-top: 0; }
+}

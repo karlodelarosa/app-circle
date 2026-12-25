@@ -113,8 +113,8 @@ export function CommunityFeed({ beforeComposer }: { beforeComposer?: ReactNode }
   const visibleItems = hasSearch ? searchedItems : searchedItems.filter((item) => !pinnedIds.has(item.id));
 
   return (
-    <section aria-labelledby="community-feed-title">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <section className="community-feed" aria-labelledby="community-feed-title">
+      <div className="community-feed-heading mb-3 flex flex-wrap items-center justify-between gap-2">
         <h1 id="community-feed-title" className="font-display text-xl sm:text-3xl">Community feed</h1>
         <div className="flex items-center gap-1">
           <label>
@@ -131,8 +131,8 @@ export function CommunityFeed({ beforeComposer }: { beforeComposer?: ReactNode }
           </button>
         </div>
       </div>
-      {beforeComposer}
-      <div id="community-search" hidden={!searchOpen}>
+      <div className="community-feed-challenge">{beforeComposer}</div>
+      <div className="community-feed-search" id="community-search" hidden={!searchOpen}>
       <label className="relative mb-4 block">
         <span className="sr-only">Search community</span>
         <Search size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
@@ -148,10 +148,10 @@ export function CommunityFeed({ beforeComposer }: { beforeComposer?: ReactNode }
         </div>
       </details>
       </div>
-      <FeedComposer
+      <div className="community-feed-composer"><FeedComposer
         onCreated={(item) => item ? setItems((current) => [item, ...current]) : void load(false)}
         onPrayer={() => setPrayerOpen(true)}
-      />
+      /></div>
       {error && <div className="mt-4 flex items-center justify-between gap-4 rounded-xl border border-line bg-paper p-4" role="alert"><span className="text-sm">{error}</span><button className="secondary-button" onClick={() => void load(false)}><RefreshCw size={15} /> Retry</button></div>}
       {!hasSearch && pinnedItems.length > 0 && <section className="mt-5" aria-labelledby="pinned-community-title">
         <h2 id="pinned-community-title" className="mb-3 flex items-center gap-2 text-xs font-medium text-muted"><Pin size={14} /> Pinned for this community</h2>

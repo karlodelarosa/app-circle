@@ -30,7 +30,7 @@ import { useChallengeSchedule } from "../hooks/useChallengeSchedule";
 
 export function Brand() {
   return (
-    <div className="flex items-center gap-3">
+    <div className="app-brand flex items-center gap-3">
       <img
         src="/circles-logo.png"
         alt=""
@@ -291,7 +291,7 @@ export function AppShell() {
         : { to: standaloneFallback, label: "Back" };
   const ContentContainer = pathname.startsWith("/community") ? "div" : "main";
   return (
-    <div ref={shellRef} className="min-h-screen bg-parchment text-ink">
+    <div ref={shellRef} className="app-shell min-h-screen bg-parchment text-ink">
       <PwaRefreshController refresh={refresh} />
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 border-r border-line bg-paper/95 px-6 py-7 lg:flex lg:flex-col">
         <Link to="/">
@@ -351,12 +351,12 @@ export function AppShell() {
           backLabel={standaloneBack.label}
           hidden={topLevel.includes(pathname) || (isMember && pathname === memberHome)}
         />
-        <ContentContainer className={`app-content mx-auto ${pathname === "/gatherings" || pathname === "/devotionals" || pathname.startsWith("/devotionals/") ? "max-w-[1480px]" : "max-w-6xl"} px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8`}>
+        <ContentContainer className={`app-content ${pathname === "/" ? "app-home-content" : ""} mx-auto ${pathname === "/gatherings" || pathname === "/devotionals" || pathname.startsWith("/devotionals/") ? "max-w-[1480px]" : "max-w-6xl"} px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8`}>
           <RouteOutlet />
         </ContentContainer>
       </div>
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-paper/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-md lg:hidden"
+        className="app-mobile-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-paper/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-md lg:hidden"
         aria-label="Main navigation"
       >
         {mobileLinks.map(({ to, mobileLabel, icon: Icon, ...item }) => (

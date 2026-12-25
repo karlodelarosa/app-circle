@@ -158,7 +158,7 @@ export function FeedCard({ item, onUpdate: onItemUpdate, onRemove }: { item: Com
   const label = item.bibleReading ? "Bible Reading" : item.type === "reflection" && item.gatheringTitle ? `${labels[item.type]} from ${item.gatheringTitle}` : labels[item.type];
 
   return (
-    <article className="paper-panel" aria-label={`${label}: ${item.title || item.body || item.authorName}`}>
+    <article className="feed-card paper-panel" aria-label={`${label}: ${item.title || item.body || item.authorName}`}>
       <header className="flex items-start gap-3 p-4 sm:p-5">
         <Avatar person={{ id: item.authorPersonId || item.id, fullName: item.authorName, avatarUrl: item.authorAvatarUrl }} />
         <div className="min-w-0 flex-1">

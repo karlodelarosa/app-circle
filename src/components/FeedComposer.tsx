@@ -117,7 +117,8 @@ export function FeedComposer({ onCreated, onPrayer, challenge, onChallengeCreate
 
   return (
     <form
-      className={`paper-panel ${expanded ? "p-4 sm:p-6" : "p-3 sm:p-4"}`}
+      className={`feed-composer paper-panel ${expanded ? "p-4 sm:p-6" : "p-3 sm:p-4"}`}
+      data-expanded={expanded}
       onSubmit={submit}
       onBlur={(event) => {
         if (!challenge && !event.currentTarget.contains(event.relatedTarget)) setExpanded(false);
@@ -139,6 +140,7 @@ export function FeedComposer({ onCreated, onPrayer, challenge, onChallengeCreate
       </div>
       <label className="sr-only" htmlFor="feed-update">Share an update</label>
       <textarea ref={textareaRef} id="feed-update" rows={expanded ? 7 : 1} onFocus={() => setExpanded(true)} onClick={() => setExpanded(true)} className={expanded ? "mt-4 block min-h-56 w-full resize-y rounded-lg border-0 bg-transparent p-1 text-lg text-ink placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-sage" : "h-11 min-h-11 min-w-0 flex-1 resize-none overflow-hidden rounded-lg border-0 bg-transparent px-2 py-2.5 text-ink placeholder:text-muted focus:outline-none"} maxLength={5000} value={body} onChange={(event) => { setBody(event.target.value); setExpanded(true); }} placeholder={challenge ? "Share your experience with your Circle…" : "Share something with your community…"} />
+      {!expanded && <button type="button" className="composer-photo-button" aria-label="Add photos to your post" onClick={() => { setExpanded(true); textareaRef.current?.focus(); }}><ImagePlus size={22} aria-hidden="true" /></button>}
       </div>
       {expanded && photos.length > 0 && (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">

@@ -41,13 +41,13 @@ test("desktop controls float without a header row or content collisions", async 
   await page.screenshot({ path: testInfo.outputPath("desktop-floating-controls.png") });
 });
 
-test("mobile header and bottom navigation stay unchanged", async ({ page }) => {
+test("mobile header and bottom navigation follow the compact layout", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/bible");
   const header = page.locator("header").filter({ has: page.getByRole("button", { name: /Open account menu/ }) });
   await expect(header).toHaveCSS("position", "sticky");
-  await expect(header).toHaveCSS("height", "72px");
-  await expect(header).toHaveCSS("border-bottom-width", "1px");
+  await expect(header).toHaveCSS("height", "88px");
+  await expect(header).toHaveCSS("border-bottom-width", "0px");
   await expect(page.getByRole("navigation", { name: "Main navigation", exact: true }).filter({ visible: true })).toBeVisible();
   await page.getByRole("button", { name: /Open account menu/ }).click();
   await expect(page.getByRole("menuitem", { name: "Community settings", exact: true })).toBeVisible();
