@@ -5,7 +5,7 @@ import type { PortableTextBlock } from "@portabletext/react";
 import { devotionalImageUrl, type Devotional, type ScriptureReference } from "../services/devotionals";
 import { scriptureBookNames } from "../sanity/scriptureBooks";
 import { manilaDate } from "../sanity/queries";
-import { devotionalShareMessage, devotionalShareUrl } from "../lib/devotionalShare";
+import { devotionalShareMessage, devotionalShareUrl, todayDevotionalUrl } from "../lib/devotionalShare";
 import { copyText } from "../lib/share";
 import { formatDate } from "../lib/format";
 import { DevotionalImageActions } from "./DevotionalImageActions";
@@ -40,7 +40,7 @@ export function DevotionalReader({ reading, today: isToday = false }: { reading:
   const copyReading = async (kind: "link" | "message") => {
     try {
       const url = isToday
-        ? new URL("/devotion/today", window.location.origin).href
+        ? todayDevotionalUrl(window.location.origin)
         : devotionalShareUrl(reading.slug.current, window.location.origin);
       await copyText(kind === "message" ? devotionalShareMessage(reading, url) : url);
       setCopyState({ kind, status: "copied" });

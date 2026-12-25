@@ -108,9 +108,26 @@ it("supports HEAD and retryable outages on today's short URL", async () => {
   const head = await handleRequest(new Request("https://circles.test/devotion/today", { method: "HEAD" }), env);
   expect(head.status).toBe(200);
   expect(await head.text()).toBe("");
-  expect(head.headers.get("cache-control")).toBe("public, max-age=0, s-maxage=60");
+  expect(head.headers.get("cache-control")).toBe("no-store");
   vi.stubGlobal("fetch", vi.fn(async () => new Response("unavailable", { status: 503 })));
   const unavailable = await handleRequest(new Request("https://circles.test/devotion/today"), env);
   expect(unavailable.status).toBe(503);
   expect(unavailable.headers.get("cache-control")).toBe("no-store");
+});
+
+it("bypasses old edge-cached HTML for the daily URL while keeping specific-reading caching", async () => {
+  const match = vi.fn(async () => new Response("yesterday's cached preview"));
+  const put = vi.fn();
+  vi.stubGlobal("caches", { default: { match, put } });
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ result: [reading] })));
+  const waitUntil = vi.fn();
+  const env = { ASSETS: { fetch: async () => new Response(shell) } };
+  const today = await handleRequest(new Request("https://circles.test/devotion/today"), env, { waitUntil });
+  expect(await today.text()).toContain("faith-and-hope");
+  expect(today.headers.get("cache-control")).toBe("no-store");
+  expect(match).not.toHaveBeenCalled();
+  expect(put).not.toHaveBeenCalled();
+  const specific = await handleRequest(new Request("https://circles.test/devotionals/faith-and-hope"), env);
+  expect(await specific.text()).toBe("yesterday's cached preview");
+  expect(match).toHaveBeenCalledTimes(1);
 });

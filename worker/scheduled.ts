@@ -18,7 +18,7 @@ export function handleScheduled(event: ScheduledEvent, env: ScheduledEnv, contex
     }
     context.waitUntil(invokeFacebookPublisher(env, { action: "automatic", expectedDate: manilaDate(new Date(event.scheduledTime)) }).then(async response => {
       const result = await response.json() as { status: string };
-      if (!response.ok || ["configuration_error", "cms_error", "storage_error", "needs_review"].includes(result.status)) {
+      if (!response.ok || ["configuration_error", "cms_error", "preview_unavailable", "storage_error", "needs_review"].includes(result.status)) {
         // Mark the cron execution as failed, without exposing upstream errors/tokens.
         throw new Error(`Devotional publishing: ${result.status}`);
       }

@@ -21,7 +21,7 @@ export function DevotionalsPage({ today = false }: { today?: boolean }) {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError(""); setResult((current) => !slug && current?.date === date ? current : null);
-    loadDevotionals(today ? { date } : slug ? { slug } : { view: "library", date, category, q: search, sort, page }, controller.signal)
+    loadDevotionals(today ? { view: "today" } : slug ? { slug } : { view: "library", date, category, q: search, sort, page }, controller.signal)
       .then((value) => { if (!controller.signal.aborted) setResult(value); })
       .catch(() => { if (!controller.signal.aborted) setError("Devotionals could not be loaded. Check your connection and try again."); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });

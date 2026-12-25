@@ -2,6 +2,10 @@ import { scriptureBookNames } from "../sanity/scriptureBooks";
 import type { Devotional, RichText } from "../services/devotionals";
 import { DEVOTIONAL_SHARE_PREVIEW_VERSION } from "./sharePreview";
 
+export function todayDevotionalUrl(origin: string): string {
+  return new URL("/devotion/today", origin).href;
+}
+
 export function devotionalShareUrl(slug: string, origin: string): string {
   const url = new URL(`/devotionals/${encodeURIComponent(slug)}`, origin);
   url.searchParams.set("share", DEVOTIONAL_SHARE_PREVIEW_VERSION);

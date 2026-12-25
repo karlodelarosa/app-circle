@@ -24,7 +24,7 @@ export async function run(args, env = process.env, send = fetch, output = consol
     method: "POST", redirect: "error",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
     body: JSON.stringify({ action, confirmPageId, retryAttempt }),
-    signal: AbortSignal.timeout(45000),
+    signal: AbortSignal.timeout(65000),
   });
   const result = await response.json();
   output(JSON.stringify(result, null, 2));

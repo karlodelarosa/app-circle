@@ -14,14 +14,23 @@ Missing flags still default to disabled in code.
   filters the resolved category by slug. Default: **Worship**, slug `worship`.
   Zero matches skips; two or more matches skips with a warning. There is no
   previous-day fallback. A late trigger from a previous Manila day is skipped.
-- The publisher reuses `devotionalShareMessage()` and `devotionalShareUrl()` from
-  `src/lib/devotionalShare.ts`. The reader's copy actions use those same helpers.
-  Message text and `https://circles.elgchurch.com/devotionals/SLUG?share=4` are
-  preserved, including punctuation, whitespace, scripture ranges, and branding.
+- The publisher and daily reader reuse `devotionalShareMessage()` and
+  `todayDevotionalUrl()` from `src/lib/devotionalShare.ts`. The post caption,
+  attached link, and first comment all use the clean URL
+  `https://circles.elgchurch.com/devotion/today`. Caption punctuation, whitespace,
+  scripture ranges, and branding are preserved. Specific-reading URLs remain
+  available for archives.
 - Meta receives `message`, `link`, and `published: true` at
   `POST https://graph.facebook.com/v27.0/PAGE_ID/feed`. The existing public Open
-  Graph metadata supplies the preview. Facebook controls final preview rendering;
-  this code does not upload a photo or override the preview.
+  Graph metadata supplies the preview. Before creating a new post, the publisher
+  sends an authenticated `POST /v27.0/?id=SHORT_URL&scrape=true` to refresh
+  Facebook's cached title, summary, and thumbnail. Only `{ "success": true }`
+  without a Meta error permits posting. A failed refresh returns
+  `preview_unavailable`, makes no feed/comment request, and leaves the date
+  unclaimed for a later explicit attempt. The scheduled run is marked failed;
+  there is no automatic retry loop. Dry runs and already-published dates do not
+  refresh or post. Facebook controls final preview rendering; this code does not
+  upload a photo or override the preview.
 - The authenticated admin endpoint is `POST /api/devotional-facebook`.
   It accepts only `dry-run` and `publish`; the browser UI cannot trigger it with
   an ordinary Circles session. Manual publishing works while the cron is disabled.
@@ -38,7 +47,7 @@ activation. No production account usage or billing setting was changed.
 | Workers | 5 cron triggers/account; 100,000 requests/day; 10 ms CPU per HTTP/cron invocation; 50 subrequests/invocation | This Worker uses 2 cron triggers total. One daily trigger; at most one DO subrequest from it. It forwards work instead of parsing content in the cron. |
 | SQLite-backed Durable Objects | 100,000 requests/day; 13,000 GB-s/day; 5M rows read/day; 100,000 rows written/day; 5 GB account storage | One DO invocation/day; a few ledger reads and two small writes for a successful post. One permanent metadata record/day/Page, typically well under 1 KB. No alarms, timers, or open connections. |
 | Sanity | 1M API CDN requests/month; 250,000 API requests/month; 100 GB bandwidth/month | Normally 28–31 API CDN queries/month, plus manual checks and ordinary preview crawls. Query returns at most two small projections. No writes or assets added. |
-| Meta | Organic Page posting uses the Graph API; app/Page rate limits apply | At most one publishing request/day, plus explicitly requested manual attempts. No ads or paid Meta products. Rate-limit and permission failures stop; no retry loop. |
+| Meta | Organic Page posting uses the Graph API; app/Page rate limits apply | One preview refresh and at most one publishing request/day, plus explicitly requested manual attempts. No ads or paid Meta products. Rate-limit and permission failures stop; no retry loop. |
 
 Network waits do not count as Worker CPU. The Sanity and Meta requests time out
 after 10 and 15 seconds respectively. The Durable Object has its own CPU limit;
@@ -208,7 +217,7 @@ The dry run includes `commentMessage` and `commentEnabled`. The preview is:
 
 ```text
 📖 Read the full devotional in Circles:
-[the same versioned devotional URL as the post]
+https://circles.elgchurch.com/devotion/today
 
 Follow ELGC:
 Instagram: https://www.instagram.com/elgc.official/
@@ -245,7 +254,7 @@ the publishing result and logs under `devotional_facebook_comment`, without raw
 upstream messages or credentials. Comments can be deleted using Facebook's UI;
 their claims remain recorded.
 
-This adds at most one Meta request and two small SQLite writes per new post,
+The comment adds at most one Meta request and two small SQLite writes per new post,
 using the existing daily trigger and ledger. It adds no dependency, service,
 Sanity query, timer, or recurring subscription.
 
@@ -349,3 +358,25 @@ remain intact. Meta app 1500360285530267 was renamed from Circles Devotional
 Publisher to **ELGC Devotional Publisher** in App settings → Basic. The saved
 display name was verified in the Meta dashboard. No credential or permission
 changes are needed for this display-name change.
+
+## Daily short URL and preview refresh — December 25, 2026
+
+The public daily API (`/api/devotionals?view=today`), server-rendered share preview,
+reader, and publisher now share the exact-date, configured-category query. The
+category remains `FACEBOOK_DEVOTIONAL_CATEGORY_SLUG` (default `worship`). Multiple
+matches block daily selection; missing content never falls back to another date
+or topic. Today's featured carousel prioritizes the same unique daily reading; if that
+selection is missing or ambiguous, other readings remain in the library without
+a misleading daily featured link.
+The daily HTML and API responses use `no-store`, and the daily route bypasses the
+Worker edge cache; archived reading/image caching is retained. The image URL is
+slug-specific, so each day's preview refers to its own public JPEG.
+
+The CLI allows 65 seconds for the bounded CMS, refresh, post, and comment requests.
+The refresh uses the existing Page token in the Authorization header, never in
+the URL or logs, and rejects redirects, timeouts, malformed responses, and Meta
+errors. If the refresh crosses Manila midnight, publication stops before taking
+a date claim. No new permission, CMS field, schedule, dependency, or storage
+migration is added. Existing posts and publication claims are retained.
+
+Reference: [Meta's URL update API](https://developers.facebook.com/docs/graph-api/reference/url/#updating).

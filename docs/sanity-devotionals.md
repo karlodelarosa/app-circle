@@ -99,9 +99,9 @@ repeat the health and public-submit checks. No content rollback is required.
 
 ### Today's memorable URL
 
-`/devotion/today` opens the first published devotional for the current Asia/Manila calendar date, using the same title/ID ordering as the daily featured readings. It keeps the short URL in the address bar and supplies the reading's title, summary, and thumbnail in server-generated Open Graph and Twitter metadata. The featured reading button and reader copy actions on this route use this URL; existing `/devotionals/:slug` links remain available for specific readings. If today's reading is missing, the reader shows its empty state rather than an older reading.
+`/devotion/today` opens the unique published devotional for the current Asia/Manila calendar date in the Facebook publisher’s configured category (`FACEBOOK_DEVOTIONAL_CATEGORY_SLUG`, default `worship`). The page and publisher share the same query; multiple matches block daily selection. It keeps the short URL in the address bar and supplies the reading's title, summary, and thumbnail in server-generated Open Graph and Twitter metadata. The featured reading button and reader copy actions on this route use this URL; existing `/devotionals/:slug` links remain available for specific readings. If today's reading is missing, the reader shows its empty state rather than an older reading.
 
-The server preview cache lasts 60 seconds. Social platforms maintain their own preview caches, so a previously shared `/devotion/today` preview may need refreshing on the platform after the daily reading changes.
+Daily HTML and `/api/devotionals?view=today` responses use `no-store`, and daily HTML bypasses the Worker edge cache. Archived reading previews retain their 60-second server cache. The Facebook publisher requests a fresh scrape of `/devotion/today` before each new post; if Facebook does not confirm the refresh, publication stops before creating a post. Other social platforms manage their own preview caches.
 
 ### Mobile reader layout
 

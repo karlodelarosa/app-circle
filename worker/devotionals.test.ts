@@ -60,3 +60,52 @@ describe("devotional CMS endpoint", () => {
     expect(await response.text()).not.toContain("private internal details");
   });
 });
+
+it("resolves today's reading using the publisher's exact-date category selection", async () => {
+  const upstream = vi.fn(async (_url: URL) => Response.json({ result: [{ _id: "daily-worship" }] }));
+  vi.stubGlobal("fetch", upstream);
+  const response = await handleDevotionals(new Request("https://circles.test/api/devotionals?view=today&date=2000-01-01&category=other"), { FACEBOOK_DEVOTIONAL_CATEGORY_SLUG: "worship" });
+  expect(await response.json()).toEqual({ date: manilaDate(), devotions: [{ _id: "daily-worship" }], categories: [] });
+  expect(upstream).toHaveBeenCalledTimes(1);
+  const url = upstream.mock.calls[0][0] as URL;
+  expect(url.searchParams.get("$categorySlug")).toBe('"worship"');
+  expect(url.searchParams.get("$date")).toBe(JSON.stringify(manilaDate()));
+  expect(url.searchParams.get("query")).toContain("devotionalDate == $date");
+  expect(response.headers.get("cache-control")).toBe("no-store");
+});
+it("refuses an ambiguous daily reading instead of previewing a different devotional", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ result: [{ _id: "one" }, { _id: "two" }] })));
+  const response = await handleDevotionals(new Request("https://circles.test/api/devotionals?view=today"), {});
+  expect(response.status).toBe(503);
+  expect(response.headers.get("cache-control")).toBe("no-store");
+});
+
+it("uses the configured daily category without falling back to an earlier reading", async () => {
+  const upstream = vi.fn(async (_url: URL) => Response.json({ result: [] }));
+  vi.stubGlobal("fetch", upstream);
+  const response = await handleDevotionals(new Request("https://circles.test/api/devotionals?view=today"), { FACEBOOK_DEVOTIONAL_CATEGORY_SLUG: "prayer" });
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ devotions: [] });
+  expect(upstream.mock.calls[0][0].searchParams.get("$categorySlug")).toBe('"prayer"');
+});
+
+it("puts the canonical daily reading first in today's featured carousel", async () => {
+  const featured = [
+    { _id: "another-topic", category: { slug: { current: "prayer" } } },
+    { _id: "daily-reading", category: { slug: { current: "worship" } } },
+  ];
+  vi.stubGlobal("fetch", vi.fn(async (url: URL) => Response.json({ result: url.searchParams.get("query")?.includes('"items"')
+    ? { items: featured, total: 2 } : url.searchParams.get("query")?.includes("devotionCategory") ? [] : featured })));
+  const response = await handleDevotionals(new Request("https://circles.test/api/devotionals?view=library"), {});
+  expect((await response.json() as { featured: { _id: string }[] }).featured.map(r => r._id)).toEqual(["daily-reading", "another-topic"]);
+});
+
+it.each([
+  [{ _id: "other", category: { slug: { current: "prayer" } } }],
+  [{ _id: "one", category: { slug: { current: "worship" } } }, { _id: "two", category: { slug: { current: "worship" } } }],
+])("does not offer a misleading daily featured CTA without one canonical reading (%j)", async (...featured) => {
+  vi.stubGlobal("fetch", vi.fn(async (url: URL) => Response.json({ result: url.searchParams.get("query")?.includes('"items"')
+    ? { items: featured, total: featured.length } : url.searchParams.get("query")?.includes("devotionCategory") ? [] : featured })));
+  const response = await handleDevotionals(new Request("https://circles.test/api/devotionals?view=library"), {});
+  expect(await response.json()).toMatchObject({ featured: [], devotions: featured });
+});

@@ -45,3 +45,12 @@ describe("daily publishing schedule", () => {
     expect(assets.fetch).not.toHaveBeenCalled();
   });
 });
+
+it("marks a failed preview refresh as a failed scheduled run", async () => {
+  const jobs: Promise<unknown>[] = [];
+  handleScheduled(event, { FACEBOOK_PAGE_ID: "12345", FACEBOOK_PUBLISHING_ENABLED: "true", DEVOTIONAL_PUBLISHER: {
+    idFromName: name => name,
+    get: () => ({ fetch: async () => Response.json({ status: "preview_unavailable" }) }),
+  } }, { waitUntil: job => jobs.push(job) });
+  await expect(jobs[0]).rejects.toThrow("Devotional publishing: preview_unavailable");
+});

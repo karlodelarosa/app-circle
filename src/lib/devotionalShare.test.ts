@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { devotionalShareMessage, devotionalSummaryText } from "./devotionalShare";
+import { devotionalShareMessage, devotionalSummaryText, todayDevotionalUrl } from "./devotionalShare";
 import type { RichText } from "../services/devotionals";
 
 const summary: RichText = [
@@ -33,4 +33,8 @@ describe("devotional share messages", () => {
   it("normalizes whitespace in legacy plain-text summaries", () => {
     expect(devotionalSummaryText("  Read\n and  reflect.  ")).toBe("Read and reflect.");
   });
+});
+
+it("uses the same clean daily URL for reader and publisher sharing", () => {
+  expect(todayDevotionalUrl("https://circles.elgchurch.com")).toBe("https://circles.elgchurch.com/devotion/today");
 });

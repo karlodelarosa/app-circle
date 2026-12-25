@@ -401,6 +401,7 @@ function devotionalUnavailable() {
 async function loadPublicDevotional(slug: string | null, request: Request, env: WorkerEnv) {
   const endpoint = new URL("/api/devotionals", request.url);
   if (slug) endpoint.searchParams.set("slug", slug);
+  else endpoint.searchParams.set("view", "today");
   const response = await handleDevotionals(new Request(endpoint), env);
   if (!response.ok) throw new Error("Devotional provider unavailable");
   const { devotions } = await response.json() as DevotionalResponse;
@@ -475,7 +476,7 @@ async function devotionalHtml(request: Request, env: WorkerEnv) {
     .replace("</head>", `${metadata}\n</head>`);
   const headers = new Headers(shell.headers);
   headers.set("content-type", "text/html; charset=UTF-8");
-  headers.set("cache-control", "public, max-age=0, s-maxage=60");
+  headers.set("cache-control", today ? "no-store" : "public, max-age=0, s-maxage=60");
   headers.delete("content-length");
   headers.delete("etag");
   return new Response(html, { headers });
@@ -587,7 +588,8 @@ export async function handleRequest(
       caches?: { default?: Cache };
     }
   ).caches?.default;
-  const cached = !isHead ? await edgeCache?.match(request) : undefined;
+  const cacheable = !todayDevotionalRoute.test(requestUrl.pathname);
+  const cached = !isHead && cacheable ? await edgeCache?.match(request) : undefined;
   if (cached) return secureResponse(cached, id);
 
   try {
@@ -603,7 +605,7 @@ export async function handleRequest(
         ? await gatheringHtml(request, env)
         : await organizationHtml(request, env);
     if (response) {
-      if (!isHead && response.ok && edgeCache && context)
+      if (!isHead && cacheable && response.ok && edgeCache && context)
         context.waitUntil(edgeCache.put(request, response.clone()));
       return secureResponse(isHead ? headResponse(response) : response, id);
     }

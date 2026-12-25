@@ -25,3 +25,13 @@ describe("Facebook publishing CLI", () => {
     await expect(run(["--publish", "--confirm-page", "12345"], env, send, () => {})).rejects.toThrow("needs_review");
   });
 });
+
+it("allows enough time for CMS, preview refresh, post, and comment without retrying", async () => {
+  const timeout = vi.spyOn(AbortSignal, "timeout");
+  const send = vi.fn(async () => Response.json({ status: "preview_unavailable" }));
+  try {
+    await expect(run(["--publish", "--confirm-page", "12345"], env, send, () => {})).rejects.toThrow("preview_unavailable");
+    expect(timeout).toHaveBeenCalledWith(65000);
+    expect(send).toHaveBeenCalledTimes(1);
+  } finally { timeout.mockRestore(); }
+});

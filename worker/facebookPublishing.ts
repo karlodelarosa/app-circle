@@ -1,8 +1,9 @@
-import { devotionalShareMessage, devotionalShareUrl } from "../src/lib/devotionalShare";
-import { DEVOTIONS_BY_DATE_QUERY, manilaDate } from "../src/sanity/queries";
+import { devotionalShareMessage, todayDevotionalUrl } from "../src/lib/devotionalShare";
+import { DAILY_DEVOTIONS_QUERY, DEFAULT_DAILY_DEVOTIONAL_CATEGORY, manilaDate } from "../src/sanity/queries";
 import type { Devotional } from "../src/services/devotionals";
 import { querySanity, type SanityEnv } from "./sanity";
 import { devotionalCommentMessage, publishFollowupComment, type FollowupComment } from "./facebookComment";
+import { refreshFacebookPreview } from "./facebookPreview";
 
 export const FACEBOOK_PUBLISHING_ROUTE = "/api/devotional-facebook";
 export const FACEBOOK_PUBLISHING_CRON = "0 22 * * *"; // 06:00 Asia/Manila, UTC+8 year-round.
@@ -53,13 +54,13 @@ function json(body: unknown, status = 200) {
 function logResult<T extends { status: string }>(result: T): T {
   // Never log captions, credentials, request bodies, or raw upstream errors.
   const safe = result as T & { date?: string; category?: string; postId?: string; attemptId?: string; httpStatus?: number; metaCode?: number };
-  const log = result.status === "multiple_devotionals" || result.status === "needs_review" ? console.warn : console.info;
+  const log = result.status === "multiple_devotionals" || result.status === "needs_review" || result.status === "preview_unavailable" ? console.warn : console.info;
   log(JSON.stringify({ event: "devotional_facebook", status: safe.status, date: safe.date, category: safe.category, postId: safe.postId, attemptId: safe.attemptId, httpStatus: safe.httpStatus, metaCode: safe.metaCode }));
   return result;
 }
 function configuration(env: FacebookEnv) {
   const pageId = env.FACEBOOK_PAGE_ID || "";
-  const category = env.FACEBOOK_DEVOTIONAL_CATEGORY_SLUG ?? "worship";
+  const category = env.FACEBOOK_DEVOTIONAL_CATEGORY_SLUG ?? DEFAULT_DAILY_DEVOTIONAL_CATEGORY;
   const version = env.FACEBOOK_GRAPH_API_VERSION ?? "v27.0";
   const origin = new URL(env.FACEBOOK_PUBLISH_ORIGIN ?? "https://circles.elgchurch.com");
   if (!/^\d{1,32}$/.test(pageId) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(category) || category.length > 100 || !/^v\d{1,3}\.0$/.test(version) ||
@@ -146,14 +147,14 @@ export class DevotionalFacebookPublisher {
       // Reuse the exact-date query, filter its resolved category, return at most two
       // matches to detect ambiguity, and omit heavy content/image payloads.
       readings = await querySanity<Devotional[]>(this.env,
-        `${DEVOTIONS_BY_DATE_QUERY}[category.slug.current == $categorySlug][0...2]{_id,title,slug,devotionalDate,summary,mainScripture}`,
+        `${DAILY_DEVOTIONS_QUERY}{_id,title,slug,devotionalDate,summary,mainScripture}`,
         { date, categorySlug: category });
       if (!Array.isArray(readings) || readings.some(r => !r || r.devotionalDate !== date || typeof r._id !== "string" || !r._id || typeof r.title !== "string" || !r.title || typeof r.slug?.current !== "string" || !/^[A-Za-z0-9-]{1,200}$/.test(r.slug.current))) throw new Error("Invalid CMS response");
     } catch { return finish({ category, status: "cms_error" }); }
     if (!readings.length) return finish({ category, status: "no_devotional" });
     if (readings.length > 1) return finish({ category, status: "multiple_devotionals" });
     const reading = readings[0];
-    const link = devotionalShareUrl(reading.slug.current, origin);
+    const link = todayDevotionalUrl(origin);
     let message: string;
     try { message = devotionalShareMessage(reading, link); }
     catch { return finish({ category, status: "cms_error" }); }
@@ -161,6 +162,11 @@ export class DevotionalFacebookPublisher {
     try { commentMessage = devotionalCommentMessage(this.env, link); }
     catch { return finish({ category, status: "configuration_error" }); }
     if (input.action === "dry-run") return finish({ category, status: previous ? recordResult(previous).status : "ready", pageId, devotionalId: reading._id, message, link, commentMessage, commentEnabled: this.env.FACEBOOK_COMMENT_ENABLED === "true", publication: previous });
+
+    // A fixed daily URL needs a fresh scrape; a successful HTTP response alone
+    // is not confirmation. A failed refresh never creates a post or date claim.
+    if (!await refreshFacebookPreview(this.env.FACEBOOK_PAGE_ACCESS_TOKEN!, version, link)) return finish({ category, status: "preview_unavailable" });
+    if (manilaDate() !== date) return finish({ category, status: "stale_schedule" });
 
     const record: PublicationRecord = { status: "pending", attemptId: crypto.randomUUID(), devotionalId: reading._id, category, attemptedAt: new Date().toISOString() };
     const claimed = await this.state.storage.transaction(async storage => {

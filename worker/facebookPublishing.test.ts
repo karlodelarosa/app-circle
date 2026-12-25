@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DevotionalFacebookPublisher, handleFacebookPublishing, type FacebookEnv, type PublicationRecord, type PublicationStorage } from "./facebookPublishing";
+import { refreshFacebookPreview } from "./facebookPreview";
+vi.mock("./facebookPreview", () => ({ refreshFacebookPreview: vi.fn(async () => true) }));
 import { devotionalShareMessage } from "../src/lib/devotionalShare";
 
 const reading = { _id: "reading-1", title: "Worship Him", slug: { current: "worship-him" }, devotionalDate: "2026-12-24", summary: "  Read\n and reflect. ", mainScripture: { book: "JHN", chapter: 14, verseStart: 15, verseEnd: 17 } };
@@ -33,17 +35,18 @@ function setup(overrides: Partial<FacebookEnv> = {}, readings: unknown = [readin
   };
   return { rows, storage, config, publisher, upstream, invoke };
 }
-beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2026-12-23T22:00:00Z")); });
+beforeEach(() => { vi.mocked(refreshFacebookPreview).mockReset().mockResolvedValue(true); vi.useFakeTimers(); vi.setSystemTime(new Date("2026-12-23T22:00:00Z")); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("Facebook devotional publishing", () => {
-  it("dry runs the exact clipboard message and versioned URL without Meta or writes", async () => {
+  it("dry runs the exact daily message and memorable URL without Meta or writes", async () => {
     const { invoke, upstream, rows } = setup();
     const result = await invoke();
-    expect(result).toMatchObject({ status: "ready", date: "2026-12-24", category: "worship", link: "https://circles.elgchurch.com/devotionals/worship-him?share=4" });
+    expect(result).toMatchObject({ status: "ready", date: "2026-12-24", category: "worship", link: "https://circles.elgchurch.com/devotion/today" });
     expect(result.message).toBe(devotionalShareMessage(reading, result.link));
     expect(upstream).toHaveBeenCalledTimes(1);
     expect(rows.size).toBe(0);
+    expect(refreshFacebookPreview).not.toHaveBeenCalled();
     const url = new URL(String(upstream.mock.calls[0][0]));
     expect(url.searchParams.get("perspective")).toBe("published");
     expect(url.searchParams.get("$date")).toBe('"2026-12-24"');
@@ -78,7 +81,7 @@ describe("Facebook devotional publishing", () => {
     expect(options.method).toBe("POST");
     expect(options.redirect).toBe("manual");
     expect(new Headers(options.headers).get("authorization")).toBe("Bearer secret-page-token");
-    expect(JSON.parse(String(options.body))).toEqual({ message: devotionalShareMessage(reading, "https://circles.elgchurch.com/devotionals/worship-him?share=4"), link: "https://circles.elgchurch.com/devotionals/worship-him?share=4", published: true });
+    expect(JSON.parse(String(options.body))).toEqual({ message: devotionalShareMessage(reading, "https://circles.elgchurch.com/devotion/today"), link: "https://circles.elgchurch.com/devotion/today", published: true });
     expect(JSON.stringify([...rows.values()])).not.toContain("secret-page-token");
   });
   it("claims atomically across concurrent manual and automatic calls", async () => {
@@ -205,7 +208,7 @@ describe("reset of a confirmed deleted test post", () => {
 
 describe("one follow-up comment", () => {
   const social = { FACEBOOK_COMMENT_ENABLED: "true", FACEBOOK_INSTAGRAM_URL: "https://www.instagram.com/elgc.official/", FACEBOOK_TIKTOK_URL: "https://www.tiktok.com/@elgchurch" };
-  const expected = "📖 Read the full devotional in Circles:\nhttps://circles.elgchurch.com/devotionals/worship-him?share=4\n\nFollow ELGC:\nInstagram: https://www.instagram.com/elgc.official/\nTikTok: https://www.tiktok.com/@elgchurch";
+  const expected = "📖 Read the full devotional in Circles:\nhttps://circles.elgchurch.com/devotion/today\n\nFollow ELGC:\nInstagram: https://www.instagram.com/elgc.official/\nTikTok: https://www.tiktok.com/@elgchurch";
   it("previews the comment without Meta requests or ledger writes", async () => {
     const { invoke, upstream, rows } = setup(social);
     expect(await invoke()).toMatchObject({ commentMessage: expected, commentEnabled: true });
@@ -303,4 +306,40 @@ describe("manual publishing authorization", () => {
     expect((await send("null")).status).toBe(400);
     expect((await send("x".repeat(2049))).status).toBe(413);
   });
+});
+
+it("skips posting and leaves the date unclaimed if Facebook cannot refresh the preview", async () => {
+  const { invoke, upstream, rows } = setup();
+  vi.mocked(refreshFacebookPreview).mockResolvedValue(false);
+  expect(await invoke("publish")).toMatchObject({ status: "preview_unavailable" });
+  expect(refreshFacebookPreview).toHaveBeenCalledWith("secret-page-token", "v27.0", "https://circles.elgchurch.com/devotion/today");
+  expect(upstream.mock.calls.filter(([url]) => String(url).includes("graph.facebook.com"))).toHaveLength(0);
+  expect(rows.size).toBe(0);
+});
+it("refreshes the real short-URL preview before the feed request, and never refreshes a duplicate", async () => {
+  const actual = await vi.importActual<typeof import("./facebookPreview")>("./facebookPreview");
+  vi.mocked(refreshFacebookPreview).mockImplementation(actual.refreshFacebookPreview);
+  const { invoke, upstream } = setup();
+  upstream.mockImplementation(async url => String(url).includes("sanity.io") ? Response.json({ result: [reading] })
+    : new URL(String(url)).searchParams.get("scrape") === "true" ? Response.json({ success: true })
+    : Response.json({ id: "12345_67890" }));
+  expect(await invoke("publish")).toMatchObject({ status: "published" });
+  const meta = (upstream.mock.calls as unknown as [URL | string, RequestInit][]).filter(([url]) => String(url).includes("graph.facebook.com"));
+  expect(meta).toHaveLength(2);
+  expect(new URL(String(meta[0][0])).searchParams.get("id")).toBe("https://circles.elgchurch.com/devotion/today");
+  expect(String(meta[1][0])).toContain("/12345/feed");
+  expect(JSON.parse(String(meta[1][1].body))).toMatchObject({ link: "https://circles.elgchurch.com/devotion/today" });
+  expect(await invoke("publish")).toMatchObject({ status: "already_published" });
+  expect(refreshFacebookPreview).toHaveBeenCalledTimes(1);
+});
+
+it("does not publish yesterday's caption when a refresh crosses Manila midnight", async () => {
+  const { invoke, upstream, rows } = setup();
+  vi.mocked(refreshFacebookPreview).mockImplementation(async () => {
+    vi.setSystemTime(new Date("2026-12-24T16:00:01Z"));
+    return true;
+  });
+  expect(await invoke("publish")).toMatchObject({ status: "stale_schedule" });
+  expect(upstream.mock.calls.filter(([url]) => String(url).includes("graph.facebook.com"))).toHaveLength(0);
+  expect(rows.size).toBe(0);
 });

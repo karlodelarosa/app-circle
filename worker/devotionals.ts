@@ -1,8 +1,9 @@
+import type { Devotional } from "../src/services/devotionals";
 import { devotionalLibraryQuery } from "../src/sanity/libraryQueries";
-import { DEVOTIONS_BY_CATEGORY_QUERY, DEVOTIONS_BY_DATE_QUERY, DEVOTION_BY_SLUG_QUERY, manilaDate } from "../src/sanity/queries";
+import { DAILY_DEVOTIONS_QUERY, DEFAULT_DAILY_DEVOTIONAL_CATEGORY, DEVOTIONS_BY_CATEGORY_QUERY, DEVOTIONS_BY_DATE_QUERY, DEVOTION_BY_SLUG_QUERY, manilaDate } from "../src/sanity/queries";
 import { querySanity } from "./sanity";
 
-export interface DevotionalEnv { SANITY_API_READ_TOKEN?: string }
+export interface DevotionalEnv { SANITY_API_READ_TOKEN?: string; FACEBOOK_DEVOTIONAL_CATEGORY_SLUG?: string }
 const categoriesQuery = `*[_type == "devotionCategory"] | order(name asc) {
   _id, name, slug, description,
   "coverImage": coalesce(coverImageReference->{...image, alt, caption}, coverImage)
@@ -10,11 +11,12 @@ const categoriesQuery = `*[_type == "devotionCategory"] | order(name asc) {
 
 export async function handleDevotionals(request: Request, env: DevotionalEnv): Promise<Response> {
   const json = (body: unknown, status = 200) => Response.json(body, {
-    status, headers: { "cache-control": status === 200 ? "public, max-age=60, s-maxage=60" : "no-store" },
+    status, headers: { "cache-control": status === 200 && !today ? "public, max-age=60, s-maxage=60" : "no-store" },
   });
   if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } });
   const params = new URL(request.url).searchParams;
-  const date = params.get("date") || manilaDate();
+  const today = params.get("view") === "today";
+  const date = today ? manilaDate() : params.get("date") || manilaDate();
   const slug = params.get("slug");
   const category = params.get("category");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date ||
@@ -25,6 +27,11 @@ export async function handleDevotionals(request: Request, env: DevotionalEnv): P
     return querySanity(env, groq, values);
   }
   try {
+    if (today) {
+      const devotions = await query(DAILY_DEVOTIONS_QUERY, { date, categorySlug: env.FACEBOOK_DEVOTIONAL_CATEGORY_SLUG ?? DEFAULT_DAILY_DEVOTIONAL_CATEGORY });
+      if (!Array.isArray(devotions) || devotions.length > 1) return json({ error: "Today's devotional could not be selected. Please try again." }, 503);
+      return json({ date, devotions, categories: [] });
+    }
     if (slug) {
       const reading = await query(DEVOTION_BY_SLUG_QUERY, { slug });
       return json({ date, devotions: reading ? [reading] : [], categories: [] });
@@ -44,7 +51,13 @@ export async function handleDevotionals(request: Request, env: DevotionalEnv): P
         query(categoriesQuery),
       ]);
       const { items, total } = library as { items: unknown[]; total: number };
-      return json({ date, devotions: items, featured, categories, total, page, pageSize });
+      const featuredReadings = featured as Devotional[];
+      const dailyCategory = env.FACEBOOK_DEVOTIONAL_CATEGORY_SLUG ?? DEFAULT_DAILY_DEVOTIONAL_CATEGORY;
+      const daily = date === manilaDate() ? featuredReadings.filter(reading => reading.category?.slug.current === dailyCategory) : [];
+      // The first featured CTA uses /devotion/today; keep its title/image in sync.
+      let orderedFeatured = featuredReadings;
+      if (date === manilaDate()) orderedFeatured = daily.length === 1 ? [daily[0], ...featuredReadings.filter(reading => reading._id !== daily[0]._id)] : [];
+      return json({ date, devotions: items, featured: orderedFeatured, categories, total, page, pageSize });
     }
     const [devotions, categories] = await Promise.all([
       category ? query(DEVOTIONS_BY_CATEGORY_QUERY, { date, categorySlug: category }) : query(DEVOTIONS_BY_DATE_QUERY, { date }),

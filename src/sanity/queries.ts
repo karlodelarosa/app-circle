@@ -36,3 +36,7 @@ export const DEVOTIONS_BY_CATEGORY_QUERY = `*[
 export const DEVOTION_BY_SLUG_QUERY = `*[
   _type == "devotion" && slug.current == $slug
 ][0] ${devotionProjection}`
+
+// The public daily reader and Facebook publisher must select the same reading.
+export const DAILY_DEVOTIONS_QUERY = `${DEVOTIONS_BY_DATE_QUERY}[category.slug.current == $categorySlug][0...2]`
+export const DEFAULT_DAILY_DEVOTIONAL_CATEGORY = "worship"

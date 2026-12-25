@@ -31,7 +31,7 @@ export function devotionalImageUrl(image?: DevotionalImage, width = 1200) {
   catch { return undefined; }
 }
 
-export async function loadDevotionals(params: { date?: string; category?: string; slug?: string; view?: "library"; q?: string; sort?: string; page?: string } = {}, signal?: AbortSignal): Promise<DevotionalResponse> {
+export async function loadDevotionals(params: { date?: string; category?: string; slug?: string; view?: "library" | "today"; q?: string; sort?: string; page?: string } = {}, signal?: AbortSignal): Promise<DevotionalResponse> {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) if (value) query.set(key, value);
   const response = await fetch(`/api/devotionals?${query}`, { signal });
