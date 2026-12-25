@@ -1166,7 +1166,7 @@ describe("Circles MVP", () => {
     const summaries = screen.getByRole("complementary", { name: "Community summaries" });
     expect(feed.compareDocumentPosition(composer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(composer.compareDocumentPosition(summaries) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(summaries).toHaveClass("xl:sticky", "xl:top-24");
+    expect(summaries).toContainElement(screen.getByRole("heading", { name: "Upcoming events" }));
   });
 
   it("filters the feed by organization and accessible Circle", () => {

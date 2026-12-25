@@ -1,5 +1,5 @@
 import { Heart, ImagePlus, MessageSquareText, Send, X } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useCircles } from "../AppContext";
 import { getErrorMessage } from "../lib/errors";
 import { validateFeedPhotos } from "../lib/images";
@@ -30,6 +30,26 @@ export function FeedComposer({ onCreated, onPrayer, challenge, onChallengeCreate
   const uploadedAttempt = useRef<{ files: typeof photos; uploaded: Awaited<ReturnType<typeof uploadFeedPhotos>> }>();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const expansionHeight = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    const form = formRef.current;
+    const fromHeight = expansionHeight.current;
+    expansionHeight.current = null;
+    if (!expanded || !form || fromHeight === null || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = form.animate?.([
+      { height: `${fromHeight}px`, overflow: "hidden" },
+      { height: `${form.offsetHeight}px`, overflow: "hidden" },
+    ], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
+    return () => animation?.cancel();
+  }, [expanded]);
+
+  const expandComposer = () => {
+    if (expanded) return;
+    expansionHeight.current = formRef.current?.getBoundingClientRect().height ?? null;
+    setExpanded(true);
+  };
   if (!data) return null;
 
   const choosePhotos = (files: File[]) => {
@@ -117,6 +137,7 @@ export function FeedComposer({ onCreated, onPrayer, challenge, onChallengeCreate
 
   return (
     <form
+      ref={formRef}
       className={`feed-composer paper-panel ${expanded ? "p-4 sm:p-6" : "p-3 sm:p-4"}`}
       data-expanded={expanded}
       onSubmit={submit}
@@ -139,8 +160,8 @@ export function FeedComposer({ onCreated, onPrayer, challenge, onChallengeCreate
         </div>}
       </div>
       <label className="sr-only" htmlFor="feed-update">Share an update</label>
-      <textarea ref={textareaRef} id="feed-update" rows={expanded ? 7 : 1} onFocus={() => setExpanded(true)} onClick={() => setExpanded(true)} className={expanded ? "mt-4 block min-h-56 w-full resize-y rounded-lg border-0 bg-transparent p-1 text-lg text-ink placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-sage" : "h-11 min-h-11 min-w-0 flex-1 resize-none overflow-hidden rounded-lg border-0 bg-transparent px-2 py-2.5 text-ink placeholder:text-muted focus:outline-none"} maxLength={5000} value={body} onChange={(event) => { setBody(event.target.value); setExpanded(true); }} placeholder={challenge ? "Share your experience with your Circle…" : "Share something with your community…"} />
-      {!expanded && <button type="button" className="composer-photo-button" aria-label="Add photos to your post" onClick={() => { setExpanded(true); textareaRef.current?.focus(); }}><ImagePlus size={22} aria-hidden="true" /></button>}
+      <textarea ref={textareaRef} id="feed-update" rows={expanded ? 7 : 1} onFocus={expandComposer} onClick={expandComposer} className={expanded ? "mt-4 block min-h-56 w-full resize-y rounded-lg border-0 bg-transparent p-4 text-ink placeholder:text-muted focus:outline-none" : "h-11 min-h-11 min-w-0 flex-1 resize-none overflow-hidden rounded-lg border-0 bg-transparent px-2 py-2.5 text-ink placeholder:text-muted focus:outline-none"} maxLength={5000} value={body} onChange={(event) => { setBody(event.target.value); setExpanded(true); }} placeholder={challenge ? "Share your experience with your Circle…" : "Share something with your community…"} />
+      {!expanded && <button type="button" className="composer-photo-button" aria-label="Add photos to your post" onClick={() => { expandComposer(); textareaRef.current?.focus(); }}><ImagePlus size={22} aria-hidden="true" /></button>}
       </div>
       {expanded && photos.length > 0 && (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -165,7 +186,7 @@ export function FeedComposer({ onCreated, onPrayer, challenge, onChallengeCreate
             {photos.length ? <MessageSquareText size={16} /> : <Send size={16} />} {busy ? "Sharing…" : challenge ? "Share & complete challenge" : "Post update"}
           </button>
         </div>
-        {!challenge && <button className="flex min-h-14 w-full items-center gap-3 border-t border-line py-3 text-left text-ink hover:text-sage" type="button" onClick={onPrayer}>
+        {!challenge && <button className="flex w-full items-center gap-3 border-t border-line pt-3 text-left text-ink hover:text-sage" type="button" onClick={onPrayer}>
           <Heart size={22} /> Add to prayer requests
           <span aria-hidden="true" className="ml-auto text-xl">›</span>
         </button>}

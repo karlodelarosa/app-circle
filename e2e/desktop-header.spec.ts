@@ -96,3 +96,32 @@ test("desktop profile starts as a matching circle and expands without moving pag
   await expect(account).toHaveCSS("width", "44px");
   expect(await notificationPanel.boundingBox()).toEqual(panelPosition);
 });
+
+test("composer expands smoothly, preserves drafts, and respects reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.getByRole("complementary", { name: "Community summaries" })).toHaveCSS("position", "sticky");
+  await expect(page.getByRole("complementary", { name: "Community summaries" })).toHaveCSS("top", "24px");
+  const composer = page.getByRole("form", { name: "Create a community post" });
+  const input = composer.getByRole("textbox", { name: "Share an update" });
+  await input.click();
+  const expansion = await composer.evaluate((element) => element.getAnimations().map((animation) => ({
+    duration: animation.effect?.getTiming().duration,
+    heights: (animation.effect as KeyframeEffect)?.getKeyframes().map((frame) => frame.height),
+  })));
+  expect(expansion.some((animation) => Number(animation.duration) > 0 && Number.parseFloat(String(animation.heights?.[0])) < Number.parseFloat(String(animation.heights?.at(-1))))).toBe(true);
+  await expect(input).toHaveCSS("box-shadow", "none");
+  await expect(input).toHaveCSS("outline-style", "none");
+  await input.fill("Keep my draft while I look at the feed.");
+  await page.getByRole("heading", { name: "Community feed", exact: true }).click();
+  await input.click();
+  await expect(input).toHaveValue("Keep my draft while I look at the feed.");
+  await page.getByRole("heading", { name: "Community feed", exact: true }).click();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await input.click();
+  expect(await composer.evaluate((element) => element.getAnimations().filter((animation) =>
+    (animation.effect as KeyframeEffect)?.getKeyframes().some((frame) => frame.height),
+  ).length)).toBe(0);
+  await expect(composer.getByRole("button", { name: "Post update" })).toBeEnabled();
+});

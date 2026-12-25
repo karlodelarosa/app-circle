@@ -26,7 +26,7 @@ export function HomePage() {
   return (
     <div className="home-page grid gap-8 xl:items-start">
       <div className="home-welcome">
-        <h2>{greeting}, Circles! <span aria-hidden="true">👋</span></h2>
+        <h2 className="font-display">{greeting}, Circles!</h2>
         <p>Read, reflect, pray, and grow together.</p>
       </div>
       <div className="home-feed min-w-0">

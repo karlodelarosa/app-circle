@@ -28,7 +28,7 @@ export function WeeklyChallengeCard({ challenge, now }: { challenge: WeeklyChall
   return <Link to={`/challenges/${challenge.id}`} className="challenge-banner group block">
     <div className="challenge-banner-body relative z-[1] flex items-start justify-between gap-2 p-5 sm:p-7">
       <div className="min-w-0 max-w-sm">
-        <p className="home-challenge-label"><Target size={21} aria-hidden="true" />This Week’s Challenge</p>
+        <p className="home-challenge-label font-display"><Target size={21} aria-hidden="true" />This Week’s Challenge</p>
         <ChallengeWeek challenge={challenge} />
         <h2 className="mt-4 font-display text-3xl leading-tight sm:text-4xl">{challenge.title}</h2>
         <p className="mt-2 text-sm leading-6">{challenge.mission}</p>
