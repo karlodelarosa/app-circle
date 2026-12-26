@@ -8,7 +8,7 @@ import { addFeedComment, deleteFeedComment, loadFeedComments, updateFeedComment 
 import type { CommunityFeedItem, FeedComment } from "../types";
 import { Avatar } from "./Avatar";
 
-export function FeedComments({ item, onChange }: { item: CommunityFeedItem; onChange: (comments: FeedComment[], commentCount?: number) => void }) {
+export function FeedComments({ item, onChange, threadOpen = true, threadId }: { item: CommunityFeedItem; onChange: (comments: FeedComment[], commentCount?: number) => void; threadOpen?: boolean; threadId?: string }) {
   const { data, demoMode } = useCircles();
   const { hash } = useLocation();
   const targetedCommentId = hash.startsWith("#comment-") ? hash.slice("#comment-".length) : undefined;
@@ -83,7 +83,9 @@ export function FeedComments({ item, onChange }: { item: CommunityFeedItem; onCh
   const shown = expanded ? comments : comments.slice(-2);
 
   return (
-    <div className="border-t border-line px-4 py-4 sm:px-5">
+    <div className="feed-comments border-t border-line px-4 py-3 sm:px-5">
+      <div id={threadId} className={`feed-comment-thread ${threadOpen ? "is-open" : ""}`} aria-hidden={!threadOpen}>
+      <div className="min-h-0 overflow-hidden">
       {item.commentCount > shown.length && (
         <button type="button" className="mb-3 text-xs font-medium text-olive hover:underline" disabled={busy} onClick={() => void expand()}>
           View all {item.commentCount} comments
@@ -113,10 +115,12 @@ export function FeedComments({ item, onChange }: { item: CommunityFeedItem; onCh
           </div>
         ))}
       </div>
-      {item.commentsEnabled === false ? <p className="mt-4 text-xs text-muted" role="status">Comments are closed for this post.</p> : <form className={`${shown.length ? "mt-4" : ""} flex items-center gap-2`} onSubmit={submit}>
+      </div>
+      </div>
+      {item.commentsEnabled === false ? <p className="mt-4 text-xs text-muted" role="status">Comments are closed for this post.</p> : <form className={`feed-comment-form ${shown.length && threadOpen ? "mt-3" : ""} flex items-center gap-2`} onSubmit={submit}>
         <label className="sr-only" htmlFor={`comment-${item.id}`}>Write a comment</label>
         <input id={`comment-${item.id}`} aria-label="Write a comment" className="field mt-0" maxLength={2000} value={body} onChange={(event) => setBody(event.target.value)} placeholder="Write a comment…" />
-        <button className="primary-button h-11 w-11 shrink-0 rounded-full p-0" disabled={busy || !body.trim()} aria-label="Comment"><Send size={16} /></button>
+        <button className="primary-button h-11 w-11 shrink-0 rounded-full p-0" disabled={busy || !body.trim()} aria-label="Comment"><Send size={14} /></button>
       </form>}
       {error && <p className="form-error mt-3" role="alert">{error}</p>}
     </div>

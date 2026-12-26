@@ -248,11 +248,11 @@ const scriptureItem = {
   myReaction: undefined, reactionSummary: undefined,
 };
 
-it("keeps scripture actions compact and reveals comments without losing a draft", () => {
+it("keeps the scripture comment input visible while the thread is collapsed", () => {
   renderFeedWith([scriptureItem]);
   const card = screen.getByRole("article", { name: /Bible Reading/ });
   expect(within(card).queryByText("Highlighted", { exact: true })).not.toBeInTheDocument();
-  expect(within(card).queryByRole("textbox", { name: "Write a comment" })).not.toBeInTheDocument();
+  expect(within(card).getByRole("textbox", { name: "Write a comment" })).toBeVisible();
   expect(within(card).getByRole("link", { name: "Read chapter" })).toHaveAttribute("href", "/bible?translation=asd&book=JUD&chapter=1");
   const toggle = within(card).getByRole("button", { name: "Show comments, 0 comments" });
   fireEvent.click(toggle);
@@ -260,7 +260,7 @@ it("keeps scripture actions compact and reveals comments without losing a draft"
   fireEvent.change(input, { target: { value: "An encouraging passage" } });
   fireEvent.click(toggle);
   expect(toggle).toHaveAttribute("aria-expanded", "false");
-  expect(within(card).queryByRole("textbox", { name: "Write a comment" })).not.toBeInTheDocument();
+  expect(within(card).getByRole("textbox", { name: "Write a comment" })).toBeVisible();
   fireEvent.click(toggle);
   expect(within(card).getByRole("textbox", { name: "Write a comment" })).toHaveValue("An encouraging passage");
   fireEvent.click(within(card).getByRole("button", { name: "Comment" }));
@@ -290,4 +290,12 @@ it("uses the actual Circle name for a Circle-only update", () => {
   const header = screen.getByRole("article", { name: /Update: A Circle update/ }).querySelector("header")!;
   expect(within(header).getByText("AHS").parentElement).toHaveTextContent("AHS•Update");
   expect(within(header).queryByText("Public")).not.toBeInTheDocument();
+});
+
+
+it("keeps the comment input unavailable when scripture comments are closed", () => {
+  renderFeedWith([{ ...scriptureItem, commentsEnabled: false }]);
+  const card = screen.getByRole("article", { name: /Bible Reading/ });
+  expect(within(card).queryByRole("textbox", { name: "Write a comment" })).not.toBeInTheDocument();
+  expect(within(card).getByText("Comments are closed for this post.")).toBeVisible();
 });

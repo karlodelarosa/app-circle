@@ -585,12 +585,16 @@ html:has(.feed-photo-viewer[open]) { overflow: hidden; }
 .scripture-chapter-link:is(:hover, :focus-visible) { opacity: 1; text-decoration: underline; }
 .scripture-comments-toggle { min-width: 40px; }
 .scripture-card-actions > .relative > button { padding-inline: 8px; }
-.scripture-comments-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; }
-.scripture-comments-panel.is-open { grid-template-rows: 1fr; visibility: visible; opacity: 1; }
+.feed-comment-thread { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; }
+.feed-comment-thread.is-open { grid-template-rows: 1fr; visibility: visible; opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .scripture-comments-panel { transition: grid-template-rows 220ms ease, opacity 180ms ease, visibility 220ms; }
+  .feed-comment-thread { transition: grid-template-rows 220ms ease, opacity 180ms ease, visibility 220ms; }
 }
 @media (min-width: 640px) {
   .scripture-card-actions { gap: 10px; padding-inline: 20px; }
   .scripture-feed-card .feed-action { font-size: 13px; }
 }
+
+/* Keep every feed comment composer proportionate to its card. */
+.feed-comment-form .field { height: 36px; min-height: 36px; border-radius: 10px; padding: 6px 12px; font-size: 14px; line-height: 22px; }
+.feed-comment-form .primary-button { width: 36px; height: 36px; min-height: 36px; padding: 0; }

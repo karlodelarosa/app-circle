@@ -164,7 +164,10 @@ export function FeedCard({ item, onUpdate: onItemUpdate, onRemove }: { item: Com
     } catch (cause) { setError(getErrorMessage(cause, "Your RSVP could not be saved.")); }
     finally { setBusy(false); }
   };
-  const updateComments = (comments: FeedComment[], commentCount = comments.length) => onUpdate({ ...item, comments, commentCount });
+  const updateComments = (comments: FeedComment[], commentCount = comments.length) => {
+    if (compact && commentCount > item.commentCount) setCommentsOpen(true);
+    onUpdate({ ...item, comments, commentCount });
+  };
   const audienceLabel = item.audience === "organization" ? "Public" : data.groups.find((group) => group.id === item.groupId)?.name || item.destinationName || "Circle";
   const label = item.bibleReading ? "Bible Reading" : item.type === "reflection" && item.gatheringTitle ? `${labels[item.type]} from ${item.gatheringTitle}` : labels[item.type];
 
@@ -250,9 +253,7 @@ export function FeedCard({ item, onUpdate: onItemUpdate, onRemove }: { item: Com
         <ReactionPicker compact={compact} value={item.myReaction ?? (item.likedByMe ? "like" : undefined)} summary={item.reactionSummary} total={item.likeCount} disabled={busy || !canParticipate} onChange={(reaction) => void react(reaction)} />
         {item.prayer && <button type="button" className={`secondary-button border-0 ${item.prayer.prayedByMe ? "text-olive" : ""}`} disabled={busy || !canParticipate} onClick={() => void pray()}><Heart size={16} /> {item.prayer.prayedByMe ? "Praying" : "Pray"} · {item.prayer.prayerCount}</button>}
       </div>
-      {compact ? <div id={commentsPanelId} className={`scripture-comments-panel ${showComments ? "is-open" : ""}`} aria-hidden={!showComments}>
-        <div className="min-h-0 overflow-hidden"><FeedComments item={item} onChange={updateComments} /></div>
-      </div> : <FeedComments item={item} onChange={updateComments} />}
+      <FeedComments item={item} onChange={updateComments} threadOpen={!compact || showComments} threadId={compact ? commentsPanelId : undefined} />
       {reporting && <div className="border-t border-line bg-parchment p-4 sm:p-5">
         <h3 className="font-display text-xl">Report this post</h3>
         <p className="mt-1 text-xs text-muted">A leader will review it. The post stays visible unless you also hide it.</p>
