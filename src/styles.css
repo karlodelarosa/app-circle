@@ -562,3 +562,35 @@
 .feed-photo-viewer[open] { display: flex; align-items: center; justify-content: center; }
 .feed-photo-viewer::backdrop { background: #000; }
 html:has(.feed-photo-viewer[open]) { overflow: hidden; }
+
+/* Keep post sections aligned while retaining the parchment and olive palette. */
+.feed-card .feed-card-header { align-items: center; padding: 16px; }
+.feed-card .feed-card-header .role-label { display: inline-flex; margin: 0; padding: 2px 8px; }
+.feed-card .feed-card-header .flex-wrap:has(> .role-label) { display: flex; }
+.feed-card-actions > .relative > button { padding-inline: 8px; }
+.feed-card-actions > .relative > [role="menu"] { left: auto; right: 0; }
+@media (min-width: 640px) {
+  .feed-card .feed-card-header { padding: 20px; }
+}
+
+/* Keep reading on the artwork and social actions together below it. */
+.scripture-feed-card .feed-card-content { padding-bottom: 0; }
+.scripture-feed-card .bible-highlight-card { padding-bottom: 52px; }
+.scripture-card-actions { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 16px; border-top: 1px solid #ddd7ca; }
+.scripture-feed-card .feed-action { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 7px; border-radius: 8px; padding: 4px 0; background: transparent; color: #596047; font-size: 13px; font-weight: 400; white-space: nowrap; }
+.scripture-feed-card .feed-action svg { flex-shrink: 0; stroke-width: 1.7; }
+.scripture-feed-card .feed-action:hover { color: #292b24; }
+.scripture-feed-card .feed-action:disabled { cursor: not-allowed; opacity: .55; }
+.scripture-chapter-link { position: absolute; right: 16px; bottom: 10px; z-index: 2; display: inline-flex; min-height: 28px; align-items: center; gap: 5px; border-radius: 16px; padding: 3px 8px; background: rgb(252 250 245 / 62%); color: #292b24; font-size: 11px; opacity: .8; }
+.scripture-chapter-link:is(:hover, :focus-visible) { opacity: 1; text-decoration: underline; }
+.scripture-comments-toggle { min-width: 40px; }
+.scripture-card-actions > .relative > button { padding-inline: 8px; }
+.scripture-comments-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; }
+.scripture-comments-panel.is-open { grid-template-rows: 1fr; visibility: visible; opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .scripture-comments-panel { transition: grid-template-rows 220ms ease, opacity 180ms ease, visibility 220ms; }
+}
+@media (min-width: 640px) {
+  .scripture-card-actions { gap: 10px; padding-inline: 20px; }
+  .scripture-feed-card .feed-action { font-size: 13px; }
+}

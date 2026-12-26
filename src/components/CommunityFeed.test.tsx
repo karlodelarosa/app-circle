@@ -236,3 +236,58 @@ describe("CommunityFeed", () => {
     expect(within(card).getByRole("button", { name: "Can't go" })).toBeInTheDocument();
   });
 });
+
+const scriptureItem = {
+  ...demoData.communityFeed![0],
+  id: "compact-scripture",
+  type: "post" as const,
+  title: undefined,
+  body: "Highlighted Judas 1:3",
+  bibleReading: { translation: "asd" as const, book: "JUD", chapter: 1, verse: 3, reference: "Judas 1:3", text: "Mga minamahal, nais ko sanang sumulat sa inyo tungkol sa kaligtasang natanggap natin.", copyright: "" },
+  photos: [], comments: [], commentCount: 0, likeCount: 0, likedByMe: false,
+  myReaction: undefined, reactionSummary: undefined,
+};
+
+it("keeps scripture actions compact and reveals comments without losing a draft", () => {
+  renderFeedWith([scriptureItem]);
+  const card = screen.getByRole("article", { name: /Bible Reading/ });
+  expect(within(card).queryByText("Highlighted", { exact: true })).not.toBeInTheDocument();
+  expect(within(card).queryByRole("textbox", { name: "Write a comment" })).not.toBeInTheDocument();
+  expect(within(card).getByRole("link", { name: "Read chapter" })).toHaveAttribute("href", "/bible?translation=asd&book=JUD&chapter=1");
+  const toggle = within(card).getByRole("button", { name: "Show comments, 0 comments" });
+  fireEvent.click(toggle);
+  const input = within(card).getByRole("textbox", { name: "Write a comment" });
+  fireEvent.change(input, { target: { value: "An encouraging passage" } });
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(within(card).queryByRole("textbox", { name: "Write a comment" })).not.toBeInTheDocument();
+  fireEvent.click(toggle);
+  expect(within(card).getByRole("textbox", { name: "Write a comment" })).toHaveValue("An encouraging passage");
+  fireEvent.click(within(card).getByRole("button", { name: "Comment" }));
+  expect(within(card).getByText("An encouraging passage")).toBeInTheDocument();
+  expect(within(card).getByRole("button", { name: "Hide comments, 1 comment" })).toBeInTheDocument();
+});
+
+it("retains all reaction choices in the compact scripture footer", () => {
+  renderFeedWith([scriptureItem]);
+  const card = screen.getByRole("article", { name: /Bible Reading/ });
+  fireEvent.click(within(card).getByRole("button", { name: /React.*Choose a reaction/ }));
+  fireEvent.click(within(card).getByRole("menuitemradio", { name: "Amen" }));
+  const reaction = within(card).getByRole("button", { name: /Amen.*1 person reacted/ });
+  expect(reaction).toHaveTextContent("1");
+  expect(reaction).not.toHaveTextContent("person reacted");
+});
+
+it("groups the public audience with the scripture post type below the author", () => {
+  renderFeedWith([{ ...scriptureItem, audience: "organization", destinationName: "Entire organization" }]);
+  const header = screen.getByRole("article", { name: /Bible Reading/ }).querySelector("header")!;
+  expect(within(header).queryByText("Entire organization")).not.toBeInTheDocument();
+  expect(within(header).getByText("Public").parentElement).toHaveTextContent("Public•Bible Reading");
+});
+
+it("uses the actual Circle name for a Circle-only update", () => {
+  renderFeedWith([{ ...scriptureItem, bibleReading: undefined, groupId: "ahs-circle", audience: "circle", destinationName: "AHS", body: "A Circle update" }]);
+  const header = screen.getByRole("article", { name: /Update: A Circle update/ }).querySelector("header")!;
+  expect(within(header).getByText("AHS").parentElement).toHaveTextContent("AHS•Update");
+  expect(within(header).queryByText("Public")).not.toBeInTheDocument();
+});

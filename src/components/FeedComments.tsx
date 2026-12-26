@@ -113,7 +113,7 @@ export function FeedComments({ item, onChange }: { item: CommunityFeedItem; onCh
           </div>
         ))}
       </div>
-      {item.commentsEnabled === false ? <p className="mt-4 text-xs text-muted" role="status">Comments are closed for this post.</p> : <form className="mt-4 flex items-center gap-2" onSubmit={submit}>
+      {item.commentsEnabled === false ? <p className="mt-4 text-xs text-muted" role="status">Comments are closed for this post.</p> : <form className={`${shown.length ? "mt-4" : ""} flex items-center gap-2`} onSubmit={submit}>
         <label className="sr-only" htmlFor={`comment-${item.id}`}>Write a comment</label>
         <input id={`comment-${item.id}`} aria-label="Write a comment" className="field mt-0" maxLength={2000} value={body} onChange={(event) => setBody(event.target.value)} placeholder="Write a comment…" />
         <button className="primary-button h-11 w-11 shrink-0 rounded-full p-0" disabled={busy || !body.trim()} aria-label="Comment"><Send size={16} /></button>

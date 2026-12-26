@@ -14,17 +14,20 @@ export function ReactionPicker({
   summary,
   total,
   disabled,
+  compact = false,
   onChange,
 }: {
   value?: FeedReactionType;
   summary?: FeedReactionSummary;
   total: number;
   disabled?: boolean;
+  compact?: boolean;
   onChange: (reaction?: FeedReactionType) => void;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const selected = reactions.find((reaction) => reaction.type === value);
+  const CompactIcon = selected?.icon ?? Heart;
   const counts = summary ?? { like: total, amen: 0, celebrate: 0, support: 0 };
   const rankedReactions = reactions
     .filter(({ type }) => counts[type] > 0)
@@ -56,12 +59,13 @@ export function ReactionPicker({
     <div className="relative" ref={root}>
       <button
         type="button"
-        className={`secondary-button border-0 ${value ? "text-olive" : ""}`}
+        className={`${compact ? "feed-action" : "secondary-button border-0"} ${value ? "text-olive" : ""}`}
         aria-label={buttonLabel}
         aria-expanded={open}
         disabled={disabled}
         onClick={() => setOpen((current) => !current)}
       >
+        {compact ? <><CompactIcon size={20} aria-hidden="true" /><span>{total ? `${total} ${total === 1 ? "reaction" : "reactions"}` : "React"}</span></> : <>
         {total > 0 && <span className="inline-flex items-center gap-1" aria-hidden="true">
           {visibleReactions.map(({ type, icon: Icon }) => (
             <Icon key={type} size={16} fill={type === "amen" ? "currentColor" : "none"} />
@@ -69,9 +73,10 @@ export function ReactionPicker({
         </span>}
         {total > 0 ? reactionText : "React"}
         {!total && <span className="sr-only">Choose a reaction</span>}
+        </>}
       </button>
       {open && (
-        <div className="absolute bottom-[calc(100%+.5rem)] left-0 z-30 grid min-w-48 gap-1 rounded-2xl border border-line bg-paper p-2 shadow-quiet" role="menu" aria-label="Reaction counts and choices">
+        <div className={`absolute bottom-[calc(100%+.5rem)] ${compact ? "right-0" : "left-0"} z-30 grid min-w-48 gap-1 rounded-2xl border border-line bg-paper p-2 shadow-quiet`} role="menu" aria-label="Reaction counts and choices">
           {reactions.map(({ type, label, icon: Icon }) => (
             <button
               key={type}

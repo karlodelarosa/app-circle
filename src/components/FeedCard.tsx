@@ -1,6 +1,6 @@
-import { Bookmark, CalendarDays, Check, Copy, EyeOff, Flag, Heart, LockKeyhole, Megaphone, MessageCircle, MoreHorizontal, Pencil, Pin, Quote, Trash2, Users, X, Target } from "lucide-react";
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Bookmark, CalendarDays, Check, Copy, EyeOff, Flag, Heart, Megaphone, MessageCircle, MoreHorizontal, Pencil, Pin, Quote, Trash2, Users, X, Target } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useCircles } from "../AppContext";
 import { getErrorMessage } from "../lib/errors";
 import { setDemoFeedPreference } from "../lib/demoFeedPreferences";
@@ -26,6 +26,15 @@ export function FeedCard({ item, onUpdate: onItemUpdate, onRemove }: { item: Com
     onItemUpdate(next);
   };
   const challengeChanged = () => { if (item.challenge) window.dispatchEvent(new Event("circles:challenge-change")); };
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const commentsPanelId = useId();
+  const { pathname, hash } = useLocation();
+  const compact = Boolean(item.bibleReading);
+  const linkedComment = hash.startsWith("#comment-") && (pathname === `/feed/${item.id}` || item.comments.some((comment) => hash === `#comment-${comment.id}`));
+  useEffect(() => {
+    if (linkedComment) setCommentsOpen(true);
+  }, [linkedComment, hash]);
+  const showComments = commentsOpen;
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState(false);
   const [error, setError] = useState("");
@@ -156,22 +165,22 @@ export function FeedCard({ item, onUpdate: onItemUpdate, onRemove }: { item: Com
     finally { setBusy(false); }
   };
   const updateComments = (comments: FeedComment[], commentCount = comments.length) => onUpdate({ ...item, comments, commentCount });
+  const audienceLabel = item.audience === "organization" ? "Public" : data.groups.find((group) => group.id === item.groupId)?.name || item.destinationName || "Circle";
   const label = item.bibleReading ? "Bible Reading" : item.type === "reflection" && item.gatheringTitle ? `${labels[item.type]} from ${item.gatheringTitle}` : labels[item.type];
 
   return (
-    <article className="feed-card paper-panel" aria-label={`${label}: ${item.title || item.body || item.authorName}`}>
-      <header className="flex items-start gap-3 p-4 sm:p-5">
+    <article className={`feed-card paper-panel ${compact ? "scripture-feed-card" : ""}`} aria-label={`${label}: ${item.title || item.body || item.authorName}`}>
+      <header className="feed-card-header flex items-center gap-3 p-4 sm:p-5">
         <Avatar person={{ id: item.authorPersonId || item.id, fullName: item.authorName, avatarUrl: item.authorAvatarUrl }} />
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <div className="truncate">
             {item.authorPersonId ? <Link className="text-sm font-medium hover:text-olive hover:underline" to={`/members/${item.authorPersonId}`}>{item.authorName}</Link> : <strong className="text-sm font-medium">{item.authorName}</strong>}
-            <span className="role-label">{item.destinationName}</span>
           </div>
-          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-            <span>{label}</span><span aria-hidden="true">·</span><span>{relativeDate(item.createdAt)}</span>
-            {item.audience === "circle" && <LockKeyhole size={12} aria-label="Circle only" />}
+          <p className="feed-card-meta mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted">
+            <span className="truncate" title={audienceLabel}>{audienceLabel}</span><span className="shrink-0" aria-hidden="true">•</span><span className="truncate" title={label}>{label}</span>
           </p>
         </div>
+        <span className="shrink-0 text-xs text-muted">{relativeDate(item.createdAt)}</span>
         <div className="relative">
             <button className="icon-button" aria-label="Post actions" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((open) => !open)}><MoreHorizontal size={18} /></button>
             {menu && <div className="action-menu right-0" role="menu">
@@ -189,7 +198,7 @@ export function FeedCard({ item, onUpdate: onItemUpdate, onRemove }: { item: Com
       </header>
       {item.challenge && <div className="px-4 pb-3 sm:px-5"><Link className="inline-flex max-w-full items-center gap-2 rounded-full bg-parchment px-3 py-2 text-xs font-medium text-olive hover:underline" to={`/challenges/${item.challenge.id}`}><Target size={15} className="shrink-0" aria-hidden="true" /><span>Weekly Challenge · Week {String(item.challenge.week).padStart(2, "0")} · {item.challenge.title}{item.challenge.late ? " · Completed later" : ""}</span></Link></div>}
 
-      <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+      <div className={`feed-card-content px-4 sm:px-5 ${item.photos.length && !item.prayer && !item.meeting ? "" : "pb-4 sm:pb-5"}`}>
         {item.type === "reflection" && item.gatheringId && (
           <Link className="mb-4 flex items-center gap-2 border-y border-line py-3 text-sm text-olive" to={`/gatherings/${item.gatheringId}`}><Quote size={16} /> Open gathering</Link>
         )}
@@ -205,7 +214,7 @@ export function FeedCard({ item, onUpdate: onItemUpdate, onRemove }: { item: Com
           </div>
         ) : item.bibleReading ? <BibleHighlightCard reading={item.bibleReading} /> : item.body ? <p className={`${item.title ? "mt-3" : ""} whitespace-pre-line break-words leading-7 text-[#45483F]`}>{item.body}</p> : null}
         {item.photos.length > 0 && (
-          <div className={`-mx-4 mt-4 grid gap-1 overflow-hidden sm:-mx-5 ${item.photos.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+          <div className={`-mx-4 grid gap-1 overflow-hidden sm:-mx-5 ${item.body || item.title || item.bibleReading || editing ? "mt-4" : ""} ${item.photos.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
             {item.photos.map((photo) => <div className="group relative" key={photo.id}>
               <FeedPhoto url={photo.url} alt={photo.altText} />
               {item.type === "post" && item.canEdit && <button type="button" className="absolute right-2 top-2 rounded-full bg-ink/75 p-2 text-paper opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100" aria-label={`Remove photo: ${photo.altText}`} disabled={busy} onClick={() => void removePhoto(photo.id)}><X size={15} /></button>}
@@ -235,12 +244,15 @@ export function FeedCard({ item, onUpdate: onItemUpdate, onRemove }: { item: Com
         {item.type === "announcement" && !item.body && <Megaphone className="text-olive" />}
       </div>
 
-      <div className="flex items-center gap-1 border-t border-line px-3 py-2 sm:px-4">
-        <ReactionPicker value={item.myReaction ?? (item.likedByMe ? "like" : undefined)} summary={item.reactionSummary} total={item.likeCount} disabled={busy || !canParticipate} onChange={(reaction) => void react(reaction)} />
+      <div className={`feed-card-actions ${compact ? "scripture-card-actions" : "flex flex-wrap items-center gap-2 border-t border-line px-4 py-3 sm:px-5"}`}>
+        {!compact && <span className="mr-auto inline-flex min-h-10 items-center gap-2 text-xs text-muted"><MessageCircle size={17} aria-hidden="true" /> {item.commentCount} {item.commentCount === 1 ? "comment" : "comments"}</span>}
+        {compact && <button type="button" className="feed-action scripture-comments-toggle" aria-label={`${showComments ? "Hide" : "Show"} comments, ${item.commentCount} ${item.commentCount === 1 ? "comment" : "comments"}`} aria-expanded={showComments} aria-controls={commentsPanelId} onClick={() => setCommentsOpen(!showComments)}><MessageCircle size={20} aria-hidden="true" /><span>{item.commentCount} {item.commentCount === 1 ? "comment" : "comments"}</span></button>}
+        <ReactionPicker compact={compact} value={item.myReaction ?? (item.likedByMe ? "like" : undefined)} summary={item.reactionSummary} total={item.likeCount} disabled={busy || !canParticipate} onChange={(reaction) => void react(reaction)} />
         {item.prayer && <button type="button" className={`secondary-button border-0 ${item.prayer.prayedByMe ? "text-olive" : ""}`} disabled={busy || !canParticipate} onClick={() => void pray()}><Heart size={16} /> {item.prayer.prayedByMe ? "Praying" : "Pray"} · {item.prayer.prayerCount}</button>}
-        <span className="ml-auto inline-flex items-center gap-1 text-xs text-muted"><MessageCircle size={14} /> {item.commentCount}</span>
       </div>
-      <FeedComments item={item} onChange={updateComments} />
+      {compact ? <div id={commentsPanelId} className={`scripture-comments-panel ${showComments ? "is-open" : ""}`} aria-hidden={!showComments}>
+        <div className="min-h-0 overflow-hidden"><FeedComments item={item} onChange={updateComments} /></div>
+      </div> : <FeedComments item={item} onChange={updateComments} />}
       {reporting && <div className="border-t border-line bg-parchment p-4 sm:p-5">
         <h3 className="font-display text-xl">Report this post</h3>
         <p className="mt-1 text-xs text-muted">A leader will review it. The post stays visible unless you also hide it.</p>
