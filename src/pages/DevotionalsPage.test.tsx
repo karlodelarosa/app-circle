@@ -53,7 +53,8 @@ describe("devotional readings", () => {
     vi.mocked(copyText).mockResolvedValue();
     open("/devotionals/walk-with-him?date=2026-12-22#prayer-guide");
     const button = await screen.findByRole("button", { name: "Copy link" });
-    expect(button).toHaveTextContent("Copy link");
+    expect(button).toHaveTextContent("");
+    expect(button).toHaveAttribute("title", "Copy link");
     fireEvent.click(button);
     await waitFor(() => expect(copyText).toHaveBeenCalledWith(`${window.location.origin}/devotionals/walk-with-him?lang=en&share=5`));
     expect(await screen.findByRole("status")).toHaveTextContent("Link copied");
@@ -153,13 +154,13 @@ it("places section navigation after the summary and smooth-scrolls without colla
   expect(screen.getByText("Help us follow You.")).toBeVisible();
 });
 
-it("loads and shares the Tagalog daily reading from its URL", async () => {
+it("loads the Tagalog daily reading and shares its permanent slug", async () => {
   vi.mocked(loadDevotionals).mockResolvedValue({ date: manilaDate(), devotions: [{ ...reading, language: "tl", title: "Lumakad kasama Niya" }], categories: [] });
   open("/devotion/today?lang=tl");
   expect(await screen.findByRole("heading", { level: 1, name: "Lumakad kasama Niya" })).toBeInTheDocument();
   expect(loadDevotionals).toHaveBeenCalledWith({ view: "today", lang: "tl" }, expect.any(AbortSignal));
   fireEvent.click(screen.getByRole("button", { name: "Copy share message" }));
-  await waitFor(() => expect(copyText).toHaveBeenCalledWith(expect.stringContaining(`Basahin ang debosyon ngayon:\n${window.location.origin}/devotion/today?lang=tl`)));
+  await waitFor(() => expect(copyText).toHaveBeenCalledWith(expect.stringContaining(`Basahin ang debosyon ngayon:\n${window.location.origin}/devotionals/walk-with-him?lang=tl&share=5`)));
   expect(screen.getByRole("link", { name: "Devotionals" })).toHaveAttribute("href", "/devotionals?lang=tl");
 });
 
@@ -182,4 +183,15 @@ it("uses the CMS translation slug when switching an archived reading", async () 
   fireEvent.click(screen.getByRole("button", { name: "TL (Tagalog)" }));
   await screen.findByRole("heading", { name: "Lumakad kasama Niya", level: 1 });
   expect(loadDevotionals).toHaveBeenLastCalledWith({ slug: "lumakad-kasama-niya", lang: "tl" }, expect.any(AbortSignal));
+});
+
+it("copies the permanent English slug in daily share messages while keeping the quick link", async () => {
+  vi.mocked(loadDevotionals).mockResolvedValue({ date: manilaDate(), devotions: [reading], categories: [] });
+  vi.mocked(copyText).mockResolvedValue();
+  open("/devotion/today?lang=en&date=2000-01-01#prayer-guide");
+  fireEvent.click(await screen.findByRole("button", { name: "Copy share message" }));
+  await waitFor(() => expect(copyText).toHaveBeenCalledWith(expect.stringContaining(`${window.location.origin}/devotionals/walk-with-him?lang=en&share=5`)));
+  expect(vi.mocked(copyText).mock.calls[0][0]).not.toContain("/devotion/today");
+  fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+  await waitFor(() => expect(copyText).toHaveBeenLastCalledWith(`${window.location.origin}/devotion/today?lang=en`));
 });

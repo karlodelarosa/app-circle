@@ -598,3 +598,17 @@ html:has(.feed-photo-viewer[open]) { overflow: hidden; }
 /* Keep every feed comment composer proportionate to its card. */
 .feed-comment-form .field { height: 36px; min-height: 36px; border-radius: 10px; padding: 6px 12px; font-size: 14px; line-height: 22px; }
 .feed-comment-form .primary-button { width: 36px; height: 36px; min-height: 36px; padding: 0; }
+
+@media (max-width: 1023px) {
+  .app-global-header { z-index: 25; transition: height 180ms ease, padding 180ms ease; }
+  .app-global-header .app-brand img { transition: width 180ms ease, height 180ms ease; }
+  .app-global-header .app-brand .font-display { transition: font-size 180ms ease; }
+  .app-global-header .app-brand .text-muted { max-height: 20px; overflow: hidden; transition: opacity 180ms ease, max-height 180ms ease, margin 180ms ease; }
+  .app-global-header[data-compact="true"] { height: 64px; padding-block: 8px; }
+  .app-global-header[data-compact="true"] .app-brand img { width: 30px; height: 30px; }
+  .app-global-header[data-compact="true"] .app-brand .font-display { font-size: 23px; }
+  .app-global-header[data-compact="true"] .app-brand .text-muted { opacity: 0; max-height: 0; margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-global-header, .app-global-header .app-brand img, .app-global-header .app-brand .font-display, .app-global-header .app-brand .text-muted { transition: none; }
+}

@@ -74,6 +74,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
+            if (id.endsWith("/src/data/demo.ts")) return "demo-data";
             if (!id.includes("node_modules")) return;
             if (id.includes("@supabase")) return "supabase";
             if (id.includes("react") || id.includes("scheduler")) return "react";

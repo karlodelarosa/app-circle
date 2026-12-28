@@ -3,6 +3,13 @@
   "name": "app-circle",
   "main": "worker/index.ts",
   "compatibility_date": "2026-10-21",
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "redact_query_string": true,
+    "logs": { "enabled": true, "invocation_logs": true, "persist": true },
+    "traces": { "enabled": false }
+  },
   "triggers": { "crons": ["17 * * * *", "0 22 * * *"] },
   "vars": {
     "FACEBOOK_PUBLISHING_ENABLED": "true",

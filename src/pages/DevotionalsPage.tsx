@@ -40,7 +40,7 @@ export function DevotionalsPage({ today = false }: { today?: boolean }) {
     else setParams(next);
   };
   return <div>
-    <div className="mb-6 flex items-center justify-between gap-3">
+    <div className="mb-3 flex items-center justify-between gap-3">
       <Link className="inline-flex min-h-11 items-center gap-2 text-sm text-olive" to={`/devotionals?lang=${language}`}><ArrowLeft size={17} aria-hidden="true" />Devotionals</Link>
       <DevotionalLanguageSwitcher language={language} onChange={changeLanguage} />
     </div>

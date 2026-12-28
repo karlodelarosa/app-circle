@@ -1,4 +1,4 @@
-/** Refresh the fixed URL's cached Open Graph tags before creating a link post.
+/** Refresh the devotional URL's cached Open Graph tags before creating a link post.
  * https://developers.facebook.com/docs/graph-api/reference/url/#updating
  */
 export async function refreshFacebookPreview(token: string, version: string, link: string): Promise<boolean> {

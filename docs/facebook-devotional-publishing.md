@@ -15,15 +15,14 @@ Missing flags still default to disabled in code.
   Zero matches skips; two or more matches skips with a warning. There is no
   previous-day fallback. A late trigger from a previous Manila day is skipped.
 - The publisher and daily reader reuse `devotionalShareMessage()` and
-  `todayDevotionalUrl()` from `src/lib/devotionalShare.ts`. The post caption,
-  attached link, and first comment all use the clean URL
-  `https://circles.elgchurch.com/devotion/today?lang=en`. The bare daily URL now defaults to Tagalog; the English publisher uses an explicit language. Caption punctuation, whitespace,
-  scripture ranges, and branding are preserved. Specific-reading URLs remain
-  available for archives.
+  `devotionalShareUrl()` from `src/lib/devotionalShare.ts`. The post caption,
+  attached link, and first comment all use the permanent devotion URL
+  `https://circles.elgchurch.com/devotionals/<slug>?lang=en&share=5`. The bare daily URL now defaults to Tagalog; the English publisher uses an explicit language. Caption punctuation, whitespace,
+  scripture ranges, and branding are preserved. Shared posts continue to open the same reading on later days.
 - Meta receives `message`, `link`, and `published: true` at
   `POST https://graph.facebook.com/v27.0/PAGE_ID/feed`. The existing public Open
   Graph metadata supplies the preview. Before creating a new post, the publisher
-  sends an authenticated `POST /v27.0/?id=SHORT_URL&scrape=true` to refresh
+  sends an authenticated `POST /v27.0/?id=DEVOTIONAL_URL&scrape=true` to refresh
   Facebook's cached title, summary, and thumbnail. Only `{ "success": true }`
   without a Meta error permits posting. A failed refresh returns
   `preview_unavailable`, makes no feed/comment request, and leaves the date
@@ -217,7 +216,7 @@ The dry run includes `commentMessage` and `commentEnabled`. The preview is:
 
 ```text
 📖 Read the full devotional in Circles:
-https://circles.elgchurch.com/devotion/today?lang=en
+https://circles.elgchurch.com/devotionals/<slug>?lang=en&share=5
 
 Follow ELGC:
 Instagram: https://www.instagram.com/elgc.official/
@@ -380,3 +379,46 @@ a date claim. No new permission, CMS field, schedule, dependency, or storage
 migration is added. Existing posts and publication claims are retained.
 
 Reference: [Meta's URL update API](https://developers.facebook.com/docs/graph-api/reference/url/#updating).
+
+
+## Permanent Facebook post URLs — December 29, 2026
+
+The publisher now uses `devotionalShareUrl(reading.slug.current, origin, "en")`
+for the caption, attached link, preview refresh, and follow-up comment. Opening
+a post on a later day still opens the original reading. The public
+`/devotion/today` quick link remains available. No access-token, permission,
+schedule, or storage changes are required.
+
+### Investigation of missing 06:00 posts
+
+Read-only production checks on December 29 confirmed that the `0 22 * * *`
+trigger is registered and automatic publishing is enabled. Cloudflare’s
+`workersInvocationsScheduled` history records successful invocations on December
+24–25 and `scriptThrewException` on December 26–28 at approximately 06:00 Manila.
+Detailed Worker logs were not enabled, so these records do not identify the
+underlying exception or establish whether Meta credentials were involved.
+
+The deployed category was `worship` during the failed runs, although the
+published English readings for those dates are in `foundations`. The deployed
+category was corrected to `foundations` on December 28 at 17:56 Manila. A category
+mismatch alone ordinarily returns `no_devotional`, so it does not fully explain
+the recorded exceptions.
+
+At inspection time, December 29–30 had published Tagalog readings but no English
+readings. The publisher still selects English and will skip dates without an
+English match. No live publishing, retry, credential change, or schedule change
+was performed during this investigation.
+
+
+### Stored logs enabled — December 29, 2026
+
+Stored Worker logs and invocation logs are enabled at 100% sampling; query
+strings are redacted and tracing remains disabled. The same settings are saved
+in `wrangler.jsonc` so future deployments preserve logging. This settings-only
+change does not deploy pending application changes or alter cron triggers.
+
+The operator confirmed the account is on Free. No subscription, payment,
+usage-model, or Logpush setting is changed. Under the current Free Observability
+plan, the account shares a 0.5 GB/day ingestion allowance and seven-day retention;
+Cloudflare stops ingesting new logs at the daily limit instead of charging
+overages. See https://developers.cloudflare.com/observability/pricing/.

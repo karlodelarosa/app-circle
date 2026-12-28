@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Correct source-map and tempy lockfile version metadata so Cloudflare’s npm 10 clean install succeeds.
+
+- Use each devotion’s permanent slug in copied share messages and automated Facebook captions, link previews, and follow-up comments; retain the daily quick link.
+
 - Default the bare daily devotional URL to Tagalog, keep English links explicit, and fetch current daily HTML outside the PWA navigation cache.
 
 - Load the ASD equivalent of English-numbered 2 Corinthians 13:14 in Tagalog devotionals, with matching scripture links, share references, and a verse-numbering note.

@@ -4,6 +4,7 @@ import fixtures from "../fixtures/devotionals.json" with { type: "json" };
 // UI tests exercise real routing/rendering against fixed data. Worker/service tests
 // and post-deploy smoke checks verify the live providers independently.
 export async function mockReadingServices(page: Page) {
+  await page.route("**/__share/devotional-image?*", (route) => route.fulfill({ contentType: "image/jpeg", path: "public/assets/circles-devotional-default.jpg" }));
   await page.route("**/api/devotionals?*", async (route) => {
     const params = new URL(route.request().url()).searchParams;
     const date = params.get("date") || "2026-12-22";

@@ -31,12 +31,14 @@ test("published Sanity devotionals load by date, topic, and slug", async ({ page
   await page.getByRole("button", { name: "Copy link" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Link copied" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("http://127.0.0.1:4174/devotionals/more-than-an-emotion?lang=en&share=5");
-  await page.getByRole("button", { name: "Copy share message", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Share message copied" })).toBeVisible();
-  const message = await page.evaluate(() => navigator.clipboard.readText());
-  expect(message).toMatch(/^Today’s Devotional:\nMore Than an Emotion\n\nMain Reading: John 14:15–17\n\n/);
-  expect(message).toContain("Holy Spirit");
-  expect(message).toMatch(/\n\nRead today’s devotional:\nhttp:\/\/127\.0\.0\.1:4174\/devotionals\/more-than-an-emotion\?lang=en&share=5\n\nCircles by ELGC$/);
+  if (!isMobile) {
+    await page.getByRole("button", { name: "Copy share message", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Share message copied" })).toBeVisible();
+    const message = await page.evaluate(() => navigator.clipboard.readText());
+    expect(message).toMatch(/^Today’s Devotional:\nMore Than an Emotion\n\nMain Reading: John 14:15–17\n\n/);
+    expect(message).toContain("Holy Spirit");
+    expect(message).toMatch(/\n\nRead today’s devotional:\nhttp:\/\/127\.0\.0\.1:4174\/devotionals\/more-than-an-emotion\?lang=en&share=5\n\nCircles by ELGC$/);
+  }
   await expect(page.getByRole("region", { name: "Personal reflection", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Prayer Guide", exact: true })).toContainText("Start with gratitude");
   await expect(page.getByRole("region", { name: "Further Reading", exact: true }).getByRole("link", { name: "Ephesians 1:13–14" })).toHaveAttribute("href", "/bible?book=EPH&chapter=1&verse=13-14");
@@ -128,8 +130,8 @@ test("shared devotional opens publicly with mobile section shortcuts", async ({ 
   expect(errors).toEqual([]);
 });
 
-test("copies the cover as a PNG and keeps icon-only download available", async ({ page, context }) => {
-  await page.setViewportSize({ width: 1536, height: 1000 });
+test("copies the cover as a PNG and keeps icon-only download available", async ({ page, context, isMobile }) => {
+  await page.setViewportSize({ width: isMobile ? 390 : 1536, height: 1000 });
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/devotionals");
   const jpeg = await page.evaluate(() => { const canvas = document.createElement("canvas"); canvas.width = 8; canvas.height = 8; const ctx = canvas.getContext("2d")!; ctx.fillStyle = "#596044"; ctx.fillRect(0, 0, 8, 8); return canvas.toDataURL("image/jpeg").split(",")[1]; });
@@ -154,11 +156,17 @@ test("phone reader keeps compact share actions and a collapsed full-width sectio
   await page.goto("/devotionals/more-than-an-emotion");
   const article = page.locator(".devotional-detail");
   const link = page.getByRole("button", { name: "Copy link" });
+  const image = page.getByRole("button", { name: "Copy share image", exact: true });
   const message = page.getByRole("button", { name: "Copy share message", exact: true });
   const toggle = page.getByRole("button", { name: "Go to section", exact: true });
   await expect(toggle).toBeVisible();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByRole("button", { name: "Copy share image", exact: true })).toBeHidden();
+  await expect(image).toBeVisible();
+  await expect(message).toBeVisible();
+  await expect(message).toHaveText("");
+  await expect(link).toHaveText("");
+  await expect(image).toHaveText("");
+  await expect(page.getByRole("link", { name: "Back", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Download image", exact: true })).toBeHidden();
   const summary = page.getByRole("region", { name: "Summary", exact: true });
   await page.evaluate(() => document.fonts.ready);
@@ -169,8 +177,11 @@ test("phone reader keeps compact share actions and a collapsed full-width sectio
   for (const width of [320, 390, 430]) {
     await page.setViewportSize({ width, height: 844 });
     const a = (await link.boundingBox())!;
-    const b = (await message.boundingBox())!;
+    const b = (await image.boundingBox())!;
+    const category = (await page.locator(".devotional-category").boundingBox())!;
+    expect(Math.abs(category.y + category.height / 2 - a.y - a.height / 2)).toBeLessThan(2);
     expect(a.y).toBe(b.y);
+    expect((await message.boundingBox())!.y).toBe(a.y);
     expect(a.x + a.width).toBeLessThanOrEqual(b.x);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
@@ -181,4 +192,19 @@ test("phone reader keeps compact share actions and a collapsed full-width sectio
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByRole("region", { name: "Prayer Guide", exact: true })).toBeInViewport();
   await expect(page.getByRole("region", { name: "Devotional content", exact: true })).toBeVisible();
+});
+
+test("mobile brand stays at the top and shrinks on scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/devotionals/more-than-an-emotion");
+  await expect(page.getByRole("heading", { level: 1, name: "More Than an Emotion" })).toBeVisible();
+  const header = page.locator(".app-global-header");
+  const logo = header.locator(".app-brand img");
+  await expect(logo).toHaveCSS("width", "40px");
+  await page.mouse.wheel(0, 600);
+  await expect(header).toHaveCSS("height", "64px");
+  await expect(logo).toHaveCSS("width", "30px");
+  expect((await header.boundingBox())!.y).toBe(0);
+  await page.mouse.wheel(0, -2000);
+  await expect(header).toHaveCSS("height", "88px");
 });

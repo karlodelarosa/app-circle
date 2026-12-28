@@ -1,4 +1,4 @@
-import { devotionalShareMessage, todayDevotionalUrl } from "../src/lib/devotionalShare";
+import { devotionalShareMessage, devotionalShareUrl } from "../src/lib/devotionalShare";
 import { DAILY_DEVOTIONS_QUERY, DEFAULT_DAILY_DEVOTIONAL_CATEGORY, manilaDate } from "../src/sanity/queries";
 import type { Devotional } from "../src/services/devotionals";
 import { querySanity, type SanityEnv } from "./sanity";
@@ -154,7 +154,7 @@ export class DevotionalFacebookPublisher {
     if (!readings.length) return finish({ category, status: "no_devotional" });
     if (readings.length > 1) return finish({ category, status: "multiple_devotionals" });
     const reading = readings[0];
-    const link = todayDevotionalUrl(origin, "en");
+    const link = devotionalShareUrl(reading.slug.current, origin, "en");
     let message: string;
     try { message = devotionalShareMessage(reading, link); }
     catch { return finish({ category, status: "cms_error" }); }
@@ -163,7 +163,7 @@ export class DevotionalFacebookPublisher {
     catch { return finish({ category, status: "configuration_error" }); }
     if (input.action === "dry-run") return finish({ category, status: previous ? recordResult(previous).status : "ready", pageId, devotionalId: reading._id, message, link, commentMessage, commentEnabled: this.env.FACEBOOK_COMMENT_ENABLED === "true", publication: previous });
 
-    // A fixed daily URL needs a fresh scrape; a successful HTTP response alone
+    // Refresh this reading’s preview; a successful HTTP response alone
     // is not confirmation. A failed refresh never creates a post or date claim.
     if (!await refreshFacebookPreview(this.env.FACEBOOK_PAGE_ACCESS_TOKEN!, version, link)) return finish({ category, status: "preview_unavailable" });
     if (manilaDate() !== date) return finish({ category, status: "stale_schedule" });

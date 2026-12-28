@@ -3,7 +3,7 @@ import { Download, ImagePlus } from "lucide-react";
 import { devotionalLanguage, type Devotional } from "../services/devotionals";
 import { DEVOTIONAL_SHARE_PREVIEW_VERSION } from "../lib/sharePreview";
 
-export function DevotionalImageActions({ reading }: { reading: Devotional }) {
+export function DevotionalImageActions({ reading, compact = false }: { reading: Devotional; compact?: boolean }) {
   const [attempt, setAttempt] = useState(0);
   const [image, setImage] = useState<{ slug: string; language: string; file: File; href: string } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -62,11 +62,11 @@ export function DevotionalImageActions({ reading }: { reading: Devotional }) {
       setNotice({ error: true, text: "Could not copy the image. Use Download image instead." });
     } finally { setSharing(false); }
   };
-  return <div className="mt-3" aria-label="Devotional image actions">
+  return <div className={compact ? "devotional-inline-image-actions" : "mt-3"} aria-label="Devotional image actions">
     <div className="flex flex-wrap gap-2">
-      <button type="button" aria-label="Copy share image" title="Copy share image — paste the image into your message" className="secondary-button grid h-11 w-11 place-items-center p-0 disabled:opacity-50" disabled={!ready || sharing} onClick={() => void copyImage()}><ImagePlus size={19} aria-hidden="true" /></button>
-      {ready ? <a aria-label="Download image" title="Download image — save the cover for manual attachment" className="secondary-button grid h-11 w-11 place-items-center p-0" href={ready.href} download={ready.file.name}><Download size={19} aria-hidden="true" /></a>
-        : <button type="button" aria-label="Download image" title="Download image" className="secondary-button grid h-11 w-11 place-items-center p-0 opacity-50" disabled><Download size={19} aria-hidden="true" /></button>}
+      <button type="button" aria-label="Copy share image" title="Copy share image — paste the image into your message" className={`${compact ? "devotional-icon-button grid" : "secondary-button grid h-11 w-11 place-items-center p-0"} disabled:opacity-50`} disabled={!ready || sharing} onClick={() => void copyImage()}><ImagePlus size={19} aria-hidden="true" /></button>
+      {ready ? <a aria-label="Download image" title="Download image — save the cover for manual attachment" className={compact ? `devotional-icon-button ${notice ? "grid" : "hidden sm:grid"}` : "secondary-button grid h-11 w-11 place-items-center p-0"} href={ready.href} download={ready.file.name}><Download size={19} aria-hidden="true" /></a>
+        : <button type="button" aria-label="Download image" title="Download image" className={compact ? "devotional-icon-button hidden opacity-50 sm:grid" : "secondary-button grid h-11 w-11 place-items-center p-0 opacity-50"} disabled><Download size={19} aria-hidden="true" /></button>}
 
     </div>
     {!ready && !failed && <p role="status" className="mt-2 text-xs text-muted">Preparing image…</p>}

@@ -40,7 +40,7 @@ export function DevotionalReader({ reading, today: isToday = false, language = d
   const [copyState, setCopyState] = useState<{ kind: "link" | "message"; status: "copied" | "error" } | null>(null);
   const copyReading = async (kind: "link" | "message") => {
     try {
-      const url = isToday
+      const url = isToday && kind === "link"
         ? todayDevotionalUrl(window.location.origin, language)
         : devotionalShareUrl(reading.slug.current, window.location.origin, language);
       await copyText(kind === "message" ? devotionalShareMessage({ ...reading, language }, url) : url);
@@ -70,16 +70,17 @@ export function DevotionalReader({ reading, today: isToday = false, language = d
       <header className="relative isolate overflow-hidden rounded-3xl bg-olive text-paper">
         <DevotionalCover reading={reading} className="absolute inset-0 -z-20 h-full w-full object-cover" />
         <div className="devotional-cover-shade absolute inset-0 -z-10" />
-        <div className="devotional-share-actions absolute right-5 top-5 z-10 flex items-center gap-2">
-          <button type="button" onClick={() => void copyReading("message")} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-paper/30 bg-ink/70 px-3 text-xs font-medium text-paper transition-colors hover:bg-ink/85 focus-visible:outline-paper">
-            {copyState?.kind === "message" && copyState.status === "copied" ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}Copy share message
-          </button>
-          <button type="button" onClick={() => void copyReading("link")} aria-label="Copy link" title="Copy link" className="devotional-copy-button grid h-11 w-11 place-items-center rounded-full bg-ink/70 text-paper transition-colors hover:bg-ink/85 focus-visible:outline-paper">
-            {copyState?.kind === "link" && copyState.status === "copied" ? <Check size={19} aria-hidden="true" /> : <Link2 size={19} aria-hidden="true" />}<span className="sm:hidden">Copy link</span>
-          </button>
-        </div>
-        <div className="flex min-h-64 flex-col justify-end px-6 pb-6 pt-20 sm:min-h-[15.25rem] sm:px-8">
-          <p className="mb-3 self-start rounded-full bg-ink/30 px-4 py-1.5 text-sm font-medium">{reading.category?.name || "Daily devotional"}</p>
+        <div className="flex min-h-64 flex-col justify-end px-6 py-6 sm:min-h-[15.25rem] sm:px-8">
+          <div className="devotional-cover-toolbar mb-3 flex flex-wrap items-center gap-2">
+            <p className="devotional-category mr-auto min-w-0 rounded-full bg-ink/30 px-4 py-1.5 text-sm font-medium">{reading.category?.name || "Daily devotional"}</p>
+            <button type="button" onClick={() => void copyReading("message")} aria-label="Copy share message" title="Copy share message" className="devotional-icon-button grid">
+              {copyState?.kind === "message" && copyState.status === "copied" ? <Check size={19} aria-hidden="true" /> : <Copy size={19} aria-hidden="true" />}
+            </button>
+            <button type="button" onClick={() => void copyReading("link")} aria-label="Copy link" title="Copy link" className="devotional-icon-button grid">
+              {copyState?.kind === "link" && copyState.status === "copied" ? <Check size={19} aria-hidden="true" /> : <Link2 size={19} aria-hidden="true" />}
+            </button>
+            <DevotionalImageActions key={reading.slug.current} reading={{ ...reading, language }} compact />
+          </div>
           <h1 className="font-display text-4xl font-semibold leading-tight sm:text-[2.65rem]">{reading.title}</h1>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
             <p className="flex items-center gap-2 text-sm"><CalendarDays size={17} aria-hidden="true" />{formatDate(reading.devotionalDate, { month: "long", day: "numeric", year: "numeric" }, "Asia/Manila")}</p>
@@ -87,7 +88,6 @@ export function DevotionalReader({ reading, today: isToday = false, language = d
           </div>
         </div>
       </header>
-      <div className="hidden sm:block"><DevotionalImageActions key={reading.slug.current} reading={{ ...reading, language }} /></div>
       {copyState && <p role={copyState.status === "error" ? "alert" : "status"} className="mt-3 text-xs text-olive">{copyState.status === "copied" ? copyState.kind === "message" ? "Share message copied" : "Link copied" : `Could not copy ${copyState.kind === "message" ? "share message" : "link"}. Please try again.`}</p>}
       {reading.summary && <section aria-label="Summary" className="devotional-summary my-4 rounded-2xl border-l-4 border-olive bg-sage/15 px-6 py-4 italic sm:px-7"><DevotionalRichText value={reading.summary} /></section>}
       {sections.length > 0 && <div className="devotional-mobile-navigation relative mt-4 xl:hidden" onKeyDown={(event) => {

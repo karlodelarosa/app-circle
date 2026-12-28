@@ -188,6 +188,13 @@ export function AppShell() {
   const { pathname } = useLocation();
   const shellRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const [headerCompact, setHeaderCompact] = useState(() => window.scrollY > 96);
+  useEffect(() => {
+    const onScroll = () => setHeaderCompact((compact) => window.scrollY > (compact ? 32 : 96));
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const hasData = Boolean(data);
   useLayoutEffect(() => {
     const header = headerRef.current;
@@ -323,7 +330,7 @@ export function AppShell() {
         </nav>
       </aside>
       <div className="lg:pl-64">
-        <header ref={headerRef} className="app-global-header sticky top-0 z-10 flex h-[72px] items-center justify-between border-b border-line/80 bg-parchment/90 px-5 backdrop-blur-md">
+        <header ref={headerRef} data-compact={headerCompact} className="app-global-header sticky top-0 z-10 flex h-[72px] items-center justify-between border-b border-line/80 bg-parchment/90 px-5 backdrop-blur-md">
           <div className="lg:hidden">
             <Brand />
           </div>
@@ -349,7 +356,7 @@ export function AppShell() {
           homeLabel={isMember ? "My Circle" : "Dashboard"}
           backTo={standaloneBack.to}
           backLabel={standaloneBack.label}
-          hidden={topLevel.includes(pathname) || (isMember && pathname === memberHome)}
+          hidden={pathname === "/devotion/today" || pathname.startsWith("/devotionals/") || topLevel.includes(pathname) || (isMember && pathname === memberHome)}
         />
         <ContentContainer className={`app-content ${pathname === "/" ? "app-home-content" : ""} mx-auto ${pathname === "/gatherings" || pathname === "/devotionals" || pathname.startsWith("/devotionals/") ? "max-w-[1480px]" : "max-w-6xl"} px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8`}>
           <RouteOutlet />
