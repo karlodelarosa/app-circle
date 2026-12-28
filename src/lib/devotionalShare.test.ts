@@ -38,3 +38,17 @@ describe("devotional share messages", () => {
 it("uses the same clean daily URL for reader and publisher sharing", () => {
   expect(todayDevotionalUrl("https://circles.elgchurch.com")).toBe("https://circles.elgchurch.com/devotion/today");
 });
+
+it("keeps Tagalog in both daily and archived share URLs", async () => {
+  const { devotionalShareUrl } = await import("./devotionalShare");
+  expect(todayDevotionalUrl("https://circles.test", "tl")).toBe("https://circles.test/devotion/today?lang=tl");
+  expect(devotionalShareUrl("pag-asa", "https://circles.test", "tl")).toBe("https://circles.test/devotionals/pag-asa?lang=tl&share=4");
+});
+it("writes Tagalog share invitations and fallback summaries", () => {
+  const message = devotionalShareMessage({ title: "Pag-asa", language: "tl", mainScripture: { book: "JHN", chapter: 14, verseStart: 15 } }, "https://circles.test/devotion/today?lang=tl");
+  expect(message).toContain("Debosyon Ngayon:\nPag-asa");
+  expect(message).toContain("Pangunahing Babasahin:");
+  expect(message).toContain("Maglaan ng sandali upang magbasa, magnilay, at manalangin.");
+  expect(message).toContain("Basahin ang debosyon ngayon:\nhttps://circles.test/devotion/today?lang=tl");
+  expect(message).not.toContain("Today’s Devotional");
+});

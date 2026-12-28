@@ -106,3 +106,11 @@ Daily HTML and `/api/devotionals?view=today` responses use `no-store`, and daily
 ### Mobile reader layout
 
 Below 640px, copy link and copy share message stay in one compact row at the cover's top right. Image copy/download controls are hidden together with their surrounding UI; desktop controls remain available. The collapsed full-width Go to section navigation follows the summary, lists scripture, teaching headings, reflection, prayer, and further reading, and closes after focusing and smoothly scrolling to a selection. Reduced-motion preferences use an instant scroll. Content stays expanded, with 16px gaps between reader sections. Header, bottom navigation, content rendering, and CMS fields are unchanged.
+
+### Devotional languages
+
+The public library has an compact globe/TL/EN language switcher on the library and reader. The URL is the source of truth: `?lang=en` selects English and `?lang=tl` selects Tagalog. This applies to `/devotionals`, `/devotionals/:slug`, `/devotion/today`, and `/api/devotionals`. Browsing, filters, pagination, reader navigation, and copied links preserve the selection. Existing URLs without `lang` remain English; CMS documents without a language also count as English. Unsupported API language values return 400.
+
+For example, share `/devotion/today?lang=tl` for today's Tagalog reading or `/devotionals/<tagalog-slug>?lang=tl&share=4` for a specific reading. Each language uses its own published CMS documents and slugs. On a specific reading, the switcher follows the published translation slug from Sanity’s `translation.metadata`; it never invents a translated slug. Missing Tagalog content shows the empty state; it never falls back to an English reading. Daily selection and duplicate checks run within the selected language.
+
+Copied share messages use the selected reading's title and summary, with translated headings, invitation, and fallback summary. Server-rendered social previews and thumbnail requests preserve the language too. Tagalog readings use ASD for the embedded scripture passage. The existing automated Facebook publisher continues to select English explicitly.

@@ -13,7 +13,7 @@ describe("devotional landing", () => {
     open();
     expect(screen.getByRole("heading", { name: "Devotionals", level: 1 })).toHaveClass("sr-only");
     expect(within(screen.getByRole("region", { name: "Featured devotional" })).getByRole("heading", { name: "Today’s teaching" })).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "Latest devotionals" })).getByRole("link", { name: /Earlier teaching/ })).toHaveAttribute("href", "/devotionals/earlier");
+    expect(within(screen.getByRole("region", { name: "Latest devotionals" })).getByRole("link", { name: /Earlier teaching/ })).toHaveAttribute("href", "/devotionals/earlier?lang=en");
     expect(screen.getByRole("button", { name: "Worship" })).toBeInTheDocument();
   });
   it("stores topic, search, sorting, and pagination controls in the URL", () => {
@@ -36,4 +36,15 @@ describe("devotional landing", () => {
     expect(screen.queryByRole("region", { name: "Featured devotional" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Earlier teaching/ })).toBeInTheDocument();
   });
+});
+
+it("stores language selection in the URL and resets pagination", () => {
+  open();
+  fireEvent.click(screen.getByRole("button", { name: "Page 2" }));
+  fireEvent.click(screen.getByRole("button", { name: "TL (Tagalog)" }));
+  expect(screen.getByLabelText("Landing URL")).toHaveTextContent("lang=tl");
+  expect(screen.getByLabelText("Landing URL")).not.toHaveTextContent("page=");
+  expect(screen.getByRole("link", { name: /Earlier teaching/ })).toHaveAttribute("href", "/devotionals/earlier?lang=tl");
+  fireEvent.click(screen.getByRole("button", { name: "Worship" }));
+  expect(screen.getByLabelText("Landing URL")).toHaveTextContent("lang=tl");
 });

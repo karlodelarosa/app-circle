@@ -21,3 +21,10 @@ describe("main devotional scripture", () => {
     expect(await screen.findByText("Keep my commands.")).toBeInTheDocument();
   });
 });
+
+it("loads the Tagalog scripture translation for a Tagalog devotional", async () => {
+  vi.mocked(loadBiblePassage).mockResolvedValue({ blocks: [], notes: [], copyright: "Attribution" });
+  render(<DevotionalScripture reference={reference} language="tl" />);
+  expect(await screen.findByText("ASD · Tagalog")).toBeInTheDocument();
+  expect(loadBiblePassage).toHaveBeenCalledWith("asd", "JHN", 14, 15, 17, expect.any(AbortSignal));
+});

@@ -12,7 +12,12 @@ export interface DevotionalCategory {
   _id: string; name: string; slug: { current: string }; description?: string; coverImage?: DevotionalImage;
 }
 export type RichText = Array<PortableTextBlock | (DevotionalImage & { _type: "image"; _key: string }) | { _type: "reference"; _key: string; image?: DevotionalImage }> | string | null;
+export type DevotionalLanguage = "en" | "tl";
+export const devotionalLanguage = (value?: string | null): DevotionalLanguage => value === "tl" ? "tl" : "en";
+
 export interface Devotional {
+  language?: DevotionalLanguage;
+  translations?: Array<{ language: DevotionalLanguage; slug: { current: string } }> | null;
   _id: string; title: string; slug: { current: string }; devotionalDate: string;
   summary?: RichText; content?: RichText; prayerGuide?: RichText;
   coverImage?: DevotionalImage; category?: DevotionalCategory;
@@ -31,7 +36,7 @@ export function devotionalImageUrl(image?: DevotionalImage, width = 1200) {
   catch { return undefined; }
 }
 
-export async function loadDevotionals(params: { date?: string; category?: string; slug?: string; view?: "library" | "today"; q?: string; sort?: string; page?: string } = {}, signal?: AbortSignal): Promise<DevotionalResponse> {
+export async function loadDevotionals(params: { lang?: DevotionalLanguage; date?: string; category?: string; slug?: string; view?: "library" | "today"; q?: string; sort?: string; page?: string } = {}, signal?: AbortSignal): Promise<DevotionalResponse> {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) if (value) query.set(key, value);
   const response = await fetch(`/api/devotionals?${query}`, { signal });

@@ -148,7 +148,7 @@ export class DevotionalFacebookPublisher {
       // matches to detect ambiguity, and omit heavy content/image payloads.
       readings = await querySanity<Devotional[]>(this.env,
         `${DAILY_DEVOTIONS_QUERY}{_id,title,slug,devotionalDate,summary,mainScripture}`,
-        { date, categorySlug: category });
+        { date, categorySlug: category, language: "en" });
       if (!Array.isArray(readings) || readings.some(r => !r || r.devotionalDate !== date || typeof r._id !== "string" || !r._id || typeof r.title !== "string" || !r.title || typeof r.slug?.current !== "string" || !/^[A-Za-z0-9-]{1,200}$/.test(r.slug.current))) throw new Error("Invalid CMS response");
     } catch { return finish({ category, status: "cms_error" }); }
     if (!readings.length) return finish({ category, status: "no_devotional" });

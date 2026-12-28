@@ -400,6 +400,8 @@ function devotionalUnavailable() {
 
 async function loadPublicDevotional(slug: string | null, request: Request, env: WorkerEnv) {
   const endpoint = new URL("/api/devotionals", request.url);
+  const language = new URL(request.url).searchParams.get("lang");
+  if (language !== null) endpoint.searchParams.set("lang", language);
   if (slug) endpoint.searchParams.set("slug", slug);
   else endpoint.searchParams.set("view", "today");
   const response = await handleDevotionals(new Request(endpoint), env);
@@ -441,14 +443,18 @@ async function devotionalHtml(request: Request, env: WorkerEnv) {
   if (!reading) return null;
 
   canonical.pathname = today ? "/devotion/today" : `/devotionals/${encodeURIComponent(reading.slug.current)}`;
+  const language = reading.language === "tl" ? "tl" : "en";
+  const explicitLanguage = canonical.searchParams.has("lang");
   canonical.search = "";
+  if (explicitLanguage || language === "tl") canonical.searchParams.set("lang", language);
   canonical.hash = "";
   const socialUrl = new URL(canonical);
   if (!today) socialUrl.searchParams.set("share", DEVOTIONAL_SHARE_PREVIEW_VERSION);
-  const title = devotionalPreviewTitle(reading.title);
-  const description = (devotionalSummaryText(reading.summary) || "A daily devotional to read, reflect, and grow together.").slice(0, 220);
+  const title = devotionalPreviewTitle(reading.title, language);
+  const description = (devotionalSummaryText(reading.summary) || (language === "tl" ? "Isang pang-araw-araw na debosyon upang magbasa, magnilay, at sama-samang lumago." : "A daily devotional to read, reflect, and grow together.")).slice(0, 220);
   const image = new URL(devotionalImageRoute, canonical);
   image.searchParams.set("slug", reading.slug.current);
+  if (explicitLanguage || language === "tl") image.searchParams.set("lang", language);
   image.searchParams.set("v", DEVOTIONAL_SHARE_PREVIEW_VERSION);
   const metadata = `
     <link rel="canonical" href="${escapeHtml(canonical.href)}" />

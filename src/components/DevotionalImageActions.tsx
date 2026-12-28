@@ -1,22 +1,23 @@
 import { useEffect, useState } from "react";
 import { Download, ImagePlus } from "lucide-react";
-import type { Devotional } from "../services/devotionals";
+import { devotionalLanguage, type Devotional } from "../services/devotionals";
 import { DEVOTIONAL_SHARE_PREVIEW_VERSION } from "../lib/sharePreview";
 
 export function DevotionalImageActions({ reading }: { reading: Devotional }) {
   const [attempt, setAttempt] = useState(0);
-  const [image, setImage] = useState<{ slug: string; file: File; href: string } | null>(null);
+  const [image, setImage] = useState<{ slug: string; language: string; file: File; href: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [notice, setNotice] = useState<{ error?: boolean; text: string } | null>(null);
   const slug = reading.slug.current;
+  const language = devotionalLanguage(reading.language);
   useEffect(() => {
     const controller = new AbortController();
     let href: string | undefined;
     setImage(null); setFailed(false); setNotice(null);
     void (async () => {
       try {
-        const params = new URLSearchParams({ slug, v: DEVOTIONAL_SHARE_PREVIEW_VERSION });
+        const params = new URLSearchParams({ slug, lang: language, v: DEVOTIONAL_SHARE_PREVIEW_VERSION });
         const response = await fetch(`/__share/devotional-image?${params}`, { signal: controller.signal });
         if (!response.ok) throw new Error("Image unavailable");
         const blob = await response.blob();
@@ -24,12 +25,12 @@ export function DevotionalImageActions({ reading }: { reading: Devotional }) {
         if (controller.signal.aborted) return;
         const file = new File([blob], `${slug.replace(/[^a-zA-Z0-9_-]/g, "-") || "devotional"}.jpg`, { type: "image/jpeg" });
         href = URL.createObjectURL(file);
-        setImage({ slug, file, href });
+        setImage({ slug, language, file, href });
       } catch { if (!controller.signal.aborted) setFailed(true); }
     })();
     return () => { controller.abort(); if (href) URL.revokeObjectURL(href); };
-  }, [slug, attempt]);
-  const ready = image?.slug === slug ? image : null;
+  }, [slug, language, attempt]);
+  const ready = image?.slug === slug && image.language === language ? image : null;
   const copyImage = async () => {
     if (!ready || sharing) return;
     setNotice(null);

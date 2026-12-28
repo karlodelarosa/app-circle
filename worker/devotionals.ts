@@ -15,6 +15,8 @@ export async function handleDevotionals(request: Request, env: DevotionalEnv): P
   });
   if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } });
   const params = new URL(request.url).searchParams;
+  const language = params.get("lang") ?? "en";
+  if (language !== "en" && language !== "tl") return json({ error: "Choose English or Tagalog." }, 400);
   const today = params.get("view") === "today";
   const date = today ? manilaDate() : params.get("date") || manilaDate();
   const slug = params.get("slug");
@@ -24,7 +26,7 @@ export async function handleDevotionals(request: Request, env: DevotionalEnv): P
     return json({ error: "Choose a valid reading date or topic." }, 400);
   }
   async function query(groq: string, values: Record<string, string | number> = {}) {
-    return querySanity(env, groq, values);
+    return querySanity(env, groq, { ...values, language });
   }
   try {
     if (today) {

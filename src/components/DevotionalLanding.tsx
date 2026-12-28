@@ -2,18 +2,19 @@ import { Fragment, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Church, HandHeart, Layers, Leaf, MoreHorizontal, Music2, Search, type LucideIcon } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toPlainText } from "@portabletext/react";
-import { devotionalImageUrl, type Devotional, type DevotionalResponse, type RichText } from "../services/devotionals";
+import { devotionalImageUrl, devotionalLanguage, type DevotionalLanguage, type Devotional, type DevotionalResponse, type RichText } from "../services/devotionals";
 import { manilaDate } from "../sanity/queries";
 import { formatDate } from "../lib/format";
+import { DevotionalLanguageSwitcher } from "./DevotionalLanguageSwitcher";
 import "./devotionals.css";
 
 const topicIcons: Record<string, LucideIcon> = { worship: Music2, discipleship: BookOpen, "christian-life": Layers, "christian-living": Layers, prayer: HandHeart, church: Church };
 const summaryText = (value?: RichText) => typeof value === "string" ? value : value ? toPlainText(value) : "";
 const dateLabel = (date: string) => formatDate(date, { month: "short", day: "numeric", year: "numeric" }, "Asia/Manila");
 
-function ReadingCard({ reading }: { reading: Devotional }) {
+function ReadingCard({ reading, language }: { reading: Devotional; language: DevotionalLanguage }) {
   const image = devotionalImageUrl(reading.coverImage, 700) || "/assets/devotional-table.webp";
-  return <Link to={`/devotionals/${encodeURIComponent(reading.slug.current)}`} className="devotional-library-card paper-panel group block h-full overflow-hidden transition-colors hover:border-sage">
+  return <Link to={`/devotionals/${encodeURIComponent(reading.slug.current)}?lang=${language}`} className="devotional-library-card paper-panel group block h-full overflow-hidden transition-colors hover:border-sage">
     <div className="relative"><img src={image} alt={reading.coverImage?.alt || ""} className="aspect-[8/3] w-full object-cover" loading="lazy" /><span className="absolute -bottom-3 left-5 rounded-full bg-parchment px-3 py-1 text-[11px] font-medium text-ink">{reading.category?.name || "Daily devotional"}</span></div>
     <div className="px-5 pb-5 pt-6"><h3 className="font-display text-2xl leading-tight group-hover:text-olive">{reading.title}</h3><p className="mt-2 flex items-center gap-2 text-xs"><CalendarDays size={13} aria-hidden="true" />{dateLabel(reading.devotionalDate)}</p>{summaryText(reading.summary) && <p className="mt-3 line-clamp-2 text-sm leading-6">{summaryText(reading.summary)}</p>}</div>
   </Link>;
@@ -21,6 +22,7 @@ function ReadingCard({ reading }: { reading: Devotional }) {
 
 export function DevotionalLanding({ result, loading, error, onRetry }: { result: DevotionalResponse | null; loading: boolean; error: string; onRetry: () => void }) {
   const [params, setParams] = useSearchParams();
+  const language = devotionalLanguage(params.get("lang"));
   const category = params.get("category") || "";
   const date = params.get("date") || manilaDate();
   const query = params.get("q") || "";
@@ -52,6 +54,7 @@ export function DevotionalLanding({ result, loading, error, onRetry }: { result:
   };
   return <div className="devotional-landing">
     <h1 className="sr-only">Devotionals</h1>
+    <div className="mb-4 flex justify-end"><DevotionalLanguageSwitcher language={language} onChange={(lang) => { setActiveFeature(0); update({ lang }); }} /></div>
     <header className="relative isolate w-full overflow-hidden pb-7 pt-1 sm:pb-9 mb-6 lg:mb-8">
       {feature && <section aria-label="Featured devotional" className="devotional-feature relative isolate overflow-hidden rounded-3xl bg-paper">
         <img src={devotionalImageUrl(feature.coverImage) || "/assets/devotional-table.webp"} alt={feature.coverImage?.alt || ""} className="absolute inset-0 -z-20 h-full w-full object-cover object-right" />
@@ -60,7 +63,7 @@ export function DevotionalLanding({ result, loading, error, onRetry }: { result:
           <p className="rounded-full border border-line/50 bg-paper/90 px-4 py-1.5 text-xs font-semibold">{date === manilaDate() ? "Today’s Devotional" : `Devotional · ${dateLabel(date)}`}</p>
           <h2 className="mt-3 max-w-xl font-display text-4xl leading-tight sm:text-5xl">{feature.title}</h2>
           {summaryText(feature.summary) && <p className="mt-3 max-w-md text-base leading-6 line-clamp-2">{summaryText(feature.summary)}</p>}
-          <Link to={date === manilaDate() && feature === featured[0] ? "/devotion/today" : `/devotionals/${encodeURIComponent(feature.slug.current)}`} className="primary-button mt-5">{date === manilaDate() ? "Read today’s devotional" : "Read devotional"}<ArrowRight size={17} aria-hidden="true" /></Link>
+          <Link to={date === manilaDate() && feature === featured[0] ? `/devotion/today?lang=${language}` : `/devotionals/${encodeURIComponent(feature.slug.current)}?lang=${language}`} className="primary-button mt-5">{date === manilaDate() ? "Read today’s devotional" : "Read devotional"}<ArrowRight size={17} aria-hidden="true" /></Link>
         </div>
       </section>}
     </header>
@@ -84,7 +87,7 @@ export function DevotionalLanding({ result, loading, error, onRetry }: { result:
       {loading && <p className="paper-panel px-6 py-8 text-muted" role="status">Loading devotionals…</p>}
       {error && <div className="paper-panel p-6" role="alert"><p>{error}</p><button className="secondary-button mt-4" onClick={onRetry}>Try again</button></div>}
       {!loading && !error && !result?.devotions.length && <div className="paper-panel p-8"><BookOpen className="mb-4 text-olive" aria-hidden="true" /><h3 className="font-display text-2xl">No devotional for this selection yet</h3><p className="mt-2 text-sm text-muted">Try another topic, reading date, or search.</p>{page > 1 && <button type="button" className="secondary-button mt-4" onClick={() => changePage(1)}>Back to first page</button>}</div>}
-      {!loading && !error && !!result?.devotions.length && <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{result.devotions.map((reading) => <ReadingCard key={reading._id} reading={reading} />)}</div>}
+      {!loading && !error && !!result?.devotions.length && <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{result.devotions.map((reading) => <ReadingCard key={reading._id} reading={reading} language={language} />)}</div>}
       {!loading && !error && totalPages > 1 && <nav aria-label="Devotional pages" className="mt-8 flex flex-wrap items-center justify-center gap-2"><button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => changePage(page - 1)} className="secondary-button h-11 w-11 p-0 disabled:opacity-40"><ArrowLeft size={16} aria-hidden="true" /></button>{pageNumbers.map((number, index) => <Fragment key={number}>{index > 0 && number - pageNumbers[index - 1] > 1 && <span className="px-2" aria-hidden="true">…</span>}<button type="button" aria-label={`Page ${number}`} aria-current={page === number ? "page" : undefined} className={`grid h-11 w-11 place-items-center rounded-xl text-sm ${page === number ? "bg-olive text-paper" : "hover:bg-sage/20"}`} onClick={() => changePage(number)}>{number}</button></Fragment>)}<button type="button" aria-label="Next page" disabled={page >= totalPages} onClick={() => changePage(page + 1)} className="secondary-button h-11 w-11 p-0 disabled:opacity-40"><ArrowRight size={16} aria-hidden="true" /></button></nav>}
     </section>
   </div>;

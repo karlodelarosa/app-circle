@@ -109,3 +109,20 @@ it.each([
   const response = await handleDevotionals(new Request("https://circles.test/api/devotionals?view=library"), {});
   expect(await response.json()).toMatchObject({ featured: [], devotions: featured });
 });
+
+it.each(["view=today", "slug=pag-asa", "view=library", "category=worship", "date=2026-12-22"])("filters %s by the requested CMS language", async (selection) => {
+  const upstream = vi.fn(async (url: URL) => Response.json({ result: url.searchParams.get("query")?.includes('"items"') ? { items: [], total: 0 } : [] }));
+  vi.stubGlobal("fetch", upstream);
+  expect((await handleDevotionals(new Request(`https://circles.test/api/devotionals?${selection}&lang=tl`), {})).status).toBe(200);
+  const calls = upstream.mock.calls.map(([url]) => url).filter(url => !url.searchParams.get("query")?.includes('devotionCategory'));
+  expect(calls.length).toBeGreaterThan(0);
+  for (const url of calls) {
+    expect(url.searchParams.get("$language")).toBe('"tl"');
+    expect(url.searchParams.get("query")).toContain('coalesce(language, "en") == $language');
+  }
+});
+it("rejects unsupported languages before querying the CMS", async () => {
+  const upstream = vi.fn(); vi.stubGlobal("fetch", upstream);
+  expect((await handleDevotionals(new Request("https://circles.test/api/devotionals?lang=fr"), {})).status).toBe(400);
+  expect(upstream).not.toHaveBeenCalled();
+});

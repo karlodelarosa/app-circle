@@ -131,3 +131,16 @@ it("bypasses old edge-cached HTML for the daily URL while keeping specific-readi
   expect(await specific.text()).toBe("yesterday's cached preview");
   expect(match).toHaveBeenCalledTimes(1);
 });
+
+it.each(["/devotion/today?lang=tl", "/devotionals/pag-asa?lang=tl&share=4"])("keeps Tagalog selection in initial metadata and thumbnail queries for %s", async (path) => {
+  const tagalog = { ...reading, language: "tl", slug: { current: "pag-asa" }, title: "Pag-asa", summary: "Magtiwala sa Diyos." };
+  const upstream = vi.fn(async (_url: URL) => Response.json({ result: path.startsWith("/devotion/today") ? [tagalog] : tagalog }));
+  vi.stubGlobal("fetch", upstream);
+  const response = await handleRequest(new Request(`https://circles.test${path}`), { ASSETS: { fetch: async () => new Response(shell) } });
+  const html = new DOMParser().parseFromString(await response.text(), "text/html");
+  expect(html.title).toBe("Debosyon Ngayon: Pag-asa | Circles by ELGC");
+  expect(new URL(html.querySelector('meta[property="og:url"]')!.getAttribute("content")!).searchParams.get("lang")).toBe("tl");
+  expect(new URL(html.querySelector('link[rel="canonical"]')!.getAttribute("href")!).searchParams.get("lang")).toBe("tl");
+  expect(new URL(html.querySelector('meta[property="og:image"]')!.getAttribute("content")!).searchParams.get("lang")).toBe("tl");
+  expect(upstream.mock.calls[0][0].searchParams.get("$language")).toBe('"tl"');
+});

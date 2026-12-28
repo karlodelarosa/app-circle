@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Preserve English or Tagalog in devotional URLs, browsing, and shared previews. Localize copied Tagalog share messages and load Tagalog scripture passages.
+
 ## 0.7.1 — 2026-12-24
 
 - Replace native image sharing with Copy share image. Use icon-only image controls with descriptive tooltips and keep the download fallback.

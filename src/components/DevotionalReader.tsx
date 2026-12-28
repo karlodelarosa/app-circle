@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { ArrowRight, BookOpen, CalendarDays, Check, Copy, ChevronDown, ChevronRight, HandHeart, Link2, List, MessageCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { PortableTextBlock } from "@portabletext/react";
-import { devotionalImageUrl, type Devotional, type ScriptureReference } from "../services/devotionals";
+import { devotionalImageUrl, devotionalLanguage, type DevotionalLanguage, type Devotional, type ScriptureReference } from "../services/devotionals";
 import { scriptureBookNames } from "../sanity/scriptureBooks";
 import { manilaDate } from "../sanity/queries";
 import { devotionalShareMessage, devotionalShareUrl, todayDevotionalUrl } from "../lib/devotionalShare";
@@ -32,7 +32,7 @@ function PrayerLandscape() {
   </svg>;
 }
 
-export function DevotionalReader({ reading, today: isToday = false }: { reading: Devotional; today?: boolean }) {
+export function DevotionalReader({ reading, today: isToday = false, language = devotionalLanguage(reading.language) }: { reading: Devotional; today?: boolean; language?: DevotionalLanguage }) {
   const [sectionsOpen, setSectionsOpen] = useState(false);
   const sectionsButton = useRef<HTMLButtonElement>(null);
   const cover = devotionalImageUrl(reading.coverImage);
@@ -40,9 +40,9 @@ export function DevotionalReader({ reading, today: isToday = false }: { reading:
   const copyReading = async (kind: "link" | "message") => {
     try {
       const url = isToday
-        ? todayDevotionalUrl(window.location.origin)
-        : devotionalShareUrl(reading.slug.current, window.location.origin);
-      await copyText(kind === "message" ? devotionalShareMessage(reading, url) : url);
+        ? todayDevotionalUrl(window.location.origin, language)
+        : devotionalShareUrl(reading.slug.current, window.location.origin, language);
+      await copyText(kind === "message" ? devotionalShareMessage({ ...reading, language }, url) : url);
       setCopyState({ kind, status: "copied" });
     } catch { setCopyState({ kind, status: "error" }); }
   };
@@ -64,7 +64,7 @@ export function DevotionalReader({ reading, today: isToday = false }: { reading:
   ];
   const today = manilaDate();
 
-  return <article className="devotional-detail grid items-start gap-6 pb-10 xl:grid-cols-[minmax(0,2.05fr)_minmax(18rem,1fr)]">
+  return <article lang={language} className="devotional-detail grid items-start gap-6 pb-10 xl:grid-cols-[minmax(0,2.05fr)_minmax(18rem,1fr)]">
     <div className="devotional-reader-main min-w-0">
       <header className="relative isolate overflow-hidden rounded-3xl bg-olive text-paper">
         {cover && <img src={cover} alt={reading.coverImage?.alt || ""} className="absolute inset-0 -z-20 h-full w-full object-cover" />}
@@ -78,7 +78,7 @@ export function DevotionalReader({ reading, today: isToday = false }: { reading:
           </button>
         </div>
         <div className="flex min-h-64 flex-col justify-end px-6 pb-6 pt-20 sm:min-h-[15.25rem] sm:px-8">
-          <p className="mb-3 self-start rounded-full bg-paper/20 px-4 py-1.5 text-sm font-medium">{reading.category?.name || "Daily devotional"}</p>
+          <p className="mb-3 self-start rounded-full bg-ink/30 px-4 py-1.5 text-sm font-medium">{reading.category?.name || "Daily devotional"}</p>
           <h1 className="font-display text-4xl font-semibold leading-tight sm:text-[2.65rem]">{reading.title}</h1>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
             <p className="flex items-center gap-2 text-sm"><CalendarDays size={17} aria-hidden="true" />{formatDate(reading.devotionalDate, { month: "long", day: "numeric", year: "numeric" }, "Asia/Manila")}</p>
@@ -86,7 +86,7 @@ export function DevotionalReader({ reading, today: isToday = false }: { reading:
           </div>
         </div>
       </header>
-      <div className="hidden sm:block"><DevotionalImageActions key={reading.slug.current} reading={reading} /></div>
+      <div className="hidden sm:block"><DevotionalImageActions key={reading.slug.current} reading={{ ...reading, language }} /></div>
       {copyState && <p role={copyState.status === "error" ? "alert" : "status"} className="mt-3 text-xs text-olive">{copyState.status === "copied" ? copyState.kind === "message" ? "Share message copied" : "Link copied" : `Could not copy ${copyState.kind === "message" ? "share message" : "link"}. Please try again.`}</p>}
       {reading.summary && <section aria-label="Summary" className="devotional-summary my-4 rounded-2xl border-l-4 border-olive bg-sage/15 px-6 py-4 italic sm:px-7"><DevotionalRichText value={reading.summary} /></section>}
       {sections.length > 0 && <div className="devotional-mobile-navigation relative mt-4 xl:hidden" onKeyDown={(event) => {
@@ -102,7 +102,7 @@ export function DevotionalReader({ reading, today: isToday = false }: { reading:
           }} className="flex min-h-11 items-center rounded-xl px-4 py-3 text-sm hover:bg-sage/20">{section.title}</a>)}
         </nav>
       </div>}
-      {reading.mainScripture && <DevotionalScripture reference={reading.mainScripture} />}
+      {reading.mainScripture && <DevotionalScripture reference={reading.mainScripture} language={language} />}
       <section aria-label="Devotional content" className="devotional-body mt-5"><h2 className="sr-only">Devotional content</h2><DevotionalRichText value={reading.content} /></section>
       {hasReflection && <section id="personal-reflection" aria-labelledby="personal-reflection-title" className="devotional-section paper-panel mt-9 overflow-hidden">
         <div className="flex items-center gap-3 border-b border-line p-5"><MessageCircle size={21} className="shrink-0 text-olive" aria-hidden="true" /><div><h2 id="personal-reflection-title" className="font-display text-2xl">Personal reflection</h2><p className="mt-1 text-xs text-muted">Pause and make room for an honest response.</p></div></div>
@@ -110,7 +110,7 @@ export function DevotionalReader({ reading, today: isToday = false }: { reading:
       </section>}
     </div>
     <aside aria-label="Reading companion" className="min-w-0 space-y-4 xl:sticky xl:top-24">
-      <Link to="/devotion/today" className="paper-panel devotional-companion-card flex items-center gap-4 px-6 py-4 hover:bg-sage/20"><CalendarDays size={24} className="shrink-0 text-olive" aria-hidden="true" /><span className="min-w-0 flex-1"><strong className="block font-display text-xl font-medium">Today’s devotional</strong><span className="mt-1 block text-xs text-muted">{formatDate(today, { month: "short", day: "numeric", year: "numeric", weekday: "short" }, "Asia/Manila")}</span></span><ArrowRight size={16} className="shrink-0 text-olive" aria-hidden="true" /></Link>
+      <Link to={`/devotion/today?lang=${language}`} className="paper-panel devotional-companion-card flex items-center gap-4 px-6 py-4 hover:bg-sage/20"><CalendarDays size={24} className="shrink-0 text-olive" aria-hidden="true" /><span className="min-w-0 flex-1"><strong className="block font-display text-xl font-medium">Today’s devotional</strong><span className="mt-1 block text-xs text-muted">{formatDate(today, { month: "short", day: "numeric", year: "numeric", weekday: "short" }, "Asia/Manila")}</span></span><ArrowRight size={16} className="shrink-0 text-olive" aria-hidden="true" /></Link>
       {sections.length > 0 && <nav aria-label="In this reading" className="paper-panel devotional-companion-card hidden px-6 py-4 xl:block">
         <h2 className="mb-3 flex items-center gap-4 font-display text-xl font-medium"><List size={20} className="text-olive" aria-hidden="true" />In this reading</h2>
         <ol className="devotional-section-links">{sections.map((section) => <li key={section.id}><a href={`#${encodeURIComponent(section.id)}`} className="relative flex min-h-9 items-center py-2 pl-7 text-sm leading-5 text-ink hover:text-olive"><span className="devotional-toc-dot absolute left-0 top-[.9rem] h-2.5 w-2.5 rounded-full bg-sage" aria-hidden="true" />{section.title}</a></li>)}</ol>
