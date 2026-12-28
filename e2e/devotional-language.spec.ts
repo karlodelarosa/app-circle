@@ -79,3 +79,21 @@ test("Tagalog devotional loads ASD verse 13 for the CMS's 2 Corinthians 13:14", 
   await expect(page.getByRole("status").filter({ hasText: "Share message copied" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Pangunahing Babasahin: 2 Corinthians 13:13");
 });
+
+test("the bare daily URL defaults to Tagalog on every visit", async ({ page }) => {
+  await mockReadingServices(page);
+  await page.route("**/api/devotionals?*", route => {
+    const language = new URL(route.request().url()).searchParams.get("lang");
+    return route.fulfill({ json: { date: "2026-12-28", categories: [], devotions: readings.filter(reading => reading.language === language) } });
+  });
+  await page.goto("/devotion/today");
+  await expect(page.getByRole("heading", { level: 1, name: "Lumakad kasama Niya" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "TL (Tagalog)", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "EN (English)", exact: true }).click();
+  await expect(page).toHaveURL(/lang=en$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Walk with Him" })).toBeVisible();
+  await page.goto("/devotion/today");
+  await expect(page.getByRole("heading", { level: 1, name: "Lumakad kasama Niya" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Lumakad kasama Niya" })).toBeVisible();
+});

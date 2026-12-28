@@ -161,3 +161,13 @@ it("uses the Circles default when neither image exists", async () => {
   await handleRequest(new Request("https://circles.test/__share/devotional-image?slug=faith-and-hope"), imageEnv);
   expect(new URL(imageEnv.ASSETS.fetch.mock.calls.at(-1)![0].url).pathname).toBe("/assets/circles-devotional-default.jpg");
 });
+
+it.each([["", "tl"], ["?lang=en", "en"]])("daily HTML defaults to Tagalog and honors explicit English (%s)", async (query, language) => {
+  const upstream = vi.fn(async (url: URL) => Response.json({ result: [{ ...reading, language: JSON.parse(url.searchParams.get("$language")!) }] }));
+  vi.stubGlobal("fetch", upstream);
+  const response = await handleRequest(new Request(`https://circles.test/devotion/today${query}`), { ASSETS: { fetch: async () => new Response(shell) } });
+  expect(response.status).toBe(200);
+  expect(upstream.mock.calls[0][0].searchParams.get("$language")).toBe(JSON.stringify(language));
+  const html = new DOMParser().parseFromString(await response.text(), "text/html");
+  expect(html.title).toContain(language === "tl" ? "Debosyon Ngayon" : "Today’s Devotional");
+});

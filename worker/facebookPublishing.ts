@@ -154,7 +154,7 @@ export class DevotionalFacebookPublisher {
     if (!readings.length) return finish({ category, status: "no_devotional" });
     if (readings.length > 1) return finish({ category, status: "multiple_devotionals" });
     const reading = readings[0];
-    const link = todayDevotionalUrl(origin);
+    const link = todayDevotionalUrl(origin, "en");
     let message: string;
     try { message = devotionalShareMessage(reading, link); }
     catch { return finish({ category, status: "cms_error" }); }

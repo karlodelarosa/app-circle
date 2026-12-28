@@ -17,7 +17,7 @@ Missing flags still default to disabled in code.
 - The publisher and daily reader reuse `devotionalShareMessage()` and
   `todayDevotionalUrl()` from `src/lib/devotionalShare.ts`. The post caption,
   attached link, and first comment all use the clean URL
-  `https://circles.elgchurch.com/devotion/today`. Caption punctuation, whitespace,
+  `https://circles.elgchurch.com/devotion/today?lang=en`. The bare daily URL now defaults to Tagalog; the English publisher uses an explicit language. Caption punctuation, whitespace,
   scripture ranges, and branding are preserved. Specific-reading URLs remain
   available for archives.
 - Meta receives `message`, `link`, and `published: true` at
@@ -217,7 +217,7 @@ The dry run includes `commentMessage` and `commentEnabled`. The preview is:
 
 ```text
 📖 Read the full devotional in Circles:
-https://circles.elgchurch.com/devotion/today
+https://circles.elgchurch.com/devotion/today?lang=en
 
 Follow ELGC:
 Instagram: https://www.instagram.com/elgc.official/

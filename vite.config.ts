@@ -64,7 +64,8 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           navigateFallback: "/index.html",
-          navigateFallbackDenylist: [/^\/api\//],
+          // Daily navigation must fetch current HTML rather than a precached app shell.
+          navigateFallbackDenylist: [/^\/api\//, /^\/devotion\/today(?:[/?]|$)/],
           globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2}"],
         },
       }),

@@ -400,7 +400,7 @@ function devotionalUnavailable() {
 
 async function loadPublicDevotional(slug: string | null, request: Request, env: WorkerEnv) {
   const endpoint = new URL("/api/devotionals", request.url);
-  const language = new URL(request.url).searchParams.get("lang");
+  const language = new URL(request.url).searchParams.get("lang") ?? (slug ? null : "tl");
   if (language !== null) endpoint.searchParams.set("lang", language);
   if (slug) endpoint.searchParams.set("slug", slug);
   else endpoint.searchParams.set("view", "today");

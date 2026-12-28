@@ -121,9 +121,9 @@ it("opens today's short URL as a reader using the Manila date and copies the sho
   vi.mocked(loadDevotionals).mockResolvedValue({ date: "2026-12-24", devotions: [reading], categories: [] });
   open("/devotion/today?date=2000-01-01");
   expect(await screen.findByRole("heading", { level: 1, name: "Walk with Him" })).toBeInTheDocument();
-  expect(loadDevotionals).toHaveBeenCalledWith({ view: "today", lang: "en" }, expect.any(AbortSignal));
+  expect(loadDevotionals).toHaveBeenCalledWith({ view: "today", lang: "tl" }, expect.any(AbortSignal));
   fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
-  await waitFor(() => expect(copyText).toHaveBeenCalledWith(`${window.location.origin}/devotion/today?lang=en`));
+  await waitFor(() => expect(copyText).toHaveBeenCalledWith(`${window.location.origin}/devotion/today?lang=tl`));
 });
 
 it("shows an empty reader when no devotional is published today", async () => {
