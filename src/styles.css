@@ -417,9 +417,11 @@
   .home-page .community-feed-challenge { order: -3; }
   .home-page .community-feed-composer { order: -2; margin-bottom: 12px; }
   .home-page .community-feed-heading { margin: 0; flex-wrap: nowrap; gap: 4px; }
-  .home-page .community-feed-heading h1 { font-size: clamp(22px, 5.7vw, 28px); white-space: nowrap; }
-  .home-page .community-feed-heading select { font-size: 12px; color: #373930; max-width: 112px; padding-left: 0; }
-  .home-page .community-feed-heading button { width: 32px; color: #373930; }
+  .home-page .community-feed-heading h1 { flex-shrink: 0; font-size: clamp(22px, 5.7vw, 28px); white-space: nowrap; }
+  /* The filter gives up width first, so wide fallback fonts cannot push search off screen. */
+  .home-page .community-feed-heading > div, .home-page .community-feed-heading label { min-width: 0; }
+  .home-page .community-feed-heading select { width: 100%; min-width: 0; font-size: 12px; color: #373930; max-width: 112px; text-overflow: ellipsis; padding-left: 0; padding-right: 12px; }
+  .home-page .community-feed-heading button { flex-shrink: 0; width: 32px; color: #373930; }
   .home-page .community-feed-heading button svg { width: 21px; height: 21px; }
   .home-challenge { margin-bottom: 12px; }
   .home-challenge .challenge-banner { min-height: 160px; border-radius: 21px; background: #fcf7ef; box-shadow: none; }

@@ -179,6 +179,11 @@ test("compact feed keeps its heading and posts close to the composer and expands
     expect((await gaps()).headingHeight).toBeLessThan(60);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
+  // Web fonts can fail to load, and fallback fonts are wider on some systems.
+  await page.setViewportSize({ width: 320, height: 900 });
+  const wideFont = await page.addStyleTag({ content: "* { font-family: Verdana, 'DejaVu Sans', sans-serif !important; letter-spacing: .03em !important; }" });
+  await expect.poll(() => page.getByRole("button", { name: "Open community search" }).evaluate((button) => button.getBoundingClientRect().right)).toBeLessThanOrEqual(320);
+  await wideFont.evaluate((style) => (style as HTMLStyleElement).remove());
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "/tmp/circles-feed-mobile.png" });
   await input.fill("A thought to finish later");
