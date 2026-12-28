@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Load the ASD equivalent of English-numbered 2 Corinthians 13:14 in Tagalog devotionals, with matching scripture links, share references, and a verse-numbering note.
+
 - Restore today’s English and Tagalog devotionals by matching daily selection to the Foundations category.
 
 - Fall back from devotional covers to category artwork, then the branded Circles image across cards, the reader, and social sharing.

@@ -3,7 +3,7 @@ import { ArrowRight, BookOpen, CalendarDays, Check, Copy, ChevronDown, ChevronRi
 import { Link } from "react-router-dom";
 import type { PortableTextBlock } from "@portabletext/react";
 import { devotionalLanguage, type DevotionalLanguage, type Devotional, type ScriptureReference } from "../services/devotionals";
-import { scriptureBookNames } from "../sanity/scriptureBooks";
+import { devotionalScriptureReference, scriptureReferenceLabel } from "../lib/devotionalScripture";
 import { manilaDate } from "../sanity/queries";
 import { devotionalShareMessage, devotionalShareUrl, todayDevotionalUrl } from "../lib/devotionalShare";
 import { copyText } from "../lib/share";
@@ -14,9 +14,10 @@ import { DevotionalScripture } from "./DevotionalScripture";
 import { DevotionalRichText } from "./DevotionalRichText";
 import "./devotionals.css";
 
-function ScriptureLink({ reference, light = false, row = false }: { reference: ScriptureReference; light?: boolean; row?: boolean }) {
-  const label = `${scriptureBookNames[reference.book] || reference.book} ${reference.chapter}:${reference.verseStart}${reference.verseEnd && reference.verseEnd !== reference.verseStart ? `–${reference.verseEnd}` : ""}`;
-  return <Link className={`inline-flex min-h-11 items-center gap-3 text-sm ${row ? "w-full" : ""} ${light ? "text-paper" : "text-ink"}`} to={`/bible?book=${encodeURIComponent(reference.book)}&chapter=${reference.chapter}&verse=${reference.verseStart}${reference.verseEnd && reference.verseEnd !== reference.verseStart ? `-${reference.verseEnd}` : ""}`}>
+function ScriptureLink({ reference: originalReference, language, light = false, row = false }: { reference: ScriptureReference; language: DevotionalLanguage; light?: boolean; row?: boolean }) {
+  const reference = devotionalScriptureReference(originalReference, language);
+  const label = scriptureReferenceLabel(reference);
+  return <Link className={`inline-flex min-h-11 items-center gap-3 text-sm ${row ? "w-full" : ""} ${light ? "text-paper" : "text-ink"}`} to={`/bible?book=${encodeURIComponent(reference.book)}&chapter=${reference.chapter}&verse=${reference.verseStart}${reference.verseEnd && reference.verseEnd !== reference.verseStart ? `-${reference.verseEnd}` : ""}${language === "tl" ? "&translation=asd" : ""}`}>
     <BookOpen size={row ? 18 : 19} className={`shrink-0 ${light ? "" : "text-olive"}`} aria-hidden="true" />
     <span className={`${row ? "flex-1" : ""} underline underline-offset-4`}>{label}</span>
     {row && <ChevronRight size={16} className="shrink-0 text-olive" aria-hidden="true" />}
@@ -82,7 +83,7 @@ export function DevotionalReader({ reading, today: isToday = false, language = d
           <h1 className="font-display text-4xl font-semibold leading-tight sm:text-[2.65rem]">{reading.title}</h1>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
             <p className="flex items-center gap-2 text-sm"><CalendarDays size={17} aria-hidden="true" />{formatDate(reading.devotionalDate, { month: "long", day: "numeric", year: "numeric" }, "Asia/Manila")}</p>
-            {reading.mainScripture && <a href="#main-reading" className="inline-flex min-h-11 items-center gap-3 text-sm text-paper"><BookOpen size={19} aria-hidden="true" /><span className="underline underline-offset-4">{`${scriptureBookNames[reading.mainScripture.book] || reading.mainScripture.book} ${reading.mainScripture.chapter}:${reading.mainScripture.verseStart}${reading.mainScripture.verseEnd && reading.mainScripture.verseEnd !== reading.mainScripture.verseStart ? `–${reading.mainScripture.verseEnd}` : ""}`}</span></a>}
+            {reading.mainScripture && <a href="#main-reading" className="inline-flex min-h-11 items-center gap-3 text-sm text-paper"><BookOpen size={19} aria-hidden="true" /><span className="underline underline-offset-4">{scriptureReferenceLabel(devotionalScriptureReference(reading.mainScripture, language))}</span></a>}
           </div>
         </div>
       </header>
@@ -123,7 +124,7 @@ export function DevotionalReader({ reading, today: isToday = false, language = d
       {hasFurtherReading && <section id="further-reading" aria-labelledby="further-reading-title" className="devotional-section paper-panel devotional-companion-card px-6 py-4">
         <h2 id="further-reading-title" className="flex items-center gap-4 font-display text-2xl font-medium"><BookOpen size={23} className="shrink-0 text-olive" aria-hidden="true" />Further Reading</h2>
         <p className="mb-2 mt-2 text-xs leading-5 text-muted">Companion scriptures for this devotional.</p>
-        <ul className="divide-y divide-line">{reading.companionScriptures?.map((reference, index) => <li key={index} className="py-1"><ScriptureLink reference={reference} row /></li>)}</ul>
+        <ul className="divide-y divide-line">{reading.companionScriptures?.map((reference, index) => <li key={index} className="py-1"><ScriptureLink reference={reference} language={language} row /></li>)}</ul>
       </section>}
     </aside>
   </article>;

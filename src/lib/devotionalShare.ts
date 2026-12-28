@@ -1,4 +1,4 @@
-import { scriptureBookNames } from "../sanity/scriptureBooks";
+import { devotionalScriptureReference, scriptureReferenceLabel } from "./devotionalScripture";
 import type { Devotional, DevotionalLanguage, RichText } from "../services/devotionals";
 import { DEVOTIONAL_SHARE_PREVIEW_VERSION } from "./sharePreview";
 
@@ -30,9 +30,9 @@ export function devotionalPreviewTitle(title: string, language?: DevotionalLangu
 export function devotionalShareMessage(reading: Pick<Devotional, "title" | "summary" | "mainScripture" | "language">, url: string): string {
   const tagalog = reading.language === "tl";
   const summary = devotionalSummaryText(reading.summary) || (tagalog ? "Maglaan ng sandali upang magbasa, magnilay, at manalangin." : "Take a moment to read, reflect, and pray.");
-  const reference = reading.mainScripture;
+  const reference = reading.mainScripture ? devotionalScriptureReference(reading.mainScripture, reading.language) : undefined;
   const mainReading = reference
-    ? `${tagalog ? "Pangunahing Babasahin" : "Main Reading"}: ${scriptureBookNames[reference.book] || reference.book} ${reference.chapter}:${reference.verseStart}${reference.verseEnd && reference.verseEnd !== reference.verseStart ? `–${reference.verseEnd}` : ""}\n\n`
+    ? `${tagalog ? "Pangunahing Babasahin" : "Main Reading"}: ${scriptureReferenceLabel(reference)}\n\n`
     : "";
   return `${tagalog ? "Debosyon Ngayon" : "Today’s Devotional"}:\n${reading.title}\n\n${mainReading}${summary}\n\n${tagalog ? "Basahin ang debosyon ngayon" : "Read today’s devotional"}:\n${url}\n\nCircles by ELGC`;
 }

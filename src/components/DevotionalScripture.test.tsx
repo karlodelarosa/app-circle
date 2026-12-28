@@ -28,3 +28,12 @@ it("loads the Tagalog scripture translation for a Tagalog devotional", async () 
   expect(await screen.findByText("ASD · Tagalog")).toBeInTheDocument();
   expect(loadBiblePassage).toHaveBeenCalledWith("asd", "JHN", 14, 15, 17, expect.any(AbortSignal));
 });
+
+it("loads the ASD equivalent of the CMS's English-numbered 2 Corinthians 13:14", async () => {
+  vi.mocked(loadBiblePassage).mockResolvedValue({ blocks: [{ type: "verse", number: 13, text: "Tagalog benediction" }], notes: [], copyright: "ASD attribution" });
+  render(<DevotionalScripture reference={{ book: "2CO", chapter: 13, verseStart: 14 }} language="tl" />);
+  expect(await screen.findByText("Tagalog benediction")).toBeInTheDocument();
+  expect(loadBiblePassage).toHaveBeenCalledWith("asd", "2CO", 13, 13, undefined, expect.any(AbortSignal));
+  expect(screen.getByRole("heading", { name: "2 Corinthians 13:13" })).toBeInTheDocument();
+  expect(screen.getByText(/ASD uses different verse numbering/)).toHaveTextContent("2 Corinthians 13:14");
+});

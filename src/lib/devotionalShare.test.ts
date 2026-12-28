@@ -52,3 +52,8 @@ it("writes Tagalog share invitations and fallback summaries", () => {
   expect(message).toContain("Basahin ang debosyon ngayon:\nhttps://circles.test/devotion/today?lang=tl");
   expect(message).not.toContain("Today’s Devotional");
 });
+
+it("shares the matching ASD verse number for Tagalog devotional references", () => {
+  const message = devotionalShareMessage({ title: "Pagpapala", language: "tl", mainScripture: { book: "2CO", chapter: 13, verseStart: 14 } }, "https://circles.test/devotion/today?lang=tl");
+  expect(message).toContain("Pangunahing Babasahin: 2 Corinthians 13:13");
+});

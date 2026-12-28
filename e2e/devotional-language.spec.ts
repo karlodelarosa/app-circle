@@ -56,3 +56,26 @@ test("language survives browsing, reloads, copied shares, and daily navigation",
   await expect(page.getByRole("button", { name: "TL (Tagalog)", exact: true })).toHaveAttribute("aria-pressed", "true");
   expect(errors).toEqual([]);
 });
+
+test("Tagalog devotional loads ASD verse 13 for the CMS's 2 Corinthians 13:14", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await mockReadingServices(page);
+  const reference = { book: "2CO", chapter: 13, verseStart: 14 };
+  await page.route("**/api/devotionals?*", route => route.fulfill({ json: {
+    date: "2026-12-28", categories: [], devotions: [{ ...readings[1], mainScripture: reference, companionScriptures: [reference] }],
+  } }));
+  // Match the real ASD chapter: there is no verse 14; verses 12–13 are merged.
+  await page.route("https://bible.helloao.org/api/tgl_bib/2CO/13.json", route => route.fulfill({ json: { chapter: {
+    content: Array.from({ length: 13 }, (_, index) => ({ type: "verse", number: index + 1, content: [`ASD test verse ${index + 1}.`] })),
+  } } }));
+  await page.goto("/devotion/today?lang=tl");
+  const scripture = page.getByRole("region", { name: "2 Corinthians 13:13", exact: true });
+  await expect(scripture).toContainText("ASD test verse 13.");
+  await expect(scripture.locator("sup")).toHaveText(["13"]);
+  await expect(scripture).toContainText("2 Corinthians 13:14 corresponds to 2 Corinthians 13:13");
+  await expect(scripture.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Further Reading", exact: true }).getByRole("link", { name: "2 Corinthians 13:13" })).toHaveAttribute("href", "/bible?book=2CO&chapter=13&verse=13&translation=asd");
+  await page.getByRole("button", { name: "Copy share message", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Share message copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Pangunahing Babasahin: 2 Corinthians 13:13");
+});
