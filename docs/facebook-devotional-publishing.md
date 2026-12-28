@@ -11,7 +11,7 @@ Missing flags still default to disabled in code.
 - Daily trigger: `0 22 * * *` UTC, **6:00 AM Asia/Manila** the following calendar day.
   The existing `17 * * * *` cleanup cron continues independently.
 - The existing Sanity exact-date query runs with `perspective=published`, then
-  filters the resolved category by slug. Default: **Worship**, slug `worship`.
+  filters the resolved category by slug. Default: **Foundations**, slug `foundations`.
   Zero matches skips; two or more matches skips with a warning. There is no
   previous-day fallback. A late trigger from a previous Manila day is skipped.
 - The publisher and daily reader reuse `devotionalShareMessage()` and
@@ -98,7 +98,7 @@ Cloudflare configuration, but do not publish a Facebook post.
 
 1. In `wrangler.jsonc`, retain `FACEBOOK_PUBLISHING_ENABLED: "false"`. Set
    `FACEBOOK_DEVOTIONAL_CATEGORY_SLUG` to the category's actual Sanity slug
-   (`worship` by default), and verify `FACEBOOK_PUBLISH_ORIGIN` is the public
+   (`foundations` by default), and verify `FACEBOOK_PUBLISH_ORIGIN` is the public
    Circles origin. Keep `FACEBOOK_GRAPH_API_VERSION` on a supported version
    (default `v27.0`). Do not change the existing cleanup trigger.
 2. Use the interactive secret prompts; do not append secret values to commands:
@@ -363,7 +363,7 @@ changes are needed for this display-name change.
 
 The public daily API (`/api/devotionals?view=today`), server-rendered share preview,
 reader, and publisher now share the exact-date, configured-category query. The
-category remains `FACEBOOK_DEVOTIONAL_CATEGORY_SLUG` (default `worship`). Multiple
+category remains `FACEBOOK_DEVOTIONAL_CATEGORY_SLUG` (default `foundations`). Multiple
 matches block daily selection; missing content never falls back to another date
 or topic. Today's featured carousel prioritizes the same unique daily reading; if that
 selection is missing or ambiguous, other readings remain in the library without

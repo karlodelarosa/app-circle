@@ -9,7 +9,7 @@
     "FACEBOOK_COMMENT_ENABLED": "true",
     "FACEBOOK_INSTAGRAM_URL": "https://www.instagram.com/elgc.official/",
     "FACEBOOK_TIKTOK_URL": "https://www.tiktok.com/@elgchurch",
-    "FACEBOOK_DEVOTIONAL_CATEGORY_SLUG": "worship",
+    "FACEBOOK_DEVOTIONAL_CATEGORY_SLUG": "foundations",
     "FACEBOOK_GRAPH_API_VERSION": "v27.0",
     "FACEBOOK_PUBLISH_ORIGIN": "https://circles.elgchurch.com"
   },

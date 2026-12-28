@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { handleDevotionals } from "./devotionals";
 import { handleRequest } from "./index";
@@ -92,7 +93,7 @@ it("uses the configured daily category without falling back to an earlier readin
 it("puts the canonical daily reading first in today's featured carousel", async () => {
   const featured = [
     { _id: "another-topic", category: { slug: { current: "prayer" } } },
-    { _id: "daily-reading", category: { slug: { current: "worship" } } },
+    { _id: "daily-reading", category: { slug: { current: "foundations" } } },
   ];
   vi.stubGlobal("fetch", vi.fn(async (url: URL) => Response.json({ result: url.searchParams.get("query")?.includes('"items"')
     ? { items: featured, total: 2 } : url.searchParams.get("query")?.includes("devotionCategory") ? [] : featured })));
@@ -102,7 +103,7 @@ it("puts the canonical daily reading first in today's featured carousel", async 
 
 it.each([
   [{ _id: "other", category: { slug: { current: "prayer" } } }],
-  [{ _id: "one", category: { slug: { current: "worship" } } }, { _id: "two", category: { slug: { current: "worship" } } }],
+  [{ _id: "one", category: { slug: { current: "foundations" } } }, { _id: "two", category: { slug: { current: "foundations" } } }],
 ])("does not offer a misleading daily featured CTA without one canonical reading (%j)", async (...featured) => {
   vi.stubGlobal("fetch", vi.fn(async (url: URL) => Response.json({ result: url.searchParams.get("query")?.includes('"items"')
     ? { items: featured, total: featured.length } : url.searchParams.get("query")?.includes("devotionCategory") ? [] : featured })));
@@ -125,4 +126,16 @@ it("rejects unsupported languages before querying the CMS", async () => {
   const upstream = vi.fn(); vi.stubGlobal("fetch", upstream);
   expect((await handleDevotionals(new Request("https://circles.test/api/devotionals?lang=fr"), {})).status).toBe(400);
   expect(upstream).not.toHaveBeenCalled();
+});
+
+it.each(["en", "tl"])("production daily configuration selects today's Foundations reading in %s", async (language) => {
+  const { vars } = JSON.parse(readFileSync(`${process.cwd()}/wrangler.jsonc`, "utf8"));
+  const reading = { _id: `daily-${language}`, language, title: "Today's reading", devotionalDate: manilaDate(), category: { slug: { current: "foundations" } } };
+  vi.stubGlobal("fetch", vi.fn(async (url: URL) => Response.json({ result:
+    url.searchParams.get("$categorySlug") === JSON.stringify(reading.category.slug.current)
+      && url.searchParams.get("$language") === JSON.stringify(language) ? [reading] : [],
+  })));
+  const response = await handleDevotionals(new Request(`https://circles.test/api/devotionals?view=today&lang=${language}`), vars);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ devotions: [{ _id: `daily-${language}` }] });
 });

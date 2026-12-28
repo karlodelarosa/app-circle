@@ -42,7 +42,7 @@ describe("Facebook devotional publishing", () => {
   it("dry runs the exact daily message and memorable URL without Meta or writes", async () => {
     const { invoke, upstream, rows } = setup();
     const result = await invoke();
-    expect(result).toMatchObject({ status: "ready", date: "2026-12-24", category: "worship", link: "https://circles.elgchurch.com/devotion/today" });
+    expect(result).toMatchObject({ status: "ready", date: "2026-12-24", category: "foundations", link: "https://circles.elgchurch.com/devotion/today" });
     expect(result.message).toBe(devotionalShareMessage(reading, result.link));
     expect(upstream).toHaveBeenCalledTimes(1);
     expect(rows.size).toBe(0);
@@ -50,7 +50,7 @@ describe("Facebook devotional publishing", () => {
     const url = new URL(String(upstream.mock.calls[0][0]));
     expect(url.searchParams.get("perspective")).toBe("published");
     expect(url.searchParams.get("$date")).toBe('"2026-12-24"');
-    expect(url.searchParams.get("$categorySlug")).toBe('"worship"');
+    expect(url.searchParams.get("$categorySlug")).toBe('"foundations"');
     expect(url.searchParams.get("query")).toContain("devotionalDate == $date");
   });
   it("supports a configured category slug", async () => {
