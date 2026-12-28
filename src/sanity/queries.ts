@@ -14,32 +14,37 @@ export function manilaDate(now: Date = new Date()): string {
 const imageProjection = `{...image, alt, caption}`
 const richTextProjection = `[]{..., _type == "reference" => {"image": @->${imageProjection}}}`
 const devotionProjection = `{
-  _id, title, slug, devotionalDate, "language": coalesce(language, "en"),
-  "summary": coalesce(summaryRichText${richTextProjection}, summary),
-  "coverImage": coalesce(coverImageReference->${imageProjection}, coverImage),
+  _id, "language": $language,
+  "title": devotionalTitle[$language], "slug": slug[$language], devotionalDate,
+  "summary": summary[$language]${richTextProjection},
+  "coverImage": coverImageReference->${imageProjection},
   category->{_id, name, slug, description,
     "coverImage": coalesce(coverImageReference->${imageProjection}, coverImage)
   },
-  mainScripture, "content": content${richTextProjection}, reflectionQuestions,
-  "prayerGuide": prayerGuide${richTextProjection}, companionScriptures
+  "translations": [
+    {"language": "en", "slug": slug.en},
+    {"language": "tl", "slug": slug.tl}
+  ][defined(slug.current)],
+  mainScripture, "content": content[$language]${richTextProjection},
+  "reflectionQuestions": reflectionQuestions[$language],
+  "prayerGuide": prayerGuide[$language]${richTextProjection}, companionScriptures
 }`
 
+// Every query needs $language ('en' or 'tl') and omits devotionals not written in it.
 // Use perspective: 'published' on a production-dataset client for public consumers.
+export const inLanguage = `_type == "devotion" && defined(slug[$language].current)`
+
 export const DEVOTIONS_BY_DATE_QUERY = `*[
-  _type == "devotion" && coalesce(language, "en") == $language && devotionalDate == $date
-] | order(title asc, _id asc) ${devotionProjection}`
+  ${inLanguage} && devotionalDate == $date
+] | order(devotionalTitle[$language] asc, _id asc) ${devotionProjection}`
 
 export const DEVOTIONS_BY_CATEGORY_QUERY = `*[
-  _type == "devotion" && coalesce(language, "en") == $language && category->slug.current == $categorySlug && devotionalDate <= $date
+  ${inLanguage} && category->slug.current == $categorySlug && devotionalDate <= $date
 ] | order(devotionalDate desc, _id asc) ${devotionProjection}`
 
 export const DEVOTION_BY_SLUG_QUERY = `*[
-  _type == "devotion" && coalesce(language, "en") == $language && slug.current == $slug
-][0] ${devotionProjection} {
-  ...,
-  "translations": *[_type == "translation.metadata" && references(^._id)][0]
-    .translations[].value->{"language": coalesce(language, "en"), slug}[defined(slug.current)]
-}`
+  ${inLanguage} && slug[$language].current == $slug
+][0] ${devotionProjection}`
 
 // The public daily reader and Facebook publisher must select the same reading.
 export const DAILY_DEVOTIONS_QUERY = `${DEVOTIONS_BY_DATE_QUERY}[category.slug.current == $categorySlug][0...2]`

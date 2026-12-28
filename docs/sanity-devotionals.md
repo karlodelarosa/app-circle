@@ -4,9 +4,10 @@ Circles reads the existing ELGC CMS (`7nvpldws`, `production`) through
 `GET /api/devotionals`. It uses API version `2026-12-22`, the `published`
 perspective, and Sanity's API CDN. No Sanity content is created or modified.
 
-`src/sanity/queries.ts` is copied unchanged from
+`src/sanity/queries.ts` is copied from
 [elgc-content/src/queries.ts](https://github.com/karlodelarosa/elgc-content/blob/main/src/queries.ts).
-Keep it aligned with that source when the CMS changes. It supplies the Manila date
+Keep it aligned with that source when the CMS changes. Circles adds only the
+`translations` slugs, the exported language filter, and the daily query. It supplies the Manila date
 helper and date, category, and slug queries, including reusable-image projections.
 The endpoint adds a category-list query for topic navigation. The landing page
 uses `view=library` with `q`, `category`, `sort=newest|oldest`, and `page` filters.
@@ -107,9 +108,9 @@ Below 640px, copy link and copy share message stay in one compact row at the cov
 
 ### Devotional languages
 
-The public library has an compact globe/TL/EN language switcher on the library and reader. The URL is the source of truth: `?lang=en` selects English and `?lang=tl` selects Tagalog. This applies to `/devotionals`, `/devotionals/:slug`, `/devotion/today`, and `/api/devotionals`. Browsing, filters, pagination, reader navigation, and copied links preserve the selection. The bare `/devotion/today` URL defaults to Tagalog. Library and archived URLs without `lang` remain English; CMS documents without a language also count as English. Unsupported API language values return 400.
+The public library has an compact globe/TL/EN language switcher on the library and reader. The URL is the source of truth: `?lang=en` selects English and `?lang=tl` selects Tagalog. This applies to `/devotionals`, `/devotionals/:slug`, `/devotion/today`, and `/api/devotionals`. Browsing, filters, pagination, reader navigation, and copied links preserve the selection. The bare `/devotion/today` URL defaults to Tagalog. Library and archived URLs without `lang` remain English; Unsupported API language values return 400.
 
-For example, share `/devotion/today?lang=tl` for today's Tagalog reading or `/devotionals/<tagalog-slug>?lang=tl&share=5` for a specific reading. Each language uses its own published CMS documents and slugs. On a specific reading, the switcher follows the published translation slug from Sanity’s `translation.metadata`; it never invents a translated slug. Missing Tagalog content shows the empty state; it never falls back to an English reading. Daily selection and duplicate checks run within the selected language.
+For example, share `/devotion/today?lang=tl` for today's Tagalog reading or `/devotionals/<tagalog-slug>?lang=tl&share=5` for a specific reading. Each devotional is one CMS document whose `devotionalTitle`, `slug`, `summary`, `content`, `reflectionQuestions`, and `prayerGuide` fields hold `en` and `tl` values; the date, category, cover, and scriptures are shared. A devotional is available in a language only when that language has a slug. The CMS `title` is internal and never shown. On a specific reading, the switcher follows the other language’s slug from the same document; it never invents a translated slug. Missing Tagalog content shows the empty state; it never falls back to an English reading. Daily selection and duplicate checks run within the selected language.
 
 Copied share messages use the selected reading's title and summary, with translated headings, invitation, and fallback summary. Server-rendered social previews and thumbnail requests preserve the language too. Tagalog readings use ASD for the embedded scripture passage. The existing automated Facebook publisher continues to select English explicitly.
 

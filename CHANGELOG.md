@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Read English and Tagalog devotional text from the CMS’s localized fields within one document, including search, language switching, sharing, and Facebook publishing.
+
 - Correct source-map and tempy lockfile version metadata so Cloudflare’s npm 10 clean install succeeds.
 
 - Use each devotion’s permanent slug in copied share messages and automated Facebook captions, link previews, and follow-up comments; retain the daily quick link.

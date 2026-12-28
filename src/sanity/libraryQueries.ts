@@ -1,14 +1,16 @@
+import { inLanguage } from "./queries";
+
 // Landing-page cards only; detailed readings continue to use the CMS's queries.ts.
-const libraryFilter = `_type == "devotion" && coalesce(language, "en") == $language && devotionalDate <= $date
+const libraryFilter = `${inLanguage} && devotionalDate <= $date
   && ($categorySlug == "" || category->slug.current == $categorySlug)
-  && ($search == "" || title match $search || summary match $search || pt::text(summaryRichText) match $search)`;
+  && ($search == "" || devotionalTitle[$language] match $search || pt::text(summary[$language]) match $search)`;
 
 export function devotionalLibraryQuery(oldest: boolean) {
   return `{
     "items": *[${libraryFilter}] | order(devotionalDate ${oldest ? "asc" : "desc"}, _id asc) [$start...$end] {
-      _id, title, slug, devotionalDate, "language": coalesce(language, "en"),
-      "summary": coalesce(summaryRichText, summary),
-      "coverImage": coalesce(coverImageReference->{...image, alt, caption}, coverImage),
+      _id, "language": $language, "title": devotionalTitle[$language], "slug": slug[$language], devotionalDate,
+      "summary": summary[$language],
+      "coverImage": coverImageReference->{...image, alt, caption},
       category->{_id, name, slug,
         "coverImage": coalesce(coverImageReference->{...image, alt, caption}, coverImage)
       }

@@ -119,8 +119,19 @@ it.each(["view=today", "slug=pag-asa", "view=library", "category=worship", "date
   expect(calls.length).toBeGreaterThan(0);
   for (const url of calls) {
     expect(url.searchParams.get("$language")).toBe('"tl"');
-    expect(url.searchParams.get("query")).toContain('coalesce(language, "en") == $language');
+    const query = url.searchParams.get("query");
+    expect(query).toContain("defined(slug[$language].current)");
+    expect(query).toContain('"title": devotionalTitle[$language], "slug": slug[$language]');
+    expect(query).toContain('"summary": summary[$language]');
   }
+});
+it("matches archived slugs in the selected language and returns both language slugs", async () => {
+  const upstream = vi.fn(async (_url: URL) => Response.json({ result: null })); vi.stubGlobal("fetch", upstream);
+  await handleDevotionals(new Request("https://circles.test/api/devotionals?slug=pag-asa&lang=tl"), {});
+  const query = upstream.mock.calls[0][0].searchParams.get("query");
+  expect(query).toContain("slug[$language].current == $slug");
+  expect(query).toContain('{"language": "en", "slug": slug.en}');
+  expect(query).toContain('{"language": "tl", "slug": slug.tl}');
 });
 it("rejects unsupported languages before querying the CMS", async () => {
   const upstream = vi.fn(); vi.stubGlobal("fetch", upstream);
