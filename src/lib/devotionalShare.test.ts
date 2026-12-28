@@ -15,7 +15,7 @@ const summary: RichText = [
 
 describe("devotional share messages", () => {
   it("uses readable plain text from rich summaries and excludes images and marks", () => {
-    const url = "https://circles.elgchurch.com/devotionals/better-that-he-goes?share=4";
+    const url = "https://circles.elgchurch.com/devotionals/better-that-he-goes?share=5";
     expect(devotionalShareMessage({ title: "Better That He Goes", summary, mainScripture: { book: "JHN", chapter: 16, verseStart: 5, verseEnd: 7 } }, url)).toBe(
       `Today’s Devotional:\nBetter That He Goes\n\nMain Reading: John 16:5–7\n\nDiscover why Jesus said His departure was good. Walk with Him.\n\nRead today’s devotional:\n${url}\n\nCircles by ELGC`,
     );
@@ -42,7 +42,7 @@ it("uses the same clean daily URL for reader and publisher sharing", () => {
 it("keeps Tagalog in both daily and archived share URLs", async () => {
   const { devotionalShareUrl } = await import("./devotionalShare");
   expect(todayDevotionalUrl("https://circles.test", "tl")).toBe("https://circles.test/devotion/today?lang=tl");
-  expect(devotionalShareUrl("pag-asa", "https://circles.test", "tl")).toBe("https://circles.test/devotionals/pag-asa?lang=tl&share=4");
+  expect(devotionalShareUrl("pag-asa", "https://circles.test", "tl")).toBe("https://circles.test/devotionals/pag-asa?lang=tl&share=5");
 });
 it("writes Tagalog share invitations and fallback summaries", () => {
   const message = devotionalShareMessage({ title: "Pag-asa", language: "tl", mainScripture: { book: "JHN", chapter: 14, verseStart: 15 } }, "https://circles.test/devotion/today?lang=tl");

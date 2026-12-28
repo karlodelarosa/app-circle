@@ -48,3 +48,18 @@ it("stores language selection in the URL and resets pagination", () => {
   fireEvent.click(screen.getByRole("button", { name: "Worship" }));
   expect(screen.getByLabelText("Landing URL")).toHaveTextContent("lang=tl");
 });
+
+it.each([
+  { label: "devotional", coverImage: { asset: { _ref: "image-devotion-1200x630-jpg" } }, expected: "devotion-1200x630.jpg" },
+  { label: "category", coverImage: undefined, expected: "category-1200x630.jpg" },
+])("uses the $label image for featured and library cards", ({ coverImage, expected }) => {
+  const selected = { ...today, coverImage, category: { _id: "worship", name: "Worship", slug: { current: "worship" }, coverImage: { asset: { _ref: "image-category-1200x630-jpg" } } } };
+  open({ ...result, devotions: [selected], featured: [selected] });
+  for (const region of ["Featured devotional", "Latest devotionals"]) {
+    expect(screen.getByRole("region", { name: region }).querySelector("img")?.getAttribute("src")).toContain(expected);
+  }
+});
+it("uses the Circles default when neither devotional nor category has an image", () => {
+  open();
+  expect(screen.getByRole("region", { name: "Featured devotional" }).querySelector("img")).toHaveAttribute("src", "/assets/circles-devotional-default.jpg");
+});

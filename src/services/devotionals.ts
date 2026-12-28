@@ -29,6 +29,15 @@ export interface DevotionalResponse {
   featured?: Devotional[]; total?: number; page?: number; pageSize?: number;
 }
 
+export const DEFAULT_DEVOTIONAL_IMAGE = "/assets/circles-devotional-default.jpg";
+
+/** Keep thumbnail selection consistent in the app and server-generated shares. */
+export function devotionalCoverImages(reading: Pick<Devotional, "coverImage" | "category">): DevotionalImage[] {
+  return [reading.coverImage, reading.category?.coverImage].filter(
+    (image): image is DevotionalImage => !!image?.asset?._ref,
+  );
+}
+
 const imageBuilder = createImageUrlBuilder({ projectId: "7nvpldws", dataset: "production" });
 export function devotionalImageUrl(image?: DevotionalImage, width = 1200) {
   if (!image?.asset?._ref) return undefined;

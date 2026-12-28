@@ -2,9 +2,10 @@ import { Fragment, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Church, HandHeart, Layers, Leaf, MoreHorizontal, Music2, Search, type LucideIcon } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toPlainText } from "@portabletext/react";
-import { devotionalImageUrl, devotionalLanguage, type DevotionalLanguage, type Devotional, type DevotionalResponse, type RichText } from "../services/devotionals";
+import { devotionalLanguage, type DevotionalLanguage, type Devotional, type DevotionalResponse, type RichText } from "../services/devotionals";
 import { manilaDate } from "../sanity/queries";
 import { formatDate } from "../lib/format";
+import { DevotionalCover } from "./DevotionalCover";
 import { DevotionalLanguageSwitcher } from "./DevotionalLanguageSwitcher";
 import "./devotionals.css";
 
@@ -13,9 +14,8 @@ const summaryText = (value?: RichText) => typeof value === "string" ? value : va
 const dateLabel = (date: string) => formatDate(date, { month: "short", day: "numeric", year: "numeric" }, "Asia/Manila");
 
 function ReadingCard({ reading, language }: { reading: Devotional; language: DevotionalLanguage }) {
-  const image = devotionalImageUrl(reading.coverImage, 700) || "/assets/devotional-table.webp";
   return <Link to={`/devotionals/${encodeURIComponent(reading.slug.current)}?lang=${language}`} className="devotional-library-card paper-panel group block h-full overflow-hidden transition-colors hover:border-sage">
-    <div className="relative"><img src={image} alt={reading.coverImage?.alt || ""} className="aspect-[8/3] w-full object-cover" loading="lazy" /><span className="absolute -bottom-3 left-5 rounded-full bg-parchment px-3 py-1 text-[11px] font-medium text-ink">{reading.category?.name || "Daily devotional"}</span></div>
+    <div className="relative"><DevotionalCover reading={reading} width={700} className="aspect-[8/3] w-full object-cover" loading="lazy" /><span className="absolute -bottom-3 left-5 rounded-full bg-parchment px-3 py-1 text-[11px] font-medium text-ink">{reading.category?.name || "Daily devotional"}</span></div>
     <div className="px-5 pb-5 pt-6"><h3 className="font-display text-2xl leading-tight group-hover:text-olive">{reading.title}</h3><p className="mt-2 flex items-center gap-2 text-xs"><CalendarDays size={13} aria-hidden="true" />{dateLabel(reading.devotionalDate)}</p>{summaryText(reading.summary) && <p className="mt-3 line-clamp-2 text-sm leading-6">{summaryText(reading.summary)}</p>}</div>
   </Link>;
 }
@@ -57,7 +57,7 @@ export function DevotionalLanding({ result, loading, error, onRetry }: { result:
     <div className="mb-4 flex justify-end"><DevotionalLanguageSwitcher language={language} onChange={(lang) => { setActiveFeature(0); update({ lang }); }} /></div>
     <header className="relative isolate w-full overflow-hidden pb-7 pt-1 sm:pb-9 mb-6 lg:mb-8">
       {feature && <section aria-label="Featured devotional" className="devotional-feature relative isolate overflow-hidden rounded-3xl bg-paper">
-        <img src={devotionalImageUrl(feature.coverImage) || "/assets/devotional-table.webp"} alt={feature.coverImage?.alt || ""} className="absolute inset-0 -z-20 h-full w-full object-cover object-right" />
+        <DevotionalCover reading={feature} className="absolute inset-0 -z-20 h-full w-full object-cover object-right" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-parchment via-parchment/95 to-parchment/80 sm:from-10% sm:via-parchment/90 sm:via-35% sm:to-transparent sm:to-75%" />
         <div className="flex min-h-64 max-w-2xl flex-col items-start justify-center px-6 py-7 sm:min-h-[17rem] sm:px-10 sm:py-8">
           <p className="rounded-full border border-line/50 bg-paper/90 px-4 py-1.5 text-xs font-semibold">{date === manilaDate() ? "Today’s Devotional" : `Devotional · ${dateLabel(date)}`}</p>

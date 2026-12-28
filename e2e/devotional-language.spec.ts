@@ -34,7 +34,7 @@ test("language survives browsing, reloads, copied shares, and daily navigation",
   const message = await page.evaluate(() => navigator.clipboard.readText());
   expect(message).toContain("Debosyon Ngayon:\nLumakad kasama Niya");
   expect(message).toContain("Basahin ang debosyon ngayon:");
-  expect(message).toContain("/devotionals/lumakad-kasama-niya?lang=tl&share=4");
+  expect(message).toContain("/devotionals/lumakad-kasama-niya?lang=tl&share=5");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath("tagalog-devotional.png"), fullPage: true });
   await page.getByRole("button", { name: "EN (English)", exact: true }).click();

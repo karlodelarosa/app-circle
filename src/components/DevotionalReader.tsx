@@ -2,12 +2,13 @@ import { useRef, useState } from "react";
 import { ArrowRight, BookOpen, CalendarDays, Check, Copy, ChevronDown, ChevronRight, HandHeart, Link2, List, MessageCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { PortableTextBlock } from "@portabletext/react";
-import { devotionalImageUrl, devotionalLanguage, type DevotionalLanguage, type Devotional, type ScriptureReference } from "../services/devotionals";
+import { devotionalLanguage, type DevotionalLanguage, type Devotional, type ScriptureReference } from "../services/devotionals";
 import { scriptureBookNames } from "../sanity/scriptureBooks";
 import { manilaDate } from "../sanity/queries";
 import { devotionalShareMessage, devotionalShareUrl, todayDevotionalUrl } from "../lib/devotionalShare";
 import { copyText } from "../lib/share";
 import { formatDate } from "../lib/format";
+import { DevotionalCover } from "./DevotionalCover";
 import { DevotionalImageActions } from "./DevotionalImageActions";
 import { DevotionalScripture } from "./DevotionalScripture";
 import { DevotionalRichText } from "./DevotionalRichText";
@@ -35,7 +36,6 @@ function PrayerLandscape() {
 export function DevotionalReader({ reading, today: isToday = false, language = devotionalLanguage(reading.language) }: { reading: Devotional; today?: boolean; language?: DevotionalLanguage }) {
   const [sectionsOpen, setSectionsOpen] = useState(false);
   const sectionsButton = useRef<HTMLButtonElement>(null);
-  const cover = devotionalImageUrl(reading.coverImage);
   const [copyState, setCopyState] = useState<{ kind: "link" | "message"; status: "copied" | "error" } | null>(null);
   const copyReading = async (kind: "link" | "message") => {
     try {
@@ -67,8 +67,8 @@ export function DevotionalReader({ reading, today: isToday = false, language = d
   return <article lang={language} className="devotional-detail grid items-start gap-6 pb-10 xl:grid-cols-[minmax(0,2.05fr)_minmax(18rem,1fr)]">
     <div className="devotional-reader-main min-w-0">
       <header className="relative isolate overflow-hidden rounded-3xl bg-olive text-paper">
-        {cover && <img src={cover} alt={reading.coverImage?.alt || ""} className="absolute inset-0 -z-20 h-full w-full object-cover" />}
-        {cover && <div className="devotional-cover-shade absolute inset-0 -z-10" />}
+        <DevotionalCover reading={reading} className="absolute inset-0 -z-20 h-full w-full object-cover" />
+        <div className="devotional-cover-shade absolute inset-0 -z-10" />
         <div className="devotional-share-actions absolute right-5 top-5 z-10 flex items-center gap-2">
           <button type="button" onClick={() => void copyReading("message")} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-paper/30 bg-ink/70 px-3 text-xs font-medium text-paper transition-colors hover:bg-ink/85 focus-visible:outline-paper">
             {copyState?.kind === "message" && copyState.status === "copied" ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}Copy share message

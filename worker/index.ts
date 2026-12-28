@@ -1,5 +1,5 @@
 import { createImageUrlBuilder } from "@sanity/image-url";
-import type { Devotional, DevotionalResponse } from "../src/services/devotionals";
+import { devotionalCoverImages, DEFAULT_DEVOTIONAL_IMAGE, type Devotional, type DevotionalResponse } from "../src/services/devotionals";
 import { handleDevotionals } from "./devotionals";
 import { handleScheduled } from "./scheduled";
 import { FACEBOOK_PUBLISHING_ROUTE, handleFacebookPublishing, type FacebookEnv } from "./facebookPublishing";
@@ -417,16 +417,16 @@ async function devotionalImage(request: Request, env: WorkerEnv) {
   try { reading = await loadPublicDevotional(slug, request, env); }
   catch { return devotionalUnavailable(); }
   if (!reading) return null;
-  if (reading.coverImage?.asset?._ref) {
+  for (const cover of devotionalCoverImages(reading)) {
     try {
       const image = createImageUrlBuilder({ projectId: "7nvpldws", dataset: "production" })
-        .image(reading.coverImage).width(1200).height(630).fit("crop").format("jpg").url();
+        .image(cover).width(1200).height(630).fit("crop").format("jpg").url();
       const source = await fetch(image, { signal: AbortSignal.timeout(10000) });
       if (source.ok && source.headers.get("content-type")?.split(";")[0] === "image/jpeg")
         return publicImageResponse(source);
-    } catch { /* Use the local JPEG when a cover or its CDN is unavailable. */ }
+    } catch { /* Try the category, then the Circles default when a cover cannot load. */ }
   }
-  const fallback = await env.ASSETS.fetch(new Request(new URL("/assets/devotional-share-placeholder.jpg", request.url)));
+  const fallback = await env.ASSETS.fetch(new Request(new URL(DEFAULT_DEVOTIONAL_IMAGE, request.url)));
   return fallback.ok ? publicImageResponse(fallback) : null;
 }
 
@@ -466,7 +466,7 @@ async function devotionalHtml(request: Request, env: WorkerEnv) {
     <meta property="og:url" content="${escapeHtml(socialUrl.href)}" />
     <meta property="og:image" content="${escapeHtml(image.href)}" />
     <meta property="og:image:secure_url" content="${escapeHtml(image.href)}" />
-    <meta property="og:image:alt" content="${escapeHtml(reading.coverImage?.alt || reading.title)}" />
+    <meta property="og:image:alt" content="${escapeHtml(devotionalCoverImages(reading)[0]?.alt || reading.title)}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:type" content="image/jpeg" />

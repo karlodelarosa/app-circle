@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fall back from devotional covers to category artwork, then the branded Circles image across cards, the reader, and social sharing.
+
 - Preserve English or Tagalog in devotional URLs, browsing, and shared previews. Localize copied Tagalog share messages and load Tagalog scripture passages.
 
 ## 0.7.1 — 2026-12-24

@@ -38,12 +38,10 @@ this initial integration.
 
 ## Copying and sharing
 
-The icon-only button on the cover copies the canonical devotional URL without
-query parameters or section fragments. The Cloudflare worker injects per-reading
+The icon-only button on the cover copies the canonical devotional URL with its language and preview version, omitting browsing filters and section fragments. The Cloudflare worker injects per-reading
 Open Graph and Twitter metadata into the initial HTML, so crawlers can read the
 published title, plain-text summary, and thumbnail without running JavaScript.
-Cover images use Sanity's image CDN at 1200 × 630; readings without a cover use
-the existing devotional placeholder. Metadata responses cache for 60 seconds.
+Thumbnail selection follows the same order in library cards, featured readings, the reader, and shared images: the devotional cover, then its category cover, then the branded Circles default (`/assets/circles-devotional-default.jpg`). Both reusable-image references and older category uploads are supported. Failed image loads also advance through this chain. Shared images use Sanity’s image CDN at 1200 × 630, with a 1200 × 630 Circles JPEG as the final fallback. Metadata responses cache for 60 seconds.
 The existing reader route and sign-in behavior are unchanged.
 
 ## Access and local development
@@ -111,6 +109,6 @@ Below 640px, copy link and copy share message stay in one compact row at the cov
 
 The public library has an compact globe/TL/EN language switcher on the library and reader. The URL is the source of truth: `?lang=en` selects English and `?lang=tl` selects Tagalog. This applies to `/devotionals`, `/devotionals/:slug`, `/devotion/today`, and `/api/devotionals`. Browsing, filters, pagination, reader navigation, and copied links preserve the selection. Existing URLs without `lang` remain English; CMS documents without a language also count as English. Unsupported API language values return 400.
 
-For example, share `/devotion/today?lang=tl` for today's Tagalog reading or `/devotionals/<tagalog-slug>?lang=tl&share=4` for a specific reading. Each language uses its own published CMS documents and slugs. On a specific reading, the switcher follows the published translation slug from Sanity’s `translation.metadata`; it never invents a translated slug. Missing Tagalog content shows the empty state; it never falls back to an English reading. Daily selection and duplicate checks run within the selected language.
+For example, share `/devotion/today?lang=tl` for today's Tagalog reading or `/devotionals/<tagalog-slug>?lang=tl&share=5` for a specific reading. Each language uses its own published CMS documents and slugs. On a specific reading, the switcher follows the published translation slug from Sanity’s `translation.metadata`; it never invents a translated slug. Missing Tagalog content shows the empty state; it never falls back to an English reading. Daily selection and duplicate checks run within the selected language.
 
 Copied share messages use the selected reading's title and summary, with translated headings, invitation, and fallback summary. Server-rendered social previews and thumbnail requests preserve the language too. Tagalog readings use ASD for the embedded scripture passage. The existing automated Facebook publisher continues to select English explicitly.

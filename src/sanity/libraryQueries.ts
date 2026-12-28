@@ -9,7 +9,9 @@ export function devotionalLibraryQuery(oldest: boolean) {
       _id, title, slug, devotionalDate, "language": coalesce(language, "en"),
       "summary": coalesce(summaryRichText, summary),
       "coverImage": coalesce(coverImageReference->{...image, alt, caption}, coverImage),
-      category->{_id, name, slug}
+      category->{_id, name, slug,
+        "coverImage": coalesce(coverImageReference->{...image, alt, caption}, coverImage)
+      }
     },
     "total": count(*[${libraryFilter}])
   }`;
