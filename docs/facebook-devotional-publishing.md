@@ -23,11 +23,10 @@ Missing flags still default to disabled in code.
   `POST https://graph.facebook.com/v27.0/PAGE_ID/feed`. The existing public Open
   Graph metadata supplies the preview. Before creating a new post, the publisher
   sends an authenticated `POST /v27.0/?id=DEVOTIONAL_URL&scrape=true` to refresh
-  Facebook's cached title, summary, and thumbnail. Only `{ "success": true }`
-  without a Meta error permits posting. A failed refresh returns
-  `preview_unavailable`, makes no feed/comment request, and leaves the date
-  unclaimed for a later explicit attempt. The scheduled run is marked failed;
-  there is no automatic retry loop. Dry runs and already-published dates do not
+  Facebook's cached title, summary, and thumbnail. The refresh
+  is best effort: if it is not confirmed, the publisher logs a
+  `devotional_facebook_preview` warning with a safe reason, HTTP status, and Meta
+  code, then posts anyway. The worst case is an outdated or missing preview. Dry runs and already-published dates do not
   refresh or post. Facebook controls final preview rendering; this code does not
   upload a photo or override the preview.
 - The authenticated admin endpoint is `POST /api/devotional-facebook`.
@@ -404,10 +403,17 @@ category was corrected to `foundations` on December 28 at 17:56 Manila. A catego
 mismatch alone ordinarily returns `no_devotional`, so it does not fully explain
 the recorded exceptions.
 
-At inspection time, December 29–30 had published Tagalog readings but no English
-readings. The publisher still selects English and will skip dates without an
-English match. No live publishing, retry, credential change, or schedule change
-was performed during this investigation.
+The publisher selects English and skips dates without an English match. A later
+check on December 29 found one English `foundations` reading for every date from
+December 23 through January 5.
+
+With stored logs enabled, the December 29 06:00 run recorded
+`preview_unavailable`: the refresh added on December 25 was not confirmed, and
+the publisher then stopped before posting. The December 26–28 runs also saved no
+publication record, consistent with the same cause. The refresh no longer blocks
+posting. The December 29 publisher invocation lasted 15.4 seconds, matching the
+refresh's 15-second timeout, although Facebook's crawler had fetched the page
+successfully. The new `devotional_facebook_preview` warning records the reason. Missed dates are not backfilled.
 
 
 ### Stored logs enabled — December 29, 2026

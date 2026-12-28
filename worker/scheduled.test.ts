@@ -46,11 +46,11 @@ describe("daily publishing schedule", () => {
   });
 });
 
-it("marks a failed preview refresh as a failed scheduled run", async () => {
+it("marks an unconfirmed publication as a failed scheduled run", async () => {
   const jobs: Promise<unknown>[] = [];
   handleScheduled(event, { FACEBOOK_PAGE_ID: "12345", FACEBOOK_PUBLISHING_ENABLED: "true", DEVOTIONAL_PUBLISHER: {
     idFromName: name => name,
-    get: () => ({ fetch: async () => Response.json({ status: "preview_unavailable" }) }),
+    get: () => ({ fetch: async () => Response.json({ status: "needs_review" }) }),
   } }, { waitUntil: job => jobs.push(job) });
-  await expect(jobs[0]).rejects.toThrow("Devotional publishing: preview_unavailable");
+  await expect(jobs[0]).rejects.toThrow("Devotional publishing: needs_review");
 });

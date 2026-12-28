@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DevotionalFacebookPublisher, handleFacebookPublishing, type FacebookEnv, type PublicationRecord, type PublicationStorage } from "./facebookPublishing";
 import { refreshFacebookPreview } from "./facebookPreview";
-vi.mock("./facebookPreview", () => ({ refreshFacebookPreview: vi.fn(async () => true) }));
+vi.mock("./facebookPreview", () => ({ refreshFacebookPreview: vi.fn(async () => ({ confirmed: true })) }));
 import { devotionalShareMessage } from "../src/lib/devotionalShare";
 
 const reading = { _id: "reading-1", title: "Worship Him", slug: { current: "worship-him" }, devotionalDate: "2026-12-24", summary: "  Read\n and reflect. ", mainScripture: { book: "JHN", chapter: 14, verseStart: 15, verseEnd: 17 } };
@@ -35,7 +35,7 @@ function setup(overrides: Partial<FacebookEnv> = {}, readings: unknown = [readin
   };
   return { rows, storage, config, publisher, upstream, invoke };
 }
-beforeEach(() => { vi.mocked(refreshFacebookPreview).mockReset().mockResolvedValue(true); vi.useFakeTimers(); vi.setSystemTime(new Date("2026-12-23T22:00:00Z")); });
+beforeEach(() => { vi.mocked(refreshFacebookPreview).mockReset().mockResolvedValue({ confirmed: true }); vi.useFakeTimers(); vi.setSystemTime(new Date("2026-12-23T22:00:00Z")); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("Facebook devotional publishing", () => {
@@ -308,13 +308,16 @@ describe("manual publishing authorization", () => {
   });
 });
 
-it("skips posting and leaves the date unclaimed if Facebook cannot refresh the preview", async () => {
-  const { invoke, upstream, rows } = setup();
-  vi.mocked(refreshFacebookPreview).mockResolvedValue(false);
-  expect(await invoke("publish")).toMatchObject({ status: "preview_unavailable" });
+it.each(["publish", "automatic"])("still posts once (%s) when Facebook cannot refresh the preview, logging why", async (action) => {
+  const warnings = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const { invoke, upstream, rows } = setup({ FACEBOOK_PUBLISHING_ENABLED: "true" });
+  vi.mocked(refreshFacebookPreview).mockResolvedValue({ confirmed: false, reason: "meta_error", httpStatus: 400, metaCode: 190 });
+  expect(await invoke(action)).toMatchObject({ status: "published", postId: "12345_67890" });
   expect(refreshFacebookPreview).toHaveBeenCalledWith("secret-page-token", "v27.0", "https://circles.elgchurch.com/devotionals/worship-him?lang=en&share=5");
-  expect(upstream.mock.calls.filter(([url]) => String(url).includes("graph.facebook.com"))).toHaveLength(0);
-  expect(rows.size).toBe(0);
+  expect(rows.get("publication:2026-12-24")?.status).toBe("published");
+  expect(JSON.parse(String(warnings.mock.calls[0][0]))).toEqual({ event: "devotional_facebook_preview", status: "refresh_failed", date: "2026-12-24", reason: "meta_error", httpStatus: 400, metaCode: 190 });
+  expect(await invoke(action)).toMatchObject({ status: "already_published" });
+  expect(upstream.mock.calls.filter(([url]) => String(url).includes("graph.facebook.com"))).toHaveLength(1);
 });
 it("refreshes the real permanent-URL preview before the feed request, and never refreshes a duplicate", async () => {
   const actual = await vi.importActual<typeof import("./facebookPreview")>("./facebookPreview");
@@ -337,7 +340,7 @@ it("does not publish yesterday's caption when a refresh crosses Manila midnight"
   const { invoke, upstream, rows } = setup();
   vi.mocked(refreshFacebookPreview).mockImplementation(async () => {
     vi.setSystemTime(new Date("2026-12-24T16:00:01Z"));
-    return true;
+    return { confirmed: false, reason: "timeout" };
   });
   expect(await invoke("publish")).toMatchObject({ status: "stale_schedule" });
   expect(upstream.mock.calls.filter(([url]) => String(url).includes("graph.facebook.com"))).toHaveLength(0);

@@ -54,7 +54,7 @@ function json(body: unknown, status = 200) {
 function logResult<T extends { status: string }>(result: T): T {
   // Never log captions, credentials, request bodies, or raw upstream errors.
   const safe = result as T & { date?: string; category?: string; postId?: string; attemptId?: string; httpStatus?: number; metaCode?: number };
-  const log = result.status === "multiple_devotionals" || result.status === "needs_review" || result.status === "preview_unavailable" ? console.warn : console.info;
+  const log = result.status === "multiple_devotionals" || result.status === "needs_review" ? console.warn : console.info;
   log(JSON.stringify({ event: "devotional_facebook", status: safe.status, date: safe.date, category: safe.category, postId: safe.postId, attemptId: safe.attemptId, httpStatus: safe.httpStatus, metaCode: safe.metaCode }));
   return result;
 }
@@ -163,9 +163,10 @@ export class DevotionalFacebookPublisher {
     catch { return finish({ category, status: "configuration_error" }); }
     if (input.action === "dry-run") return finish({ category, status: previous ? recordResult(previous).status : "ready", pageId, devotionalId: reading._id, message, link, commentMessage, commentEnabled: this.env.FACEBOOK_COMMENT_ENABLED === "true", publication: previous });
 
-    // Refresh this reading’s preview; a successful HTTP response alone
-    // is not confirmation. A failed refresh never creates a post or date claim.
-    if (!await refreshFacebookPreview(this.env.FACEBOOK_PAGE_ACCESS_TOKEN!, version, link)) return finish({ category, status: "preview_unavailable" });
+    // Best effort: each reading has its own permanent URL, so a failed refresh
+    // risks only an outdated preview. It must never cost the day's post.
+    const preview = await refreshFacebookPreview(this.env.FACEBOOK_PAGE_ACCESS_TOKEN!, version, link);
+    if (!preview.confirmed) console.warn(JSON.stringify({ event: "devotional_facebook_preview", status: "refresh_failed", date, reason: preview.reason, httpStatus: preview.httpStatus, metaCode: preview.metaCode }));
     if (manilaDate() !== date) return finish({ category, status: "stale_schedule" });
 
     const record: PublicationRecord = { status: "pending", attemptId: crypto.randomUUID(), devotionalId: reading._id, category, attemptedAt: new Date().toISOString() };
