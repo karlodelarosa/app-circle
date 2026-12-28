@@ -150,7 +150,7 @@ test("action menus keep icons, labels, and links in compact aligned rows", async
   );
 });
 
-test("compact feed keeps posts next to the composer and expands tools on demand", async ({ page }) => {
+test("compact feed keeps its heading and posts close to the composer and expands tools on demand", async ({ page }) => {
   await page.goto("/");
   const composer = page.getByRole("form", { name: "Create a community post" });
   const input = page.getByLabel("Share an update");
@@ -161,12 +161,22 @@ test("compact feed keeps posts next to the composer and expands tools on demand"
     // Bible/challenge previews intentionally precede the composer. Measure feed
     // density relative to it rather than a fixed coordinate before those cards existed.
     await page.evaluate(async () => { await document.fonts.ready; await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))); });
-    const gap = () => page.evaluate(() => {
-      const composerBox = document.querySelector('form[aria-label="Create a community post"]')!.getBoundingClientRect();
-      return document.querySelector('article')!.getBoundingClientRect().top - composerBox.bottom;
+    // The feed heading sits between the composer and the first post. Check the space
+    // on each side of it so extra content or spacing cannot push posts down unnoticed.
+    const gaps = () => page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const heading = box(".community-feed-heading");
+      return {
+        aboveHeading: heading.top - box('form[aria-label="Create a community post"]').bottom,
+        belowHeading: box("article").top - heading.bottom,
+        headingHeight: heading.height,
+      };
     });
-    await expect.poll(gap).toBeGreaterThanOrEqual(0);
-    await expect.poll(gap).toBeLessThan(40);
+    for (const side of ["aboveHeading", "belowHeading"] as const) {
+      await expect.poll(async () => (await gaps())[side]).toBeGreaterThanOrEqual(0);
+      await expect.poll(async () => (await gaps())[side]).toBeLessThan(40);
+    }
+    expect((await gaps()).headingHeight).toBeLessThan(60);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
   await page.setViewportSize({ width: 390, height: 844 });
