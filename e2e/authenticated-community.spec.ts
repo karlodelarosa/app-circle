@@ -94,6 +94,8 @@ test("members can react, follow prayers, save, search, and open deep links", asy
 });
 
 test("community profiles expose privacy controls without private contact details", async ({ page }) => {
+  // The mobile header fades its tagline on scroll; check contrast in the settled state.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/members");
   await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
   await expect(page.getByText(/@/)).toHaveCount(0);
