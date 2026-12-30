@@ -358,7 +358,12 @@ describe("Circles MVP", () => {
       expect(link).toHaveAttribute("href", "/bible");
     }
     fireEvent.click(screen.getByRole("button", { name: /Open account menu/ }));
-    for (const [name, href] of [["Members", "/members"], ["Guest connections", "/connections"], ["Cell Group signups", "/signups"], ["Publish", "/content"]]) {
+    expect(screen.getByRole("menuitem", { name: "Profile" })).toHaveAttribute("href", "/members/demo-user");
+    expect(screen.getByRole("menuitem", { name: "Browse Members" })).toHaveAttribute("href", "/members");
+    expect(screen.queryByRole("menuitem", { name: "Change password" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /Guest connections/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: /Manage/ }));
+    for (const [name, href] of [["Guest connections", "/connections"], ["Cell Group signups", "/signups"], ["Publish", "/content"], ["Community settings", "/community-settings"]]) {
       expect(screen.getByRole("menuitem", { name: new RegExp(name) })).toHaveAttribute("href", href);
     }
     fireEvent.click(screen.getByRole("button", { name: /Open account menu/ }));
@@ -1248,6 +1253,9 @@ describe("Circles MVP", () => {
     expect(
       screen.queryByRole("link", { name: "Guest connections" }),
     ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Open account menu/ }));
+    expect(screen.queryByRole("menuitem", { name: /Manage/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Community settings" })).toHaveAttribute("href", "/community-settings");
   });
 
   it("keeps member community discovery inside the authenticated app shell", async () => {

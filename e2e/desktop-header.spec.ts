@@ -37,7 +37,7 @@ test("desktop controls float without a header row or content collisions", async 
   await page.getByRole("button", { name: "Notifications", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Activity", exact: true })).toBeVisible();
   await page.getByRole("button", { name: /Open account menu/ }).click();
-  await expect(page.getByRole("menuitem", { name: "Community settings", exact: true })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Browse Members", exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("desktop-floating-controls.png") });
 });
 
@@ -50,7 +50,7 @@ test("mobile header and bottom navigation follow the compact layout", async ({ p
   await expect(header).toHaveCSS("border-bottom-width", "0px");
   await expect(page.getByRole("navigation", { name: "Main navigation", exact: true }).filter({ visible: true })).toBeVisible();
   await page.getByRole("button", { name: /Open account menu/ }).click();
-  await expect(page.getByRole("menuitem", { name: "Community settings", exact: true })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Browse Members", exact: true })).toBeVisible();
 });
 
 test("desktop profile starts as a matching circle and expands without moving page content", async ({ page }, testInfo) => {
@@ -87,7 +87,7 @@ test("desktop profile starts as a matching circle and expands without moving pag
   await page.keyboard.press("Tab"); await account.focus();
   await expect(account).toHaveCSS("width", "264px");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("menuitem", { name: "Community settings", exact: true })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Browse Members", exact: true })).toBeVisible();
   await bell.click({ delay: 100 });
   await expect(page.getByRole("heading", { name: "Activity", exact: true })).toBeVisible();
   await expect(account).toHaveAttribute("aria-expanded", "false");

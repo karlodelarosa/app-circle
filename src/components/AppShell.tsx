@@ -14,6 +14,7 @@ import {
   LogOut,
   MoreHorizontal,
   Settings,
+  SlidersHorizontal,
   Target,
   Users,
   WifiOff,
@@ -46,6 +47,12 @@ export function Brand() {
   );
 }
 
+const menuItemClass = "flex min-h-11 w-full items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2.5 text-left text-sm hover:bg-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive";
+
+function MenuBadge({ count }: { count?: number }) {
+  return count ? <span className="rounded-full bg-parchment px-2 py-0.5 text-[10px] text-olive">{count}</span> : null;
+}
+
 function AccountMenu({
   person,
   demoMode,
@@ -63,6 +70,7 @@ function AccountMenu({
 }) {
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [manageOpen, setManageOpen] = useState(false);
   const closeMenu = () => setOpen(false);
   const { enabled: challengesEnabled } = useChallengeSchedule();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -91,6 +99,14 @@ function AccountMenu({
     };
   }, [open]);
 
+  const menuLink = ({ to, label, icon: Icon, badge }: { to: string; label: string; icon: LucideIcon; badge?: number }) => (
+    <Link to={to} role="menuitem" className={menuItemClass} onClick={closeMenu}>
+      <Icon size={16} aria-hidden="true" />
+      {label}
+      <span className="ml-auto"><MenuBadge count={badge} /></span>
+    </Link>
+  );
+
   return (
     <div className="relative" ref={menuRef}>
       <button
@@ -100,7 +116,7 @@ function AccountMenu({
         onPointerEnter={() => setPreview(true)}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => { setManageOpen(false); setOpen((value) => !value); }}
       >
         <Avatar person={person} />
         <span className="sr-only">Open account menu</span>
@@ -120,7 +136,7 @@ function AccountMenu({
       {open && (
         <div
           role="menu"
-          className="desktop-glass-panel absolute right-0 top-[calc(100%+.5rem)] z-50 min-w-56 rounded-2xl border border-line bg-paper p-2 shadow-quiet"
+          className="desktop-glass-panel absolute right-0 top-[calc(100%+.5rem)] z-50 max-h-[calc(100dvh-11rem-env(safe-area-inset-bottom))] min-w-64 lg:max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-2xl border border-line bg-paper p-2 shadow-quiet"
         >
           <div className="border-b border-line px-3 py-2 sm:hidden">
             <p className="truncate text-sm font-medium">{person.fullName}</p>
@@ -129,26 +145,42 @@ function AccountMenu({
             </p>
           </div>
           <div className="mb-2 border-b border-line pb-2">
-            {[
-              { to: "/members", label: "Members", icon: Users, badge: 0 },
-              { to: "/prayer", label: "Prayer", icon: Heart, badge: 0 },
-              { to: "/devotionals", label: "Devotionals", icon: BookOpen, badge: 0 },
-              ...(challengesEnabled ? [{ to: "/challenges", label: "Challenges", icon: Target, badge: 0 }] : []),
-              ...(canLead ? [
-                { to: "/connections", label: "Guest connections", icon: HeartHandshake, badge: connectionAttentionCount },
-                { to: "/signups", label: "Cell Group signups", icon: ClipboardList, badge: signupAttentionCount },
-                { to: "/content", label: "Publish", icon: FileText, badge: 0 },
-              ] : []),
-            ].map(({ to, label, icon: Icon, badge }) => (
-              <Link key={to} to={to} role="menuitem" className="flex min-h-11 w-full items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm hover:bg-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive" onClick={closeMenu}>
-                <Icon size={16} aria-hidden="true" />
-                {label}
-                {Boolean(badge) && <span className="ml-auto rounded-full bg-parchment px-2 py-0.5 text-[10px] text-olive">{badge}</span>}
-              </Link>
-            ))}
+            {person.personId && menuLink({ to: `/members/${person.personId}`, label: "Profile", icon: CircleUserRound })}
+            {menuLink({ to: "/members", label: "Browse Members", icon: Users })}
+            {/* The desktop sidebar already lists these; the mobile bar has no room for them. */}
+            <div className="lg:hidden">
+              {menuLink({ to: "/prayer", label: "Prayer", icon: Heart })}
+              {menuLink({ to: "/devotionals", label: "Devotionals", icon: BookOpen })}
+              {challengesEnabled && menuLink({ to: "/challenges", label: "Challenges", icon: Target })}
+            </div>
+            {canLead ? (
+              <>
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-expanded={manageOpen}
+                  aria-controls="account-manage-menu"
+                  className={menuItemClass}
+                  onClick={() => setManageOpen((value) => !value)}
+                >
+                  <SlidersHorizontal size={16} aria-hidden="true" />
+                  Manage
+                  <span className="ml-auto flex items-center gap-2">
+                    {!manageOpen && <MenuBadge count={(connectionAttentionCount ?? 0) + (signupAttentionCount ?? 0)} />}
+                    <ChevronDown size={15} aria-hidden="true" className={`text-muted transition-transform motion-reduce:transition-none ${manageOpen ? "rotate-180" : ""}`} />
+                  </span>
+                </button>
+                {manageOpen && (
+                  <div id="account-manage-menu" role="group" aria-label="Manage" className="ml-5 border-l border-line pl-2">
+                    {menuLink({ to: "/connections", label: "Guest connections", icon: HeartHandshake, badge: connectionAttentionCount })}
+                    {menuLink({ to: "/signups", label: "Cell Group signups", icon: ClipboardList, badge: signupAttentionCount })}
+                    {menuLink({ to: "/content", label: "Publish", icon: FileText })}
+                    {menuLink({ to: "/community-settings", label: "Community settings", icon: Settings })}
+                  </div>
+                )}
+              </>
+            ) : menuLink({ to: "/community-settings", label: "Community settings", icon: Settings })}
           </div>
-          {person.personId && <Link to={`/members/${person.personId}`} role="menuitem" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-parchment" onClick={closeMenu}><CircleUserRound size={16}/>Community profile</Link>}
-          <Link to="/community-settings" role="menuitem" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-parchment" onClick={closeMenu}><Settings size={16}/>Community settings</Link>
           {demoMode ? (
             <>
               <p className="px-3 py-2 text-xs text-muted">Demo session</p>
@@ -164,7 +196,8 @@ function AccountMenu({
             </>
           ) : (
             <>
-            <Link to="/change-password" role="menuitem" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-parchment" onClick={closeMenu}><KeyRound size={16}/>Change password</Link>
+            {/* Without a linked person there is no Profile page to hold this. */}
+            {!person.personId && menuLink({ to: "/change-password", label: "Change password", icon: KeyRound })}
             <button
               type="button"
               role="menuitem"
@@ -243,7 +276,9 @@ export function AppShell() {
     ? memberLinks.filter((item) => item.to !== "/prayer" && item.to !== "/devotionals")
     : leaderLinks.filter((item) => item.to !== "/prayer" && item.to !== "/devotionals").concat([{ to: "/more", label: "More", mobileLabel: "More", icon: MoreHorizontal }]);
   const topLevel = ["/devotionals", "/", "/circles", "/gatherings", "/prayer", "/bible", "/challenges", "/members", "/share-testimony", "/connections", "/signups", "/content", "/more", "/community", "/community-settings", "/moderation"];
-  const standaloneFallback = pathname.startsWith("/devotionals/")
+  const standaloneFallback = pathname === "/change-password" && data.currentUser.personId
+    ? `/members/${data.currentUser.personId}`
+    : pathname.startsWith("/devotionals/")
     ? "/devotionals"
     : pathname.startsWith("/challenges/")
     ? "/challenges"

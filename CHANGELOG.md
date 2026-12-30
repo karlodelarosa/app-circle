@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Simplify the account menu: add Profile, rename Members to Browse Members, group leader tools under Manage, drop links the desktop sidebar already has, and move Change password into Profile settings.
+
 - Read English and Tagalog devotional text from the CMS’s localized fields within one document, including search, language switching, sharing, and Facebook publishing.
 
 - Correct source-map and tempy lockfile version metadata so Cloudflare’s npm 10 clean install succeeds.

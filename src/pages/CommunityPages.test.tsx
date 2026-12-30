@@ -28,6 +28,20 @@ describe("community identity and deep-link pages", () => {
     expect(screen.getByLabelText("Who can see your bio")).toHaveValue("organization");
   });
 
+  it("keeps change password inside the owner's profile settings", async () => {
+    renderPage("/members/demo-user", "/members/:personId", <MemberProfilePage />);
+    const settings = await screen.findByRole("button", { name: "Profile settings" });
+    expect(screen.queryByRole("link", { name: "Change password" })).not.toBeInTheDocument();
+    fireEvent.click(settings);
+    expect(screen.getByRole("link", { name: "Change password" })).toHaveAttribute("href", "/change-password");
+  });
+
+  it("does not show settings on another member's profile", async () => {
+    renderPage("/members/member-2", "/members/:personId", <MemberProfilePage />);
+    expect(await screen.findByRole("heading", { name: "Mara Santos" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Profile settings" })).not.toBeInTheDocument();
+  });
+
   it("opens a private feed item from a stable deep link", async () => {
     renderPage("/feed/feed-post-1", "/feed/:feedItemId", <FeedItemPage />);
     expect(await screen.findByRole("heading", { name: "Community post" })).toBeInTheDocument();
