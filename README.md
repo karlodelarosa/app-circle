@@ -67,6 +67,28 @@ See [release and rollback operations](docs/weekly-challenges-release.md). The ap
 [the challenge specification](SPEC-weekly-challenges.md) and
 [the implementation checklist](tasks/weekly-challenges-plan.md).
 
+### Member levels and rewards
+
+Apply `supabase/migrations/20261231020000_member_growth.sql`, then run
+`supabase/tests/member_growth.sql` in a safe test database. The feature is **off**
+for every organization, and the Profile hides its level and reward cards until an
+organization administrator turns on **Levels and rewards** in Community settings.
+Switching on is quiet: earlier activity counts but is not announced.
+
+XP is calculated, never stored, from activity since December 21, 2026 (Manila weeks):
+
+| Activity | XP | Limit |
+| --- | --- | --- |
+| Weekly challenge | 100 | once per challenge |
+| Gathering attended | 50 | 2 a week |
+| Gathering reflection | 20 | 1 per gathering, 2 a week |
+| Bible highlight | 10 | 1 a day, 3 a week |
+| Ordinary post | 10 | 2 a week |
+
+Prayers, comments, reactions and RSVPs earn nothing. Deleted or moderated posts lose
+their XP, so a level can go down. Other members see only a level and title. Level
+titles live in `circle_growth_levels`.
+
 ### Bible reader
 
 Signed-in members can open **Bible** from navigation, the dashboard card, or

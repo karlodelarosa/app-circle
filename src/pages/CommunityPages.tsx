@@ -1,10 +1,16 @@
-import { Bookmark, Eye, KeyRound, Search, Settings, ShieldCheck } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Award, Bookmark, Clock3, Eye, Gift, KeyRound, MessageCircle, Search, Settings, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useCircles } from "../AppContext";
 import { ProfileAchievements } from "../components/ProfileAchievements";
 import { Avatar } from "../components/Avatar";
 import { FeedCard } from "../components/FeedCard";
+import { FeedComposer } from "../components/FeedComposer";
+import { Modal } from "../components/Modal";
+import { PrayerForm } from "../components/PrayerForm";
+import { ProfileActivityLog, ProfileChallenges, ProfileLevelCard, ProfileMilestoneCard, ProfileRewards } from "../components/ProfileOverview";
+import { GrowthSetting } from "../components/GrowthSetting";
+import { useMemberGrowth } from "../hooks/useMemberGrowth";
 import { demoChallengeFeed } from "../lib/demoChallenges";
 import { demoBibleFeed } from "../lib/demoBibleHighlights";
 import { getErrorMessage } from "../lib/errors";
@@ -86,11 +92,23 @@ export function MembersPage() {
   </section>;
 }
 
+const profileTabs = [
+  { id: "posts", label: "Posts", icon: MessageCircle },
+  { id: "achievements", label: "Achievements", icon: Award },
+  { id: "rewards", label: "Rewards", icon: Gift },
+  { id: "activity", label: "Activity Log", icon: Clock3 },
+];
+
 export function MemberProfilePage() {
   const [profileParams] = useSearchParams();
-  const showAchievements = profileParams.get("tab") === "achievements";
+  const tabsRef = useRef<HTMLElement>(null);
+  const showTabs = () => tabsRef.current?.scrollIntoView?.({ block: "start" });
+  const [prayerOpen, setPrayerOpen] = useState(false);
   const { personId = "" } = useParams();
   const { data, demoMode } = useCircles();
+  const growth = useMemberGrowth(personId);
+  const tabs = profileTabs.filter((tab) => tab.id !== "rewards" || growth?.own);
+  const activeTab = tabs.find((tab) => tab.id === profileParams.get("tab"))?.id ?? "posts";
   const [profile, setProfile] = useState<CommunityMemberProfile>();
   const [editing, setEditing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -116,27 +134,56 @@ export function MemberProfilePage() {
     return () => { active = false; };
   }, [data, demoMode, personId]);
 
+  const refreshPosts = useCallback(async () => {
+    if (demoMode || !supabase) return;
+    try {
+      const value = await getCommunityMemberProfile(supabase, personId);
+      if (value) setProfile((current) => current?.personId === value.personId ? { ...current, recentItems: value.recentItems } : current);
+    } catch (cause) { setError(getErrorMessage(cause, "Your latest posts could not be loaded.")); }
+  }, [demoMode, personId]);
+
   const save = async () => {
     if (!profile) return;
     setSaving(true); setError("");
     try {
       if (supabase && !demoMode) await saveCommunityProfile(supabase, { bio, bioVisibility, joinDateVisibility: joinVisibility });
-      setProfile({ ...profile, bio: bio.trim() || undefined, bioVisibility, joinDateVisibility: joinVisibility }); setEditing(false);
+      setProfile((current) => current && { ...current, bio: bio.trim() || undefined, bioVisibility, joinDateVisibility: joinVisibility }); setEditing(false);
     } catch (cause) { setError(getErrorMessage(cause, "Your community profile could not be saved.")); }
     finally { setSaving(false); }
   };
+
+  const updatePosts = (change: (items: CommunityFeedItem[]) => CommunityFeedItem[]) =>
+    setProfile((current) => current && { ...current, recentItems: change(current.recentItems) });
 
   if (loading) return <PageState>Loading profile…</PageState>;
   if (error && !profile) return <p className="form-error" role="alert">{error}</p>;
   if (!profile) return null;
   const isOwnProfile = profile.personId === data?.currentUser.personId;
-  return <section className="space-y-7">
-    <header className="paper-panel overflow-hidden"><div className="h-24 bg-gradient-to-r from-olive/20 via-sage/20 to-clay/20" /><div className="p-5 sm:p-7"><div className="flex flex-wrap items-start gap-4"><Avatar person={{ id: profile.personId, fullName: profile.fullName, avatarUrl: profile.avatarUrl }} /><div className="min-w-0 flex-1"><p className="eyebrow">Profile</p><h1 className="font-display text-4xl">{profile.fullName}</h1><div className="mt-2 flex flex-wrap gap-2">{profile.circles.map((circle) => <span key={circle.id} className="role-label">{circle.name}{circle.role ? ` · ${circle.role}` : ""}</span>)}</div></div>{profile.canEdit && <div className="flex w-full items-center gap-2 sm:w-auto"><button type="button" className="secondary-button" onClick={() => setEditing((value) => !value)}>{editing ? "Cancel" : "Edit profile"}</button>{isOwnProfile && <button type="button" className="secondary-button min-w-11 px-3" aria-label="Profile settings" title="Profile settings" aria-expanded={settingsOpen} aria-controls="profile-settings" onClick={() => setSettingsOpen((value) => !value)}><Settings size={18} aria-hidden="true" /></button>}</div>}</div>
-      {isOwnProfile && settingsOpen && <section id="profile-settings" aria-label="Profile settings" className="mt-6 border-t border-line pt-5"><h2 className="font-display text-2xl">Settings</h2><Link to="/change-password" className="mt-2 flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive"><KeyRound size={16} aria-hidden="true" />Change password</Link></section>}
-      {editing ? <div className="mt-6 grid gap-4 border-t border-line pt-5"><label className="field-label">Community bio<textarea aria-label="Community bio" className="field min-h-28 resize-y" maxLength={500} value={bio} onChange={(event) => setBio(event.target.value)} /></label><div className="grid gap-4 sm:grid-cols-2"><label className="field-label">Who can see your bio<select className="field" value={bioVisibility} onChange={(event) => setBioVisibility(event.target.value as CommunityProfileVisibility)}><VisibilityOptions /></select></label><label className="field-label">Who can see your join date<select className="field" value={joinVisibility} onChange={(event) => setJoinVisibility(event.target.value as CommunityProfileVisibility)}><VisibilityOptions /></select></label></div><button type="button" className="primary-button justify-self-start" disabled={saving} onClick={() => void save()}>{saving ? "Saving…" : "Save profile"}</button></div> : <div className="mt-5 space-y-2">{profile.bio ? <p className="max-w-2xl whitespace-pre-line leading-7 text-[#45483F]">{profile.bio}</p> : <p className="text-sm text-muted">No community bio shared.</p>}{profile.joinDate && <p className="text-xs text-muted">Part of this community since {formatDate(profile.joinDate)}</p>}</div>}
-      {error && <p className="form-error mt-4" role="alert">{error}</p>}</div></header>
-    <nav aria-label="Profile sections" className="flex gap-6 border-b border-line pb-3"><Link to="?tab=posts" aria-current={!showAchievements?"page":undefined} className={!showAchievements?"font-semibold text-olive":"text-muted"}>Posts</Link><Link to="?tab=achievements" aria-current={showAchievements?"page":undefined} className={showAchievements?"font-semibold text-olive":"text-muted"}>Achievements</Link></nav>
-    {showAchievements ? <ProfileAchievements personId={personId}/> : <div><h2 className="font-display text-3xl">Recent activity</h2>{profile.recentItems.length ? <div className="mt-4 space-y-4">{profile.recentItems.map((item) => <FeedCard key={item.id} item={item} onUpdate={(next) => setProfile({ ...profile, recentItems: profile.recentItems.map((current) => current.id === next.id ? next : current) })} onRemove={() => setProfile({ ...profile, recentItems: profile.recentItems.filter((current) => current.id !== item.id) })} />)}</div> : <div className="mt-4"><PageState>No recent activity is visible to you.</PageState></div>}</div>}
+  return <section className="profile-page">
+    <header>
+      <div className="profile-cover" />
+      <div className="profile-identity">
+        <div className="profile-avatar"><Avatar person={{ id: profile.personId, fullName: profile.fullName, avatarUrl: profile.avatarUrl }} /></div>
+        {profile.canEdit && <div className="profile-actions"><button type="button" className="secondary-button" onClick={() => setEditing((value) => !value)}>{editing ? "Cancel" : "Edit profile"}</button>{isOwnProfile && <button type="button" className="secondary-button min-w-11 px-3" aria-label="Profile settings" title="Profile settings" aria-expanded={settingsOpen} aria-controls="profile-settings" onClick={() => setSettingsOpen((value) => !value)}><Settings size={18} aria-hidden="true" /></button>}</div>}
+        <h1 className="mt-6 font-display text-3xl [overflow-wrap:anywhere] sm:mt-3 sm:pr-48 sm:text-5xl">{profile.fullName}</h1>
+        {profile.circles.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{profile.circles.map((circle) => <span key={circle.id} className="profile-chip">{circle.name}{circle.role ? ` · ${circle.role}` : ""}</span>)}</div>}
+        {isOwnProfile && settingsOpen && <section id="profile-settings" aria-label="Profile settings" className="mt-6 border-t border-line pt-5"><h2 className="font-display text-2xl">Settings</h2><Link to="/change-password" className="mt-2 flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive"><KeyRound size={16} aria-hidden="true" />Change password</Link></section>}
+        {editing ? <div className="mt-6 grid gap-4 border-t border-line pt-5"><label className="field-label">Community bio<textarea aria-label="Community bio" className="field min-h-28 resize-y" maxLength={500} value={bio} onChange={(event) => setBio(event.target.value)} /></label><div className="grid gap-4 sm:grid-cols-2"><label className="field-label">Who can see your bio<select className="field" value={bioVisibility} onChange={(event) => setBioVisibility(event.target.value as CommunityProfileVisibility)}><VisibilityOptions /></select></label><label className="field-label">Who can see your join date<select className="field" value={joinVisibility} onChange={(event) => setJoinVisibility(event.target.value as CommunityProfileVisibility)}><VisibilityOptions /></select></label></div><button type="button" className="primary-button justify-self-start" disabled={saving} onClick={() => void save()}>{saving ? "Saving…" : "Save profile"}</button></div> : <div className="mt-4 space-y-1 text-sm text-[#45483F] sm:text-base">{profile.bio ? <p className="max-w-2xl whitespace-pre-line leading-7">{profile.bio}</p> : <p>No community bio shared.</p>}{profile.joinDate && <p>Part of this community since {formatDate(profile.joinDate)}.</p>}</div>}
+        {error && <p className="form-error mt-4" role="alert">{error}</p>}
+      </div>
+    </header>
+    {growth && <ProfileLevelCard growth={growth} />}
+    {growth?.own && <ProfileMilestoneCard level={growth.level} own={growth.own} onOpenTab={showTabs} />}
+    <ProfileChallenges personId={personId} onOpenTab={showTabs} />
+    <nav ref={tabsRef} aria-label="Profile sections" className="profile-tabs">{tabs.map(({ id, label, icon: Icon }) => <Link key={id} to={`?tab=${id}`} aria-current={activeTab === id ? "page" : undefined}><Icon strokeWidth={1.75} aria-hidden="true" />{label}</Link>)}</nav>
+    {activeTab === "achievements" ? <ProfileAchievements personId={personId} />
+      : activeTab === "rewards" && growth?.own ? <ProfileRewards level={growth.level} own={growth.own} />
+      : activeTab === "activity" ? <ProfileActivityLog items={profile.recentItems} />
+      : <div><h2 className="sr-only">Posts</h2>
+        {isOwnProfile && <div className="mb-4"><FeedComposer onCreated={(item) => { if (item) updatePosts((items) => [item, ...items]); else void refreshPosts(); }} onPrayer={() => setPrayerOpen(true)} /></div>}
+        {profile.recentItems.length ? <div className="space-y-4">{profile.recentItems.map((item) => <FeedCard key={item.id} item={item} onUpdate={(next) => updatePosts((items) => items.map((current) => current.id === next.id ? next : current))} onRemove={() => updatePosts((items) => items.filter((current) => current.id !== item.id))} />)}</div> : <PageState>No recent activity is visible to you.</PageState>}
+      </div>}
+    {prayerOpen && <Modal title="Prayer Request" subtitle="Let’s pray together." wide onClose={() => setPrayerOpen(false)}><PrayerForm onDone={() => { setPrayerOpen(false); void refreshPosts(); }} /></Modal>}
   </section>;
 }
 
@@ -162,7 +209,7 @@ export function CommunitySettingsPage() {
   useEffect(() => { if (!data) return; let active = true; void (async () => { try { const feed = [...demoChallengeFeed(data.organization.id), ...demoBibleFeed(data.organization.id), ...(data.communityFeed ?? [])]; const savedIds = new Set(getDemoFeedPreferenceIds("saved")); const hiddenIds = new Set(getDemoFeedPreferenceIds("hidden")); const [savedItems, hiddenItems] = demoMode || !supabase ? [feed.filter((item) => item.savedByMe || savedIds.has(item.id)), feed.filter((item) => hiddenIds.has(item.id)).map((item) => ({ id: item.id, type: item.type, title: item.title, body: item.body, authorName: item.authorName, hiddenAt: new Date().toISOString() }))] : await Promise.all([searchCommunityFeed(supabase, { savedOnly: true }), loadPersonallyHiddenFeedItems(supabase)]); if (active) { setSaved(savedItems); setHidden(hiddenItems); } } catch (cause) { if (active) setError(getErrorMessage(cause, "Community preferences could not be loaded.")); } finally { if (active) setLoading(false); } })(); return () => { active = false; }; }, [data, demoMode]);
   const unhide = async (item: PersonallyHiddenFeedItem) => { try { if (supabase && !demoMode) await setFeedPersonallyHidden(supabase, item.id, false); else setDemoFeedPreference("hidden", item.id, false); setHidden((items) => items.filter((entry) => entry.id !== item.id)); } catch (cause) { setError(getErrorMessage(cause, "This post could not be restored.")); } };
   const unsave = async (item: CommunityFeedItem) => { try { if (supabase && !demoMode) await setFeedSaved(supabase, item.id, false); else setDemoFeedPreference("saved", item.id, false); setSaved((items) => items.filter((entry) => entry.id !== item.id)); } catch (cause) { setError(getErrorMessage(cause, "This saved post could not be removed.")); } };
-  return <section className="space-y-7"><header><p className="eyebrow">Your feed</p><h1 className="font-display text-4xl sm:text-5xl">Community settings</h1><p className="mt-2 text-muted">Saved and hidden posts are private to you.</p></header>{error && <p className="form-error" role="alert">{error}</p>}{loading ? <PageState>Loading your preferences…</PageState> : <div className="grid gap-6 lg:grid-cols-2"><PreferencePanel icon={Bookmark} title="Saved posts" empty="You have no saved posts.">{saved.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 border-t border-line py-3 first:border-0"><Link className="min-w-0 truncate text-sm hover:text-olive hover:underline" to={`/feed/${item.id}`}>{item.title || item.body || "Community post"}</Link><button className="text-button" onClick={() => void unsave(item)}>Remove</button></div>)}</PreferencePanel><PreferencePanel icon={Eye} title="Hidden posts" empty="You have no hidden posts.">{hidden.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 border-t border-line py-3 first:border-0"><span className="min-w-0"><strong className="block truncate text-sm font-medium">{item.title || item.body || "Community post"}</strong><span className="text-xs text-muted">By {item.authorName}</span></span><button className="text-button" onClick={() => void unhide(item)}>Undo hide</button></div>)}</PreferencePanel></div>}</section>;
+  return <section className="space-y-7"><header><p className="eyebrow">Your feed</p><h1 className="font-display text-4xl sm:text-5xl">Community settings</h1><p className="mt-2 text-muted">Saved and hidden posts are private to you.</p></header>{error && <p className="form-error" role="alert">{error}</p>}{loading ? <PageState>Loading your preferences…</PageState> : <div className="grid gap-6 lg:grid-cols-2"><PreferencePanel icon={Bookmark} title="Saved posts" empty="You have no saved posts.">{saved.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 border-t border-line py-3 first:border-0"><Link className="min-w-0 truncate text-sm hover:text-olive hover:underline" to={`/feed/${item.id}`}>{item.title || item.body || "Community post"}</Link><button className="text-button" onClick={() => void unsave(item)}>Remove</button></div>)}</PreferencePanel><PreferencePanel icon={Eye} title="Hidden posts" empty="You have no hidden posts.">{hidden.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 border-t border-line py-3 first:border-0"><span className="min-w-0"><strong className="block truncate text-sm font-medium">{item.title || item.body || "Community post"}</strong><span className="text-xs text-muted">By {item.authorName}</span></span><button className="text-button" onClick={() => void unhide(item)}>Undo hide</button></div>)}</PreferencePanel></div>}{data?.currentUser.role === "admin" && <GrowthSetting />}</section>;
 }
 
 function PreferencePanel({ icon: Icon, title, empty, children }: { icon: typeof Bookmark; title: string; empty: string; children: React.ReactNode }) { const hasChildren = Array.isArray(children) ? children.length > 0 : Boolean(children); return <section className="paper-panel p-5"><h2 className="flex items-center gap-2 font-display text-2xl"><Icon size={19} className="text-olive" />{title}</h2><div className="mt-3">{hasChildren ? children : <p className="py-5 text-sm text-muted">{empty}</p>}</div></section>; }

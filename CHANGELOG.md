@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Redesign the Profile page with a cover, level card, milestone rewards, achievement badges, weekly challenge progress, and Posts, Achievements, Rewards and Activity Log tabs.
+
+- Add member levels, XP and recognition rewards, off by default; organization administrators switch it on in Community settings. XP is derived from challenges, attendance, reflections, Bible highlights and posts with weekly limits. Only the member sees their XP. A small toast announces new XP or a new level once.
+
 - Simplify the account menu: add Profile, rename Members to Browse Members, group leader tools under Manage, drop links the desktop sidebar already has, and move Change password into Profile settings.
 
 - Read English and Tagalog devotional text from the CMS’s localized fields within one document, including search, language switching, sharing, and Facebook publishing.

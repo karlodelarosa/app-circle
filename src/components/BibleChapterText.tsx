@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { demoBibleVerses, setDemoBibleHighlight } from "../lib/demoBibleHighlights";
+import { growthChanged } from "../lib/growthEvents";
 import { loadBibleHighlights, setBibleHighlight } from "../services/bibleHighlights";
 import type { BibleChapter, BibleTranslation } from "../services/bible";
 
@@ -42,6 +43,7 @@ export function BibleChapterText({ reading, translation, book, chapter, referenc
       else if (supabase) await setBibleHighlight(supabase, { organizationId, ...input }, enabled);
       else throw new Error("Not connected");
       setHighlighted((current) => enabled ? [...current, verse] : current.filter((item) => item !== verse));
+      growthChanged(enabled ? { kind: "highlight" } : undefined);
       setNotice(enabled ? "Highlighted and shared with your organization." : "Highlight and shared update removed.");
     } catch { setError("Your highlight could not be saved. Please try again."); }
     finally { pending.current = false; setSaving(null); }

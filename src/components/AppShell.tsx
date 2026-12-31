@@ -15,12 +15,13 @@ import {
   MoreHorizontal,
   Settings,
   SlidersHorizontal,
+  Sprout,
   Target,
   Users,
   WifiOff,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useCircles } from "../AppContext";
 import { Avatar } from "./Avatar";
@@ -28,6 +29,8 @@ import { RouteOutlet, StandaloneRouteBar } from "./RouteExperience";
 import { PwaRefreshController } from "./PwaRefreshController";
 import { FeedNotifications } from "./FeedNotifications";
 import { useChallengeSchedule } from "../hooks/useChallengeSchedule";
+
+const GrowthNotices = lazy(() => import("./GrowthNotices").then((module) => ({ default: module.GrowthNotices })));
 
 export function Brand() {
   return (
@@ -216,7 +219,7 @@ function AccountMenu({
 }
 
 export function AppShell() {
-  const { data, demoMode, refresh, signOut, toast } = useCircles();
+  const { data, demoMode, refresh, signOut, toast, dismissToast } = useCircles();
   const { enabled: challengesEnabled } = useChallengeSchedule();
   const { pathname } = useLocation();
   const shellRef = useRef<HTMLDivElement>(null);
@@ -397,6 +400,7 @@ export function AppShell() {
           <RouteOutlet />
         </ContentContainer>
       </div>
+      <Suspense fallback={null}><GrowthNotices /></Suspense>
       <nav
         className="app-mobile-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-paper/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-md lg:hidden"
         aria-label="Main navigation"
@@ -422,10 +426,14 @@ export function AppShell() {
       </nav>
       {toast && (
         <div
+          key={toast.id}
           role="status"
-          className="fixed bottom-24 left-1/2 z-[60] -translate-x-1/2 rounded-full bg-ink px-5 py-3 text-sm text-paper shadow-quiet"
+          style={{ animationDuration: `${toast.duration}ms` }}
+          className="app-toast fixed bottom-24 left-1/2 z-[60] w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full bg-ink text-sm text-paper shadow-quiet"
         >
-          {toast}
+          {toast.to
+            ? <Link to={toast.to} className="flex min-h-11 items-center gap-2 rounded-full px-5 py-2.5" onClick={() => dismissToast(toast.id)}><Sprout size={16} className="shrink-0 text-[#e9bf80]" aria-hidden="true" /><strong className="shrink-0 font-semibold">{toast.message}</strong><span className="min-w-0 truncate text-paper/80"><span aria-hidden="true">· </span>{toast.detail}</span></Link>
+            : <p className="px-5 py-3">{toast.message}</p>}
         </div>
       )}
     </div>

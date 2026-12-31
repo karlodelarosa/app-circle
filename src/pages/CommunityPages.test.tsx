@@ -42,6 +42,28 @@ describe("community identity and deep-link pages", () => {
     expect(screen.queryByRole("button", { name: "Profile settings" })).not.toBeInTheDocument();
   });
 
+  it("switches between the profile sections", async () => {
+    renderPage("/members/demo-user", "/members/:personId", <MemberProfilePage />);
+    expect(await screen.findByRole("heading", { name: "Level 3" })).toBeInTheDocument();
+    expect(screen.getByText("480 / 600 XP")).toBeInTheDocument();
+    expect(screen.getByLabelText("Share an update")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: "View milestone rewards" }));
+    expect(screen.getByRole("link", { name: "Rewards" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("region", { name: "Milestone rewards" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: "Activity Log" }));
+    expect(screen.getByRole("region", { name: "Activity log" })).toBeInTheDocument();
+  });
+
+  it("only offers the post composer on your own profile", async () => {
+    renderPage("/members/member-2", "/members/:personId", <MemberProfilePage />);
+    expect(await screen.findByRole("heading", { name: "Mara Santos" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Share an update")).not.toBeInTheDocument();
+    // Others see a level, never XP or rewards.
+    expect(await screen.findByRole("heading", { name: "Level 2" })).toBeInTheDocument();
+    expect(screen.queryByText(/XP/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Rewards" })).not.toBeInTheDocument();
+  });
+
   it("opens a private feed item from a stable deep link", async () => {
     renderPage("/feed/feed-post-1", "/feed/:feedItemId", <FeedItemPage />);
     expect(await screen.findByRole("heading", { name: "Community post" })).toBeInTheDocument();

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useCircles } from "../AppContext";
 import { getErrorMessage } from "../lib/errors";
 import { relativeDate } from "../lib/format";
+import { growthChanged } from "../lib/growthEvents";
 import { supabase } from "../lib/supabase";
 import {
   createGatheringReflection,
@@ -186,6 +187,7 @@ export function GatheringReflections({
         );
         await reload();
       }
+      growthChanged({ kind: "reflection" });
       setBody("");
       setNotice(scope === "organization"
         ? "Your reflection was shared with the entire organization."

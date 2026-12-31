@@ -21,6 +21,7 @@ import type {
   PrayerInput,
   RsvpStatus,
 } from "./types";
+import { useToasts, type Toast } from "./hooks/useToasts";
 
 interface AppContextValue {
   data: AppData | null;
@@ -28,7 +29,10 @@ interface AppContextValue {
   loading: boolean;
   error: string | null;
   demoMode: boolean;
-  toast: string | null;
+  toast: Toast | null;
+  announce: (toast: { message: string; detail: string; to: string }) => void;
+  holdToasts: (held: boolean) => void;
+  dismissToast: (id: number) => void;
   refresh: () => Promise<boolean>;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -74,13 +78,8 @@ export function AppProvider({
     isSupabaseConfigured && !initialSession,
   );
   const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const { toast, notify, announce, holdToasts, dismissToast, clearAnnouncements } = useToasts();
   const authenticatedUserRef = useRef<string>();
-
-  const notify = useCallback((message: string) => {
-    setToast(message);
-    window.setTimeout(() => setToast(null), 2800);
-  }, []);
 
   const sessionUserId = session?.user.id;
   const sessionEmail = session?.user.email ?? "";
@@ -116,6 +115,7 @@ export function AppProvider({
         const nextUserId = nextSession?.user.id;
         const identityChanged = authenticatedUserRef.current !== nextUserId;
         authenticatedUserRef.current = nextUserId;
+        if (identityChanged) clearAnnouncements();
         setSession(nextSession);
         if (nextSession) {
           if (identityChanged) {
@@ -133,7 +133,7 @@ export function AppProvider({
       },
     );
     return () => listener.subscription.unsubscribe();
-  }, []);
+  }, [clearAnnouncements]);
 
   useEffect(() => {
     if (sessionUserId) void refresh();
@@ -610,6 +610,9 @@ export function AppProvider({
       error,
       demoMode: !session || !isSupabaseConfigured,
       toast,
+      announce,
+      holdToasts,
+      dismissToast,
       refresh,
       signIn,
       signOut,
@@ -628,7 +631,7 @@ export function AppProvider({
       openCheckin,
       closeCheckin,
     }),
-    [data, session, loading, error, toast, refresh],
+    [data, session, loading, error, toast, announce, holdToasts, dismissToast, refresh],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

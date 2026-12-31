@@ -5,6 +5,7 @@ import { useCircles } from "../AppContext";
 import { getErrorMessage } from "../lib/errors";
 import { setDemoFeedPreference } from "../lib/demoFeedPreferences";
 import { formatDate, formatTime, relativeDate } from "../lib/format";
+import { growthChanged } from "../lib/growthEvents";
 import { supabase } from "../lib/supabase";
 import { deleteFeedPost, removeFeedPhoto, reportFeedItem, setFeedCommentsEnabled, setFeedItemHidden, setFeedPersonallyHidden, setFeedPinned, setFeedReaction, setFeedSaved, updateFeedPost } from "../services/feed";
 import type { CommunityFeedItem, FeedComment, FeedReactionType, FeedReportReason } from "../types";
@@ -25,7 +26,7 @@ export function FeedCard({ item, onUpdate: onItemUpdate, onRemove }: { item: Com
     if (item.challenge && data && (demoMode || !supabase)) updateDemoChallengePost(data.organization.id, next);
     onItemUpdate(next);
   };
-  const challengeChanged = () => { if (item.challenge) window.dispatchEvent(new Event("circles:challenge-change")); };
+  const activityChanged = () => { if (item.challenge) window.dispatchEvent(new Event("circles:challenge-change")); else growthChanged(); };
   const [commentsOpen, setCommentsOpen] = useState(false);
   const commentsPanelId = useId();
   const { pathname, hash } = useLocation();
@@ -73,7 +74,7 @@ export function FeedCard({ item, onUpdate: onItemUpdate, onRemove }: { item: Com
   };
   const hide = async () => {
     setBusy(true); setError("");
-    try { if (supabase && !demoMode) await setFeedItemHidden(supabase, item.id, true); else if (item.challenge) updateDemoChallengePost(data.organization.id, { ...item, isHidden: true }); challengeChanged(); onRemove(); }
+    try { if (supabase && !demoMode) await setFeedItemHidden(supabase, item.id, true); else if (item.challenge) updateDemoChallengePost(data.organization.id, { ...item, isHidden: true }); activityChanged(); onRemove(); }
     catch (cause) { setError(getErrorMessage(cause, "This item could not be hidden.")); }
     finally { setBusy(false); }
   };
@@ -125,7 +126,7 @@ export function FeedCard({ item, onUpdate: onItemUpdate, onRemove }: { item: Com
   const remove = async () => {
     if (!window.confirm("Delete this update and its comments?")) return;
     setBusy(true); setError("");
-    try { if (supabase && !demoMode && item.sourceId) await deleteFeedPost(supabase, item.sourceId); else if (item.challenge) removeDemoChallengePost(data.organization.id, item.id); else if (item.bibleReading) removeDemoBiblePost(data.organization.id, item.id); challengeChanged(); onRemove(); }
+    try { if (supabase && !demoMode && item.sourceId) await deleteFeedPost(supabase, item.sourceId); else if (item.challenge) removeDemoChallengePost(data.organization.id, item.id); else if (item.bibleReading) removeDemoBiblePost(data.organization.id, item.id); activityChanged(); onRemove(); }
     catch (cause) { setError(getErrorMessage(cause, "This update could not be deleted.")); }
     finally { setBusy(false); }
   };
@@ -136,7 +137,7 @@ export function FeedCard({ item, onUpdate: onItemUpdate, onRemove }: { item: Com
     try {
       if (supabase && !demoMode && item.sourceId) await updateFeedPost(supabase, item.sourceId, value);
       onUpdate({ ...item, body: value, updatedAt: new Date().toISOString() });
-      challengeChanged();
+      activityChanged();
       setEditing(false); setMenu(false);
     } catch (cause) { setError(getErrorMessage(cause, "This update could not be saved.")); }
     finally { setBusy(false); }
@@ -151,7 +152,7 @@ export function FeedCard({ item, onUpdate: onItemUpdate, onRemove }: { item: Com
     try {
       if (supabase && !demoMode) await removeFeedPhoto(supabase, photoId);
       onUpdate({ ...item, photos: item.photos.filter((photo) => photo.id !== photoId) });
-      challengeChanged();
+      activityChanged();
     } catch (cause) { setError(getErrorMessage(cause, "This photo could not be removed.")); }
     finally { setBusy(false); }
   };

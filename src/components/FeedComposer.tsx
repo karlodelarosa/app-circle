@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useCircles } from "../AppContext";
 import { getErrorMessage } from "../lib/errors";
 import { validateFeedPhotos } from "../lib/images";
+import { growthChanged } from "../lib/growthEvents";
 import { supabase } from "../lib/supabase";
 import { createFeedPost, uploadFeedPhotos } from "../services/feed";
 import type { CommunityFeedItem, FeedAudience } from "../types";
@@ -122,6 +123,7 @@ export function FeedComposer({ onCreated, onPrayer, challenge, onChallengeCreate
         });
         onCreated();
       }
+      growthChanged({ kind: "post" });
       setBody("");
       setExpanded(false);
       setAudience("organization");

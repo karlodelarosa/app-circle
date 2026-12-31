@@ -1,0 +1,122 @@
+.profile-page { display: flex; flex-direction: column; gap: 1rem; }
+.profile-cover { height: 6.5rem; border-radius: 1.25rem; background: #b3a89c url("/assets/profile-cover-placeholder.webp") right center / cover; }
+.profile-identity { display: flow-root; position: relative; padding: 0 .75rem .75rem; }
+.profile-avatar { position: relative; width: fit-content; margin-top: -2.75rem; }
+.profile-avatar > * { width: 5rem; height: 5rem; font-size: 1.6rem; box-shadow: 0 0 0 4px #f3efe5; }
+.profile-actions { position: absolute; top: .75rem; right: .25rem; display: flex; gap: .5rem; }
+.profile-actions button { min-height: 2.75rem; border-radius: 999px; }
+.profile-chip { padding: .3rem .8rem; border-radius: 999px; background: #e8e2d6; font-size: .8rem; text-transform: capitalize; }
+.profile-small { font-size: .75rem; line-height: 1.35; color: #5b5a52; }
+
+.profile-progress { display: block; width: 100%; height: .625rem; overflow: hidden; appearance: none; border: 0; border-radius: 999px; background: #cfc8bb; }
+.profile-progress::-webkit-progress-bar { background: #cfc8bb; }
+.profile-progress::-webkit-progress-value { border-radius: 999px; background: #4e5b2b; }
+.profile-progress::-moz-progress-bar { border-radius: 999px; background: #4e5b2b; }
+.profile-progress-gold, .profile-progress-gold::-webkit-progress-bar { background: #7d8562; }
+.profile-progress-gold::-webkit-progress-value { background: linear-gradient(#fbe3b7, #e9bf80); }
+.profile-progress-gold::-moz-progress-bar { background: linear-gradient(#fbe3b7, #e9bf80); }
+
+.profile-level-card {
+  position: relative; isolation: isolate; display: flex; align-items: center; gap: 1rem; overflow: hidden;
+  padding: 1.1rem 1rem 1.25rem 1.25rem; border-radius: 1.25rem; color: #fffaf0;
+  background: linear-gradient(105deg, #38421f, #46522c 60%, #59653a);
+}
+.profile-level-card::before, .profile-level-card::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; }
+.profile-level-card::before { width: 75%; height: 170%; left: 34%; top: 38%; background: rgb(255 255 255 / 4%); transform: rotate(-9deg); }
+.profile-level-card::after { width: 60%; height: 150%; right: -18%; top: -85%; background: radial-gradient(closest-side, rgb(205 208 160 / 38%), transparent); }
+.profile-level-card h2 { font-size: 1.85rem; line-height: 1.1; }
+.profile-level-name { font-size: .95rem; }
+.profile-level-scale { display: flex; justify-content: space-between; margin: .75rem 0 .4rem; font-size: .85rem; }
+.profile-level-badge { flex: 0 0 auto; width: 6rem; }
+
+.profile-milestone { display: flex; align-items: center; gap: .75rem; padding: .9rem 1rem; border: 1px solid #e3dacb; border-radius: 1.25rem; background: #f8f1e4; }
+.profile-milestone h2 { width: min-content; font-size: 1.15rem; line-height: 1.15; }
+.profile-milestone-divider { align-self: stretch; width: 1px; background: #b9b1a2; }
+.profile-milestone-level { font-size: 1.2rem; line-height: 1.25; }
+.profile-gift { display: grid; flex: 0 0 auto; width: 2.75rem; height: 2.75rem; place-items: center; border-radius: .9rem; color: #7d5a2b; background: #f5e2c5; box-shadow: 0 1px 3px rgb(52 48 37 / 12%); }
+.profile-gift svg { width: 55%; height: 55%; }
+.profile-arrow { display: grid; flex: 0 0 auto; width: 2.75rem; height: 2.75rem; place-items: center; border-radius: 50%; color: #fffaf0; background: #4e5b2b; transition: background-color 150ms ease; }
+.profile-arrow:hover { background: #38421f; }
+.profile-arrow svg { width: 1.35rem; }
+.profile-arrow-light, .profile-arrow-light:hover { color: #292b24; background: #fffaf0; }
+
+.profile-badges { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: .5rem; }
+.profile-badges li + li { border-left: 1px solid #ddd7ca; }
+.profile-badges a { display: flex; height: 100%; flex-direction: column; align-items: center; padding: .25rem .15rem; border-radius: .75rem; text-align: center; }
+.profile-badges a:hover strong { text-decoration: underline; }
+.profile-badges strong { max-width: 3.7rem; margin-top: .5rem; font-size: .72rem; font-weight: 600; line-height: 1.25; }
+.profile-badge { position: relative; }
+.profile-badge .challenge-badge { width: 3rem; height: 3.35rem; background: #a9a498; }
+.profile-badge .challenge-badge::before { inset: 2px; }
+.profile-badge .challenge-badge::after { inset: 4px; background: #a9a498; }
+.profile-badge .challenge-badge svg { width: 52%; height: 52%; }
+.profile-badge-earned .challenge-badge { background: #8c8f5c; }
+.profile-badge-earned .challenge-badge::before { background: #8c8f5c; }
+.profile-badge-earned .challenge-badge::after { background: linear-gradient(145deg, #5c6a34, #465226); }
+.profile-badge-check { position: absolute; right: -.4rem; bottom: -.2rem; display: grid; width: 1.35rem; height: 1.35rem; place-items: center; border: 2px solid #f3efe5; border-radius: 50%; color: #fffaf0; background: #4e5b2b; }
+.profile-badge-check svg { width: 65%; }
+.profile-badge-status { display: inline-flex; align-items: center; gap: .2rem; margin-top: .3rem; font-size: .68rem; color: #5b5a52; }
+.profile-badge-status svg { width: .75rem; height: .75rem; }
+
+.profile-weekly { position: relative; display: flex; gap: .75rem; overflow: hidden; padding: 1rem; border: 1px solid #ddd7ca; border-radius: 1.25rem; background: #fcfaf5; }
+.profile-target { flex: 0 0 auto; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: radial-gradient(circle closest-side, #4e5b2b 0 16%, #f1eddc 17% 32%, #4e5b2b 33% 48%, #f1eddc 49% 64%, #4e5b2b 65% 84%, #e4e2cf 85%); }
+.profile-weekly-body { width: calc(63% - 3.25rem); min-width: 0; }
+.profile-weekly h2 { font-size: 1.2rem; line-height: 1.2; }
+.profile-weekly-count { margin: .3rem 0 .5rem; font-size: 1.15rem; line-height: 1.2; }
+.profile-weekly-art { position: absolute; inset: 0 0 0 auto; width: 36%; background: url("/assets/profile-challenge-placeholder.webp") 75% center / cover; clip-path: polygon(42% 0, 100% 0, 100% 100%, 0 100%); }
+.profile-weekly .profile-arrow { position: absolute; top: 50%; right: 1rem; translate: 0 -50%; }
+
+.profile-tabs { display: flex; scroll-margin-top: 6rem; border-bottom: 1px solid #ddd7ca; }
+.profile-tabs a { position: relative; display: flex; flex: 1 1 auto; min-height: 3.25rem; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; padding: .5rem .25rem; font-size: .75rem; color: #5b5a52; white-space: nowrap; }
+.profile-tabs svg { width: 1.25rem; height: 1.25rem; }
+.profile-tabs a[aria-current] { font-weight: 600; color: #292b24; }
+.profile-tabs a[aria-current] svg { color: #4e5b2b; }
+.profile-tabs a[aria-current]::after { content: ""; position: absolute; inset: auto 0 -1px; height: 3px; border-radius: 3px; background: #4e5b2b; }
+
+.profile-page .composer-photo-button { display: grid; flex-shrink: 0; width: 2.75rem; height: 2.75rem; place-items: center; border-radius: 50%; color: #4e5b2b; }
+.profile-page .feed-composer[data-expanded="false"] textarea { white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 359px) {
+  .profile-milestone .profile-gift { display: none; }
+  .profile-badge-status { font-size: .625rem; white-space: nowrap; }
+}
+@media (max-width: 639px) {
+  .profile-page .feed-composer[data-expanded="false"] textarea { padding-inline: 0; font-size: .8rem; }
+}
+
+@media (min-width: 640px) {
+  .profile-page { gap: 1.25rem; }
+  .profile-cover { height: 9.5rem; }
+  .profile-identity { padding: 0 1.25rem 1rem; }
+  .profile-avatar { margin-top: -3.5rem; }
+  .profile-avatar > * { width: 6.75rem; height: 6.75rem; font-size: 2.25rem; }
+  .profile-actions { top: 1.75rem; right: 1.25rem; }
+  .profile-small { font-size: .9rem; }
+  .profile-level-card { gap: 3rem; padding: 1.75rem 3rem 1.9rem 2.5rem; }
+  .profile-level-card h2 { font-size: 2.75rem; }
+  .profile-level-name { font-size: 1.25rem; }
+  .profile-level-scale { margin-top: 1.1rem; font-size: 1rem; }
+  .profile-level-card .profile-progress { height: 1rem; }
+  .profile-level-badge { width: 9rem; }
+  .profile-milestone { gap: 2rem; padding: 1.1rem 2.5rem; }
+  .profile-milestone h2 { font-size: 1.9rem; }
+  .profile-milestone-level { font-size: 1.7rem; }
+  .profile-milestone .profile-gift { width: 4.75rem; height: 4.5rem; margin-left: 2rem; border-radius: 1.4rem; }
+  .profile-arrow { width: 3.25rem; height: 3.25rem; }
+  .profile-badges { margin-top: .75rem; }
+  .profile-badges strong { max-width: 5rem; font-size: 1rem; }
+  .profile-badge .challenge-badge { width: 5.25rem; height: 5.75rem; }
+  .profile-badge .challenge-badge::before { inset: 3px; }
+  .profile-badge .challenge-badge::after { inset: 6px; }
+  .profile-badge-check { right: -.9rem; bottom: -.4rem; width: 2.4rem; height: 2.4rem; }
+  .profile-badge-status { gap: .4rem; font-size: .9rem; }
+  .profile-badge-status svg { width: 1rem; height: 1rem; }
+  .profile-weekly { gap: 1.5rem; padding: 1.25rem 1.5rem; }
+  .profile-target { width: 4rem; height: 4rem; }
+  .profile-weekly h2 { font-size: 1.7rem; }
+  .profile-weekly-count { font-size: 1.6rem; }
+  .profile-weekly-body { width: 50%; }
+  .profile-weekly-art { width: 40%; }
+  .profile-weekly .profile-arrow { right: 1.75rem; }
+  .profile-tabs a { flex-direction: row; gap: .7rem; min-height: 4rem; font-size: 1.05rem; }
+  .profile-tabs svg { width: 1.6rem; height: 1.6rem; }
+}

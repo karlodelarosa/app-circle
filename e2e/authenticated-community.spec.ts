@@ -292,7 +292,7 @@ test('challenge completion shares a tagged photo story, survives reload, and can
   await expect(page.getByText('1 weekly challenges completed')).toBeVisible();
   await page.screenshot({path:testInfo.outputPath('profile-achievements.png'),fullPage:true});
   expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
-  await page.getByRole('link',{name:/Hello, Circles!/}).click();
+  await page.getByRole('region',{name:'1 weekly challenges completed'}).getByRole('link',{name:/Hello, Circles!/}).click();
   await expect(page.getByRole('dialog',{name:'Hello, Circles!'})).toBeVisible();
   await page.getByRole('link',{name:'View submission',exact:true}).click();
   await page.goto('/gatherings/meeting-1');

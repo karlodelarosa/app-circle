@@ -33,6 +33,7 @@ import { gatheringCoverImage } from "../lib/images";
 import { gatheringShareUrl } from "../lib/publicLinks";
 import { copyText, shareLink } from "../lib/share";
 import { useStandalone } from "../hooks/useStandalone";
+import { growthChanged } from "../lib/growthEvents";
 import { supabase } from "../lib/supabase";
 import {
   loadGatheringAttendance,
@@ -248,6 +249,7 @@ export function GatheringDetailPage() {
       setGuestSelected(result.guestRsvpIds);
       setNewcomers([]);
       setSaved(true);
+      growthChanged();
       if (complete) {
         setCompletionConfirmOpen(false);
         await refresh();

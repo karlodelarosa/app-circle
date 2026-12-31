@@ -167,7 +167,9 @@ If release slips past December 21, confirm revised launch dates before rollout.
 ## Boundaries and deferred work
 The December 21 instruction authorizes completing all remaining steps and deploying.
 Step 1 is documentation/reference only. Production deployment is a later explicit action.
-No points, rankings, daily streaks, push reminders, full admin editor, generic badge
+V1 excluded points; member levels and XP were later approved on December 31, 2026
+(see the member growth section of README.md). There is still no ranking or leaderboard.
+No rankings, daily streaks, push reminders, full admin editor, generic badge
 engine, additional missions, or growing-tree animation in V1. Add remaining 48 missions
 later through the same data contract. Never overwrite unrelated plans or local work.
 Success: first submissions, following-week return, meaningful responses, and use at

@@ -151,13 +151,18 @@
   .public-hero h1 { @apply mt-4 max-w-2xl font-display text-6xl leading-[.96] sm:text-8xl; }
 }
 
+.app-toast { animation: app-toast 4s ease both; }
+@keyframes app-toast {
+  0%, 100% { opacity: 0; }
+  6%, 90% { opacity: 1; }
+}
 @keyframes route-reveal {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .route-reveal { animation: none; }
+  .route-reveal, .app-toast { animation: none; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
 
