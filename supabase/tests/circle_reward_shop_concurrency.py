@@ -75,7 +75,9 @@ try:
  print('PASS: last-item race, concurrent duplicate request, concurrent refund, and concurrent handover retry; isolated database only.')
 finally:
  if created:
-  owner=sql(f"SELECT obj_description(oid,'pg_database') FROM pg_database WHERE datname='{name}';",database='postgres').stdout.strip()
-  if owner==marker:
-   result=docker('dropdb','-U','supabase_admin',name)
-   if result.returncode: print('Isolated test database cleanup failed:',result.stderr[-300:])
+  owner=sql(f"SELECT shobj_description(oid,'pg_database') FROM pg_database WHERE datname='{name}';",database='postgres').stdout.strip()
+  if owner!=marker:
+   raise RuntimeError('Refusing test cleanup: shared database ownership marker does not match')
+  result=docker('dropdb','-U','supabase_admin',name)
+  if result.returncode:
+   raise RuntimeError('Isolated test database cleanup failed: '+result.stderr[-300:])
