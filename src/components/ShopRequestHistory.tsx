@@ -83,7 +83,7 @@ export function ShopRequestHistory({
           ))}
         </ul>
       ) : (
-        <p className="paper-panel p-4 text-sm text-muted">
+        <p className="reward-empty">
           When you choose a reward, its pickup code and status will appear here.
         </p>
       )}

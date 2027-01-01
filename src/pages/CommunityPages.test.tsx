@@ -50,9 +50,23 @@ describe("community identity and deep-link pages", () => {
     fireEvent.click(screen.getByRole("link", { name: "View milestone rewards" }));
     expect(screen.getByRole("link", { name: "Rewards" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("region", { name: "Milestone rewards" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Reward shop" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Milestones" })).toHaveAttribute("aria-current", "page");
+    fireEvent.click(screen.getByRole("link", { name: "Shop" }));
     expect(screen.getByRole("region", { name: "Reward shop" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Milestone rewards" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: "Activity Log" }));
     expect(screen.getByRole("region", { name: "Activity log" })).toBeInTheDocument();
+  });
+
+  it("opens reward workflows directly and defaults existing reward links to the shop", async () => {
+    const view = renderPage("/members/demo-user?tab=rewards&rewards=milestones", "/members/:personId", <MemberProfilePage />);
+    expect(await screen.findByRole("region", { name: "Milestone rewards" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Reward shop" })).not.toBeInTheDocument();
+    view.unmount();
+    renderPage("/members/demo-user?tab=rewards", "/members/:personId", <MemberProfilePage />);
+    expect(await screen.findByRole("region", { name: "Reward shop" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Milestone rewards" })).not.toBeInTheDocument();
   });
 
   it("only offers the post composer on your own profile", async () => {

@@ -142,7 +142,7 @@ export function MemberRewards({ level }: { level: number }) {
       {rewards && (
         <>
           {!rewards.enabled && (
-            <p className="paper-panel p-4 text-sm text-muted">
+            <p className="reward-empty">
               Levels and rewards are paused for your organization. Your earned
               rewards are still here.
             </p>
@@ -165,10 +165,10 @@ export function MemberRewards({ level }: { level: number }) {
             {ready.length ? (
               <ul
                 aria-label="Ready rewards"
-                className="grid gap-3 sm:grid-cols-2"
+                className="divide-y divide-line"
               >
                 {ready.map((entry) => (
-                  <li key={entry.id} className="paper-panel space-y-3 p-4">
+                  <li key={entry.id} className="space-y-3 py-4">
                     <div className="flex items-start gap-3">
                       <Gift
                         className="shrink-0 text-olive"
@@ -211,7 +211,7 @@ export function MemberRewards({ level }: { level: number }) {
                 ))}
               </ul>
             ) : (
-              <p className="paper-panel p-4 text-sm text-muted">
+              <p className="reward-empty">
                 Your next reward is something to work toward. Earned rewards
                 will appear here.
               </p>
@@ -222,7 +222,7 @@ export function MemberRewards({ level }: { level: number }) {
             {rewards.rules.length ? (
               <ul
                 aria-label="Reward rules"
-                className="grid gap-3 sm:grid-cols-2"
+                className="divide-y divide-line"
               >
                 {rewards.rules.map((rule) => {
                   const next = rule.targets.find(
@@ -234,7 +234,7 @@ export function MemberRewards({ level }: { level: number }) {
                       ),
                   );
                   return (
-                    <li key={rule.id} className="paper-panel space-y-3 p-4">
+                    <li key={rule.id} className="space-y-3 py-4">
                       <div>
                         <p className="text-xs text-muted">
                           {rule.personal ? "Just for you" : "Level recognition"}
@@ -307,7 +307,7 @@ export function MemberRewards({ level }: { level: number }) {
                 })}
               </ul>
             ) : (
-              <p className="paper-panel p-4 text-sm text-muted">
+              <p className="reward-empty">
                 Set a personal reward, such as buying a book or taking a break,
                 for your next few levels.
               </p>

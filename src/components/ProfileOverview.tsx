@@ -9,42 +9,25 @@ import type { CommunityFeedItem } from "../types";
 import { ChallengeBadge } from "./WeeklyChallengeCard";
 import "./profile.css";
 
-function LevelBadge() {
-  return <svg className="profile-level-badge" viewBox="0 0 120 124" fill="none" aria-hidden="true">
-    <defs>
-      <linearGradient id="level-gold" x1="24" y1="10" x2="96" y2="104" gradientUnits="userSpaceOnUse"><stop stopColor="#f8dfae" /><stop offset=".5" stopColor="#dfb272" /><stop offset="1" stopColor="#c08d4c" /></linearGradient>
-      <linearGradient id="level-green" x1="60" y1="20" x2="60" y2="94" gradientUnits="userSpaceOnUse"><stop stopColor="#66703f" /><stop offset="1" stopColor="#414b29" /></linearGradient>
-    </defs>
-    <path d="M34 76v42l13-7 13 7V84Zm52 0v42l-13-7-13 7V84Z" fill="#c4925a" />
-    <path d="M34 84l26 16 26-16v8l-26 17-26-17Z" fill="#8a6336" opacity=".45" />
-    <path d="M60 10 97 31v45L60 97 23 76V31Z" fill="url(#level-gold)" stroke="url(#level-gold)" strokeWidth="7" strokeLinejoin="round" />
-    <path d="M60 19 89 35.5v36L60 88 31 71.5v-36Z" fill="url(#level-green)" stroke="#b98848" strokeWidth="2" strokeLinejoin="round" />
-    <path d="M60 71V56" stroke="#efcf98" strokeWidth="3" strokeLinecap="round" />
-    <path d="M59 58C46 59 41 52 41 41c12 0 19 6 18 17Zm2-3c-1-11 6-18 18-18 0 11-6 19-18 18Z" fill="#efcf98" />
-    <path d="m14 27-8-5m13-6-5-7m92 18 8-5m-13-6 5-7" stroke="#dfb272" strokeWidth="2" strokeLinecap="round" />
-  </svg>;
-}
-
 type OwnGrowth = NonNullable<MemberGrowth["own"]>;
 
 export function ProfileLevelCard({ growth: { level, title, own } }: { growth: MemberGrowth }) {
   return <section className="profile-level-card" aria-labelledby="profile-level-title">
-    <div className="min-w-0 flex-1">
+    <div className="profile-level-content">
       <h2 id="profile-level-title" className="font-display">Level {level}</h2>
       <p className="profile-level-name">{title}</p>
       {own && <>
         <div className="profile-level-scale"><span>{own.xp}{own.nextLevel ? ` / ${own.nextLevel.xpRequired}` : ""} XP</span><span>{own.nextLevel ? `Lv. ${own.nextLevel.level}` : "Highest level"}</span></div>
-        <progress className="profile-progress profile-progress-gold" aria-label={own.nextLevel ? `Progress to level ${own.nextLevel.level}` : "Highest level reached"} max={own.nextLevel?.xpRequired ?? 1} value={own.nextLevel ? own.xp : 1} />
+        <progress className="profile-progress" aria-label={own.nextLevel ? `Progress to level ${own.nextLevel.level}` : "Highest level reached"} max={own.nextLevel?.xpRequired ?? 1} value={own.nextLevel ? own.xp : 1} />
       </>}
     </div>
-    <LevelBadge />
   </section>;
 }
 
 export function ProfileMilestoneCard({ level, own, onOpenTab }: { level: number; own: OwnGrowth; onOpenTab: () => void }) {
   const next = own.rewards.find((reward) => reward.level > level);
   if (!next) return null;
-  return <section className="profile-milestone" aria-labelledby="profile-milestone-title">
+  return <section className="profile-milestone" aria-label="Next milestone reward">
     <h2 id="profile-milestone-title" className="font-display">Milestone Rewards</h2>
     <span className="profile-milestone-divider" aria-hidden="true" />
     <span className="profile-gift" aria-hidden="true"><Gift strokeWidth={1.75} /></span>
@@ -53,7 +36,7 @@ export function ProfileMilestoneCard({ level, own, onOpenTab }: { level: number;
       <p className="profile-milestone-level font-display">{next.title}</p>
       <p className="profile-small">Keep going to unlock it.</p>
     </div>
-    <Link to="?tab=rewards" className="profile-arrow" aria-label="View milestone rewards" onClick={onOpenTab}><ArrowRight aria-hidden="true" /></Link>
+    <Link to="?tab=rewards&rewards=milestones" className="profile-arrow" aria-label="View milestone rewards" onClick={onOpenTab}><ArrowRight aria-hidden="true" /></Link>
   </section>;
 }
 

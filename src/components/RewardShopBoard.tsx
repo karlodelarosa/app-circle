@@ -19,7 +19,7 @@ export function RewardShopBoard({
 }) {
   return (
     <>
-      <div className="paper-panel space-y-3 p-5">
+      <div className="reward-balance space-y-3">
         <div className="flex flex-wrap justify-between gap-3">
           <div>
             <p className="font-display text-3xl">
@@ -82,13 +82,13 @@ export function RewardShopBoard({
                   Level {tier.minimum_level} tier
                 </p>
               </div>
-              <ul className="grid gap-3 sm:grid-cols-2">
+              <ul className="reward-catalog">
                 {items.map((item) => {
                   const blocked = canRequestItem(item, shop);
                   return (
                     <li
                       key={item.id}
-                      className="paper-panel flex flex-col gap-3 p-4"
+                      className="reward-catalog-item"
                     >
                       {item.image_url ? (
                         <img
@@ -96,10 +96,10 @@ export function RewardShopBoard({
                           alt=""
                           loading="lazy"
                           referrerPolicy="no-referrer"
-                          className="h-40 w-full rounded-lg object-cover"
+                          className="reward-item-image"
                         />
                       ) : (
-                        <div className="flex h-24 items-center justify-center rounded-lg bg-parchment">
+                        <div className="reward-item-placeholder">
                           <Gift
                             className="text-olive"
                             size={32}
@@ -107,26 +107,28 @@ export function RewardShopBoard({
                           />
                         </div>
                       )}
-                      <h4 className="font-display text-xl">{item.title}</h4>
-                      <p className="text-sm font-medium">
-                        {item.price.toLocaleString()} points
-                      </p>
-                      {item.description && (
-                        <p className="whitespace-pre-line break-words text-sm text-muted">
-                          {item.description}
+                      <div className="reward-item-details">
+                        <h4 className="font-display text-xl">{item.title}</h4>
+                        <p className="text-sm font-medium">
+                          {item.price.toLocaleString()} points
                         </p>
-                      )}
-                      <p className="text-xs text-muted">
-                        {item.stock > 0
-                          ? `${item.stock} available`
-                          : "Sold out"}
-                      </p>
-                      {blocked && (
-                        <p className="text-xs text-muted">{blocked}</p>
-                      )}
+                        {item.description && (
+                          <p className="whitespace-pre-line break-words text-sm text-muted">
+                            {item.description}
+                          </p>
+                        )}
+                        <p className="text-xs text-muted">
+                          {item.stock > 0
+                            ? `${item.stock} available`
+                            : "Sold out"}
+                        </p>
+                        {blocked && (
+                          <p className="text-xs text-muted">{blocked}</p>
+                        )}
+                      </div>
                       <button
                         type="button"
-                        className="primary-button mt-auto"
+                        className="primary-button reward-item-action"
                         disabled={busy || Boolean(blocked)}
                         aria-label={`Request ${item.title}`}
                         onClick={() => onRequest(item)}
@@ -141,7 +143,7 @@ export function RewardShopBoard({
           );
         })
       ) : (
-        <p className="paper-panel p-5 text-sm text-muted">
+        <p className="reward-empty">
           Your church is preparing its reward catalog. Check back for treats you
           can work toward.
         </p>

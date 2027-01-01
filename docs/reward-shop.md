@@ -1,5 +1,13 @@
 # Circles reward shop
 
+## Profile layout — January 2, 2027
+
+The profile's Rewards section now separates **Shop** and **Milestones** into URL-linked views. Existing `?tab=rewards` links open Shop; `?tab=rewards&rewards=milestones` opens Milestones, including the profile's milestone shortcut. Refresh and browser back/forward retain the selected view. Owner-only access remains unchanged.
+
+Catalog items use full-width rows with compact images, requirements, and the existing request action. Empty request and milestone states use plain explanatory text rather than separate bordered cards. The level summary uses the existing paper/olive theme and profile foliage asset, with a smaller desktop profile summary. The foliage reuses an existing asset instead of introducing the reference concept's book image; profile section order and hexagonal achievements remain consistent with the design guide.
+
+Validation: 501 unit/component/service tests passed, as did 22 desktop/mobile community browser tests, type checking, production build, and the bundle budget. Reward views were checked at 320, 375, 393, 430, 768, and 1440 CSS px, including keyboard navigation, refresh/back/forward, request/cancellation, long personal reward titles, and owner-only visibility. Profile accessibility scans passed for both views at mobile and desktop sizes. Lint has no errors and retains five existing hook warnings outside these changes. No services, database rules, migrations, or dependencies changed. Product-owner visual review and deployment remain separate steps.
+
 ## Objective and agreed behavior
 
 Ministry Lens administrators manage a tiered catalog of real rewards. Circles members earn spendable points independently from XP, reserve one item at a time, and collect it from an administrator. XP and levels never decrease from purchases. Personal, self-chosen reward rules remain separate.

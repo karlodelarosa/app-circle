@@ -111,6 +111,7 @@ export function MemberProfilePage() {
   const growth = useMemberGrowth(personId);
   const tabs = profileTabs.filter((tab) => tab.id !== "rewards" || personId === data?.currentUser.personId);
   const activeTab = tabs.find((tab) => tab.id === profileParams.get("tab"))?.id ?? "posts";
+  const rewardsView = profileParams.get("rewards") === "milestones" ? "milestones" : "shop";
   const [profile, setProfile] = useState<CommunityMemberProfile>();
   const [editing, setEditing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -179,7 +180,13 @@ export function MemberProfilePage() {
     <ProfileChallenges personId={personId} onOpenTab={showTabs} />
     <nav ref={tabsRef} aria-label="Profile sections" className="profile-tabs">{tabs.map(({ id, label, icon: Icon }) => <Link key={id} to={`?tab=${id}`} aria-current={activeTab === id ? "page" : undefined}><Icon strokeWidth={1.75} aria-hidden="true" />{label}</Link>)}</nav>
     {activeTab === "achievements" ? <ProfileAchievements personId={personId} />
-      : activeTab === "rewards" && isOwnProfile ? <div className="space-y-8"><RewardShop level={growth?.level ?? 1} /><MemberRewards level={growth?.level ?? 1} /></div>
+      : activeTab === "rewards" && isOwnProfile ? <div className="space-y-6">
+        <nav aria-label="Reward sections" className="reward-navigation">
+          <Link to="?tab=rewards" aria-current={rewardsView === "shop" ? "page" : undefined}>Shop</Link>
+          <Link to="?tab=rewards&rewards=milestones" aria-current={rewardsView === "milestones" ? "page" : undefined}>Milestones</Link>
+        </nav>
+        {rewardsView === "shop" ? <RewardShop level={growth?.level ?? 1} /> : <MemberRewards level={growth?.level ?? 1} />}
+      </div>
       : activeTab === "activity" ? <ProfileActivityLog items={profile.recentItems} />
       : <div><h2 className="sr-only">Posts</h2>
         {isOwnProfile && <div className="mb-4"><FeedComposer onCreated={(item) => { if (item) updatePosts((items) => [item, ...items]); else void refreshPosts(); }} onPrayer={() => setPrayerOpen(true)} /></div>}
