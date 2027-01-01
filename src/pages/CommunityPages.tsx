@@ -8,7 +8,8 @@ import { FeedCard } from "../components/FeedCard";
 import { FeedComposer } from "../components/FeedComposer";
 import { Modal } from "../components/Modal";
 import { PrayerForm } from "../components/PrayerForm";
-import { ProfileActivityLog, ProfileChallenges, ProfileLevelCard, ProfileMilestoneCard, ProfileRewards } from "../components/ProfileOverview";
+import { ProfileActivityLog, ProfileChallenges, ProfileLevelCard, ProfileMilestoneCard } from "../components/ProfileOverview";
+import { MemberRewards } from "../components/MemberRewards";
 import { GrowthSetting } from "../components/GrowthSetting";
 import { useMemberGrowth } from "../hooks/useMemberGrowth";
 import { demoChallengeFeed } from "../lib/demoChallenges";
@@ -107,7 +108,7 @@ export function MemberProfilePage() {
   const { personId = "" } = useParams();
   const { data, demoMode } = useCircles();
   const growth = useMemberGrowth(personId);
-  const tabs = profileTabs.filter((tab) => tab.id !== "rewards" || growth?.own);
+  const tabs = profileTabs.filter((tab) => tab.id !== "rewards" || personId === data?.currentUser.personId);
   const activeTab = tabs.find((tab) => tab.id === profileParams.get("tab"))?.id ?? "posts";
   const [profile, setProfile] = useState<CommunityMemberProfile>();
   const [editing, setEditing] = useState(false);
@@ -177,7 +178,7 @@ export function MemberProfilePage() {
     <ProfileChallenges personId={personId} onOpenTab={showTabs} />
     <nav ref={tabsRef} aria-label="Profile sections" className="profile-tabs">{tabs.map(({ id, label, icon: Icon }) => <Link key={id} to={`?tab=${id}`} aria-current={activeTab === id ? "page" : undefined}><Icon strokeWidth={1.75} aria-hidden="true" />{label}</Link>)}</nav>
     {activeTab === "achievements" ? <ProfileAchievements personId={personId} />
-      : activeTab === "rewards" && growth?.own ? <ProfileRewards level={growth.level} own={growth.own} />
+      : activeTab === "rewards" && isOwnProfile ? <MemberRewards level={growth?.level ?? 1} />
       : activeTab === "activity" ? <ProfileActivityLog items={profile.recentItems} />
       : <div><h2 className="sr-only">Posts</h2>
         {isOwnProfile && <div className="mb-4"><FeedComposer onCreated={(item) => { if (item) updatePosts((items) => [item, ...items]); else void refreshPosts(); }} onPrayer={() => setPrayerOpen(true)} /></div>}

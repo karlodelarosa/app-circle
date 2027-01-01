@@ -94,20 +94,6 @@ export function ProfileChallenges({ personId, onOpenTab }: { personId: string; o
   </>;
 }
 
-export function ProfileRewards({ level, own }: { level: number; own: OwnGrowth }) {
-  return <section aria-labelledby="profile-rewards-title">
-    <h2 id="profile-rewards-title" className="font-display text-2xl">Milestone rewards</h2>
-    <ul className="mt-4 grid gap-3 sm:grid-cols-2">{own.rewards.map((reward) => {
-      const unlocked = reward.level <= level;
-      return <li key={reward.level} className="paper-panel flex items-center gap-4 p-4">
-        <span className={`profile-gift ${unlocked ? "" : "grayscale"}`} aria-hidden="true"><Gift strokeWidth={1.75} /></span>
-        <div className="min-w-0 flex-1"><h3 className="font-display text-xl">{reward.title}</h3><p className="text-xs text-muted">{reward.description}</p></div>
-        <span className="inline-flex items-center gap-1 text-xs text-muted">{unlocked ? <Check size={14} aria-hidden="true" /> : <LockKeyhole size={14} aria-hidden="true" />}{unlocked ? "Unlocked" : "Locked"}</span>
-      </li>;
-    })}</ul>
-  </section>;
-}
-
 export function ProfileActivityLog({ items }: { items: CommunityFeedItem[] }) {
   return <section aria-labelledby="profile-activity-title">
     <h2 id="profile-activity-title" className="font-display text-2xl">Activity log</h2>
