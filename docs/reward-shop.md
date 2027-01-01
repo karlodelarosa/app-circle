@@ -29,11 +29,11 @@ No real payments, public point rankings, cart, delivery addresses or automatic i
 
 ## Verification and release
 
-Use Vitest and TypeScript in both repositories, scoped ESLint, the local Supabase SQL suites, Storybook/Chromium admin interactions, and member browser interactions. Both repositories carry identical shared migrations and SQL tests. Apply the new migration once before deploying both apps. This implementation does not authorize a production deployment or permanently apply the migration.
+Use Vitest and TypeScript in both repositories, scoped ESLint, the local Supabase SQL suites, Storybook/Chromium admin interactions, and member browser interactions. Both repositories carry identical shared migrations and SQL tests. Apply the new migration once before deploying both apps. The user subsequently authorized the production rollout, which is recorded below.
 
 ## Shared database contract
 
-Apply `20270101030000_circle_reward_shop.sql` once, after `20270101020000_circle_reward_rules.sql`. The migration, rollback SQL suite and isolated concurrency test are mirrored in both repositories. The production database and deployed apps have not been changed by this work.
+Apply `20270101030000_circle_reward_shop.sql` once, after `20270101020000_circle_reward_rules.sql`. The migration, rollback SQL suite and isolated concurrency test are mirrored in both repositories. Both reward migrations have now been applied to the shared production database; the deployed application versions are recorded below.
 
 `get_managed_circle_reward_shop` returns settings, tiers, catalog and the latest matching redemption queue. Admin search covers the full queue by pickup code, item name or member name, returning at most 200 records with open requests first. `save_circle_shop_tier` and `save_circle_shop_item` manage the catalog; item updates require the version originally loaded. `set_circle_reward_shop_settings` records forward-only earning periods and immutable point rates for each period. Opening the shop also enables existing profile levels. The shop then has its own enablement setting, separate from the profile-level/milestone toggle.
 
@@ -56,3 +56,35 @@ Membership history is maintained through changes to group membership, group stat
 Recent member views return up to 200 requests and 100 point transactions. Older rows remain in the database; admin request search spans the complete request history. Point expiry, real payments, designated redemption workers and delivery are outside this first version.
 
 Both production builds and the Circles bundle-size budget passed. No new package dependencies were added.
+
+## Production release record
+
+Released to the shared production project `qrmpogczieanpahxxxkc` and both Cloudflare Workers with the user’s explicit deployment authorization.
+
+| Application                | Source revision | Live Worker version                    | Previous version for rollback          |
+| -------------------------- | --------------- | -------------------------------------- | -------------------------------------- |
+| Ministry Lens / SheepCount | `9327239`       | `4c0ffdae-5839-4e07-9f22-2647b848619b` | `dc5ac2c8-4cc5-4fba-8b58-8ac40a660b5d` |
+| Circles                    | `4bdf3e0`       | `7f13db15-632c-4e61-b8ee-5c59c4217f3c` | `c1867d61-fda2-4e54-8745-d923125d5250` |
+
+- Applied `20270101020000` and `20270101030000` once. Both repositories now reconcile all 123 applied migration versions. Missing copies of older, already-applied migrations were imported from the companion repository without rewriting production history or replaying old SQL.
+- Private custom-format backup includes application, auth, storage and migration schemas/data plus original access controls. Backup identifier: `20270101-1798818363985109000`. Its archive was validated and restored to an isolated local database. All three database suites passed after applying the two pending migrations to that restored copy; checked counts remained 2 organizations, 117 people, 10 accounts and 7 Circles accounts. The temporary restored database was removed after verification.
+- Release operator used the account owner’s authenticated Supabase and Cloudflare sessions; provider deployment audit records retain the identity. Detailed evidence and the private backup are kept outside both repositories.
+- Live authenticated database-context checks passed for 2 organization admins and 7 active Circles accounts. These checks rolled back their temporary default settings and zero-balance wallets. Members were denied administration access.
+- All 9 shop tables have RLS, authenticated members have no direct table access, and private helpers are not callable by members. Anonymous shop reads/admin reads/requests return HTTP 401 with permission-denied code `42501`.
+- Both Worker deployments are active at 100%. Deployed reward asset hashes match the release builds; both live sign-in pages rendered without JavaScript exceptions. Ministry Lens protects `/circles` with its sign-in redirect. Circles `/healthz` returns HTTP 200 and database `ok`; the final check reported 129 ms database latency.
+- Circles’ four existing Edge Functions were deployed by the standard release command, and the public-submission CORS smoke check passed. Runtime dependency audits found zero vulnerabilities in both apps.
+- The production shop remains closed with no physical catalog items or redemption requests. Admins configure it through Circles → Rewards → Reward shop. No real purchase, handover, test post or fake redemption was created during verification.
+
+### Rollback
+
+Close the affected organization’s shop through its validated settings control if new reservations need to stop; existing balances and requests are preserved. Restore the preceding Worker version from the appropriate repository:
+
+```sh
+# Ministry Lens / SheepCount
+npx wrangler rollback dc5ac2c8-4cc5-4fba-8b58-8ac40a660b5d --yes
+
+# Circles
+npx wrangler rollback c1867d61-fda2-4e54-8745-d923125d5250 --yes
+```
+
+Keep the additive database schema and recorded migration versions during an application rollback. Do not drop reward tables or erase earned points/redemption history. Recheck health, sign-in, protected-route behavior and RPC permission denial after a rollback.
