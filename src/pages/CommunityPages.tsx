@@ -9,6 +9,7 @@ import { FeedComposer } from "../components/FeedComposer";
 import { Modal } from "../components/Modal";
 import { PrayerForm } from "../components/PrayerForm";
 import { ProfileActivityLog, ProfileChallenges, ProfileLevelCard, ProfileMilestoneCard } from "../components/ProfileOverview";
+import { RewardShop } from "../components/RewardShop";
 import { MemberRewards } from "../components/MemberRewards";
 import { GrowthSetting } from "../components/GrowthSetting";
 import { useMemberGrowth } from "../hooks/useMemberGrowth";
@@ -178,7 +179,7 @@ export function MemberProfilePage() {
     <ProfileChallenges personId={personId} onOpenTab={showTabs} />
     <nav ref={tabsRef} aria-label="Profile sections" className="profile-tabs">{tabs.map(({ id, label, icon: Icon }) => <Link key={id} to={`?tab=${id}`} aria-current={activeTab === id ? "page" : undefined}><Icon strokeWidth={1.75} aria-hidden="true" />{label}</Link>)}</nav>
     {activeTab === "achievements" ? <ProfileAchievements personId={personId} />
-      : activeTab === "rewards" && isOwnProfile ? <MemberRewards level={growth?.level ?? 1} />
+      : activeTab === "rewards" && isOwnProfile ? <div className="space-y-8"><RewardShop level={growth?.level ?? 1} /><MemberRewards level={growth?.level ?? 1} /></div>
       : activeTab === "activity" ? <ProfileActivityLog items={profile.recentItems} />
       : <div><h2 className="sr-only">Posts</h2>
         {isOwnProfile && <div className="mb-4"><FeedComposer onCreated={(item) => { if (item) updatePosts((items) => [item, ...items]); else void refreshPosts(); }} onPrayer={() => setPrayerOpen(true)} /></div>}

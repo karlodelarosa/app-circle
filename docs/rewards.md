@@ -1,5 +1,7 @@
 # Circles rewards — implementation contract
 
+This document covers level milestones and private personal rewards. The spendable-point shop and physical handover flow are documented in [Circles reward shop](reward-shop.md).
+
 Organization administrators manage reward rules in Circles → Rewards in Ministry Lens. Members manage private, self-chosen rewards in the companion Circles app. Both use the shared Supabase database and existing activity-derived level progression.
 
 ## Behavior

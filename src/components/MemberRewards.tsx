@@ -97,8 +97,11 @@ export function MemberRewards({ level }: { level: number }) {
     rewards?.enabled &&
     rewards.personal_enabled &&
     rewards.levels.some((target) => target > rewards.level);
-  const ready = rewards?.earned.filter((entry) => !entry.enjoyed_at) ?? [];
-  const enjoyed = rewards?.earned.filter((entry) => entry.enjoyed_at) ?? [];
+  const ready =
+    rewards?.earned.filter((entry) => entry.personal && !entry.enjoyed_at) ??
+    [];
+  const enjoyed =
+    rewards?.earned.filter((entry) => entry.personal && entry.enjoyed_at) ?? [];
   return (
     <section aria-labelledby="profile-rewards-title" className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -107,7 +110,8 @@ export function MemberRewards({ level }: { level: number }) {
             Milestone rewards
           </h2>
           <p className="mt-1 text-sm text-muted">
-            Small treats and bigger goals to look forward to.
+            Your own treats and level milestones. Personal rewards do not spend
+            shop points.
           </p>
         </div>
         <button
@@ -177,7 +181,7 @@ export function MemberRewards({ level }: { level: number }) {
                         <p className="text-xs text-muted">
                           {entry.personal
                             ? "Just for you"
-                            : "Organization reward"}{" "}
+                            : "Level recognition"}{" "}
                           · Level {entry.level}
                         </p>
                         {entry.description && (
@@ -233,9 +237,7 @@ export function MemberRewards({ level }: { level: number }) {
                     <li key={rule.id} className="paper-panel space-y-3 p-4">
                       <div>
                         <p className="text-xs text-muted">
-                          {rule.personal
-                            ? "Just for you"
-                            : "Organization reward"}
+                          {rule.personal ? "Just for you" : "Level recognition"}
                         </p>
                         <h4 className="mt-1 break-words font-medium">
                           {rule.title}

@@ -50,6 +50,7 @@ describe("community identity and deep-link pages", () => {
     fireEvent.click(screen.getByRole("link", { name: "View milestone rewards" }));
     expect(screen.getByRole("link", { name: "Rewards" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("region", { name: "Milestone rewards" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Reward shop" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: "Activity Log" }));
     expect(screen.getByRole("region", { name: "Activity log" })).toBeInTheDocument();
   });
