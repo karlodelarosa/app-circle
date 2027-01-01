@@ -41,3 +41,7 @@ Monitor `GET /healthz` from at least two regions every minute. Alert after two c
 For the authenticated community release, watch authorization failures, error rate, and p95 latency for `get_circle_community_feed_v2`, `get_circle_community_feed_item`, `search_circle_community_feed`, `add_circle_prayer_update`, and the reaction/comment/report RPCs. Investigate any new error type, an error rate above 1% for five minutes, or p95 latency above 1,000 ms. Never include post bodies, prayer text, profile bios, report notes, access tokens, or person identifiers in application logs; use the Cloudflare request ID and database statement name to correlate failures.
 
 Run retention on a schedule by calling `apply_circle_pii_retention(organization_id)` as the service role for each tenant. Review privacy requests and security audit events through SheepCount administration.
+
+## Reward-shop release
+
+The user-authorized reward-shop rollout is complete. See the [release record](reward-shop.md#production-release-record) for the reconciled migration history, backup/restore test, deployed revisions, access checks, and rollback commands. The catalog starts empty and the shop remains closed until an administrator configures it.

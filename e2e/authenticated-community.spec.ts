@@ -1,5 +1,89 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { demoData } from "../src/data/demo";
+
+test("profile reward workflows remain separate and responsive", async ({ page }, testInfo) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install({ time: new Date("2026-12-30T04:00:00Z") });
+  await page.addInitScript(({ organization, person }) => {
+    const key = `circles:demo-shop:${organization}:${person}`;
+    if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, JSON.stringify({
+      enabled: true, eligible: true, can_earn: true, level: 3, balance: 200, reserved: 0,
+      tiers: [{ id: "everyday", name: "Everyday", minimum_level: 1 }],
+      items: [{ id: "coffee", title: "Coffee drink", description: "One coffee, picked up at church.",
+        image_url: "/assets/devotional-table.webp", tier_id: "everyday", tier_name: "Everyday",
+        minimum_level: 1, price: 100, stock: 5, active: true, version: 1 }],
+      redemptions: [], transactions: [],
+    }));
+  }, { organization: demoData.organization.id, person: demoData.currentUser.personId });
+  await page.goto("/members/demo-user?tab=rewards");
+  const navigation = page.getByRole("navigation", { name: "Reward sections" });
+  await expect(navigation.getByRole("link", { name: "Shop", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("region", { name: "Milestone rewards", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Request Coffee drink" })).toBeEnabled();
+  for (const width of [320, 375, 393, 430, 768, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect(page.getByRole("button", { name: "Request Coffee drink" })).toBeVisible();
+    if (width === 393 || width === 1440) {
+      await page.screenshot({ path: testInfo.outputPath(`shop-${width}.png`), fullPage: true });
+      expect((await new AxeBuilder({ page }).include(".profile-page").analyze()).violations).toEqual([]);
+    }
+  }
+  await navigation.getByRole("link", { name: "Milestones" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("region", { name: "Milestone rewards", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Reward shop" })).toHaveCount(0);
+  await page.reload();
+  await expect(navigation.getByRole("link", { name: "Milestones" })).toHaveAttribute("aria-current", "page");
+  await page.goBack();
+  await expect(page.getByRole("region", { name: "Reward shop" })).toBeVisible();
+  await page.goForward();
+  await expect(page.getByRole("region", { name: "Milestone rewards", exact: true })).toBeVisible();
+  for (const width of [320, 375, 393, 430, 768, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (width === 393 || width === 1440) {
+      await page.screenshot({ path: testInfo.outputPath(`milestones-${width}.png`), fullPage: true });
+      expect((await new AxeBuilder({ page }).include(".profile-page").analyze()).violations).toEqual([]);
+    }
+  }
+  await navigation.getByRole("link", { name: "Shop", exact: true }).click();
+  await page.getByRole("button", { name: "Request Coffee drink" }).click();
+  await page.getByRole("button", { name: "Confirm request" }).click();
+  await expect(page.getByText("100 available points")).toBeVisible();
+  await expect(page.getByText("Requested", { exact: true })).toBeVisible();
+  await navigation.getByRole("link", { name: "Milestones" }).click();
+  await navigation.getByRole("link", { name: "Shop", exact: true }).click();
+  await expect(page.getByText("100 available points")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel request for Coffee drink" }).click();
+  await page.getByLabel("Reason for cancelling").fill("Changed my mind");
+  await page.getByRole("button", { name: "Cancel and return points" }).click();
+  await expect(page.getByText("200 available points")).toBeVisible();
+  await page.getByRole("link", { name: "View milestone rewards" }).click();
+  await expect(navigation.getByRole("link", { name: "Milestones" })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("button", { name: "Set a personal reward" }).click();
+  const rewardTitle = "A quiet afternoon with a good book and a coffee after my next milestone";
+  await page.getByLabel("What would you like to treat yourself to?").fill(rewardTitle);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Set reward", exact: true }).click();
+  await expect(page.getByRole("heading", { name: rewardTitle })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 900 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: `Pause ${rewardTitle}` }).click();
+  await expect(page.getByText("Paused", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: `Resume ${rewardTitle}` }).click();
+  await expect(page.getByText("Next: level 4", { exact: true })).toBeVisible();
+  await page.goto("/members/member-2?tab=rewards&rewards=milestones");
+  await expect(page.getByRole("heading", { name: "Mara Santos" })).toBeVisible();
+  await expect(navigation).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
 
 test("weekly challenge previews, mission details, and responsive navigation", async ({ page }, testInfo) => {
   const errors: string[] = [];
