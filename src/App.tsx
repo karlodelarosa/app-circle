@@ -5,7 +5,6 @@ import { ChallengeScheduleProvider } from "./hooks/useChallengeSchedule";
 import { AppShell, Brand } from "./components/AppShell";
 import { CirclePage } from "./pages/CirclePage";
 import { ContentPage } from "./pages/ContentPage";
-import { ConnectionsPage } from "./pages/ConnectionsPage";
 import { GatheringDetailPage } from "./pages/GatheringDetailPage";
 import { GatheringsPage } from "./pages/GatheringsPage";
 import { SignInPage } from "./pages/SignInPage";
@@ -14,7 +13,6 @@ import { MemberTestimonyPage } from "./pages/MemberTestimonyPage";
 import { ChangePasswordPage } from "./pages/ChangePasswordPage";
 import { MorePage } from "./pages/MorePage";
 import { CellGroupSignupPage } from "./pages/CellGroupSignupPage";
-import { SignupsPage } from "./pages/SignupsPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
 import { ForgotPasswordPage, ResetPasswordPage } from "./pages/AccountRecoveryPages";
 import { PwaUpdatePrompt, RouteScrollManager } from "./components/RouteExperience";
@@ -33,6 +31,9 @@ import {
   TestimonyPage,
 } from "./pages/PublicPages";
 
+const GuestCheckinPage = lazy(() => import("./pages/GuestCheckinPage").then((module) => ({ default: module.GuestCheckinPage })));
+const ConnectionsPage = lazy(() => import("./pages/ConnectionsPage").then((module) => ({ default: module.ConnectionsPage })));
+const SignupsPage = lazy(() => import("./pages/SignupsPage").then((module) => ({ default: module.SignupsPage })));
 const MembersPage = lazy(() => import("./pages/CommunityPages").then((module) => ({ default: module.MembersPage })));
 const HomePage = lazy(() => import("./pages/HomePage").then((module) => ({ default: module.HomePage })));
 const DevotionalsPage = lazy(() => import("./pages/DevotionalsPage").then((module) => ({ default: module.DevotionalsPage })));
@@ -143,6 +144,7 @@ export default function App() {
       <PwaUpdatePrompt />
       <Routes>
       <Route path="/sign-in" element={<RootEntry />} />
+      <Route path="/check-in" element={<DeferredPage><GuestCheckinPage /></DeferredPage>} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route element={<DevotionalAccess />}>
@@ -173,9 +175,9 @@ export default function App() {
         <Route path="/change-password" element={<ChangePasswordPage />} />
         <Route path="/more" element={<LeaderOnly><MorePage /></LeaderOnly>} />
         <Route path="/content" element={<LeaderOnly><ContentPage /></LeaderOnly>} />
-        <Route path="/connections" element={<LeaderOnly><ConnectionsPage /></LeaderOnly>} />
-        <Route path="/connections/:connectionId" element={<LeaderOnly><ConnectionsPage /></LeaderOnly>} />
-        <Route path="/signups" element={<LeaderOnly><SignupsPage /></LeaderOnly>} />
+        <Route path="/connections" element={<LeaderOnly><DeferredPage><ConnectionsPage /></DeferredPage></LeaderOnly>} />
+        <Route path="/connections/:connectionId" element={<LeaderOnly><DeferredPage><ConnectionsPage /></DeferredPage></LeaderOnly>} />
+        <Route path="/signups" element={<LeaderOnly><DeferredPage><SignupsPage /></DeferredPage></LeaderOnly>} />
         <Route path="/community" element={<CommunityShell />}>
           <Route index element={<PublicHomePage />} />
           <Route path="updates" element={<PublicUpdatesPage />} />

@@ -20,6 +20,10 @@ export function gatheringShareUrl(orgSlug: string, gatheringSlug: string) {
   return `${canonicalGatheringUrl(orgSlug, gatheringSlug)}?share=${GATHERING_SHARE_PREVIEW_VERSION}`;
 }
 
+export function checkinUrl(code: string) {
+  return `${window.location.origin}/check-in?code=${encodeURIComponent(code)}`;
+}
+
 export function announcementShareUrl(orgSlug: string, announcementId: string) {
   return `${window.location.origin}/${encodeURIComponent(orgSlug)}/updates#announcement-${encodeURIComponent(announcementId)}`;
 }

@@ -148,8 +148,8 @@ BEGIN
   IF NOT results->'attendees' @> '[{"personId":"10000000-0000-0000-0000-000000000104","fullName":"Ruth Organization"}]'::jsonb THEN
     RAISE EXCEPTION 'Saved external attendee was not returned when reopening the closeout';
   END IF;
-  IF NOT results->'attendees' @> '[{"fullName":"Nora Newcomer","isProspect":true}]'::jsonb THEN
-    RAISE EXCEPTION 'Circle-only leader could not save a newcomer while capacity remained';
+  IF NOT results->'visitors' @> '[{"fullName":"Nora Newcomer"}]'::jsonb THEN
+    RAISE EXCEPTION 'Circle-only leader could not save a newcomer to Outreach';
   END IF;
   IF (SELECT count(*) FROM public.cell_group_members WHERE cell_group_id='10000000-0000-0000-0000-000000000201')<>2 THEN
     RAISE EXCEPTION 'Recording attendance changed Circle membership';
@@ -230,18 +230,17 @@ WHERE organization_id='10000000-0000-0000-0000-000000000010';
 SET LOCAL ROLE authenticated;
 DO $$
 DECLARE
-  rejected BOOLEAN:=false;
+  results JSONB;
 BEGIN
+  -- Newcomers go to Outreach, so the People limit applies when they are moved.
   PERFORM set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',true);
-  BEGIN
-    PERFORM public.save_circle_gathering_closeout(
-      '10000000-0000-0000-0000-000000000301',ARRAY[]::uuid[],ARRAY[]::uuid[],
-      '[{"firstName":"People","lastName":"At Limit","birthdate":"1996-06-16"}]'::jsonb,'',false
-    );
-  EXCEPTION WHEN OTHERS THEN
-    rejected:=SQLERRM='People limit reached for this organization';
-  END;
-  IF NOT rejected THEN RAISE EXCEPTION 'Actual People limit was not enforced with the expected error'; END IF;
+  results:=public.save_circle_gathering_closeout(
+    '10000000-0000-0000-0000-000000000301',ARRAY[]::uuid[],ARRAY[]::uuid[],
+    '[{"firstName":"People","lastName":"At Limit","birthdate":"1996-06-16"}]'::jsonb,'',false
+  );
+  IF NOT results->'visitors' @> '[{"fullName":"People At Limit"}]'::jsonb THEN
+    RAISE EXCEPTION 'The People limit blocked an Outreach visitor';
+  END IF;
 END;
 $$;
 
@@ -266,7 +265,7 @@ BEGIN
   END;
   IF NOT rejected THEN RAISE EXCEPTION 'Actual attendance-session limit was not enforced with the expected error'; END IF;
   IF EXISTS(
-    SELECT 1 FROM public.people
+    SELECT 1 FROM public.outreach_contacts
     WHERE organization_id='10000000-0000-0000-0000-000000000010'
       AND first_name='Rolled' AND last_name='Back'
   ) THEN

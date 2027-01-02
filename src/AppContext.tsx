@@ -17,6 +17,7 @@ import type {
   AppData,
   CircleDetailsInput,
   DeleteMeetingResult,
+  Meeting,
   MeetingInput,
   PrayerInput,
   RsvpStatus,
@@ -575,30 +576,34 @@ export function AppProvider({
     const code = supabase && session
       ? await api.openCheckin(supabase, meetingId)
       : Math.random().toString(36).slice(2, 8).toUpperCase();
-    if (data)
+    if (data) {
+      const update = (meeting: Meeting) =>
+        meeting.id === meetingId
+          ? { ...meeting, checkinCode: code, checkinClosesAt: undefined }
+          : meeting;
       setData({
         ...data,
-        meetings: data.meetings.map((meeting) =>
-          meeting.id === meetingId
-            ? { ...meeting, checkinCode: code }
-            : meeting,
-        ),
+        meetings: data.meetings.map(update),
+        accessibleMeetings: data.accessibleMeetings?.map(update),
       });
+    }
     notify("Guest check-in is open.");
     return code;
   };
 
   const closeCheckin = async (meetingId: string) => {
     if (supabase && session) await api.closeCheckin(supabase, meetingId);
-    if (data)
+    if (data) {
+      const update = (meeting: Meeting) =>
+        meeting.id === meetingId
+          ? { ...meeting, checkinCode: undefined }
+          : meeting;
       setData({
         ...data,
-        meetings: data.meetings.map((meeting) =>
-          meeting.id === meetingId
-            ? { ...meeting, checkinCode: undefined }
-            : meeting,
-        ),
+        meetings: data.meetings.map(update),
+        accessibleMeetings: data.accessibleMeetings?.map(update),
       });
+    }
     notify("Guest check-in closed.");
   };
 

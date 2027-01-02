@@ -142,8 +142,12 @@ describe("saveGatheringCloseout", () => {
             firstName: " Jamie ",
             lastName: " Rivera ",
             birthdate: "1998-06-14",
+            phone: "",
+            socialContact: "",
+            followUp: false,
           },
         ],
+        contactIds: ["contact-1"],
         notes: "  Follow up next week.  ",
         complete: true,
       },
@@ -158,10 +162,14 @@ describe("saveGatheringCloseout", () => {
           firstName: "Jamie",
           lastName: "Rivera",
           birthdate: "1998-06-14",
+          phone: "",
+          socialContact: "",
+          followUp: false,
         },
       ],
       p_notes: "Follow up next week.",
       p_complete: true,
+      p_contact_ids: ["contact-1"],
     });
     expect(result.status).toBe("completed");
   });
@@ -229,6 +237,7 @@ describe("searchGatheringAttendancePeople", () => {
     expect(rpc).toHaveBeenCalledWith("search_circle_attendance_people", {
       p_gathering_id: "gathering-1",
       p_query: "mara",
+      p_include_visitors: true,
     });
     expect(results).toEqual([
       {

@@ -306,7 +306,7 @@ async function loadPublicSpace(slug: string, env: WorkerEnv) {
 async function organizationHtml(request: Request, env: WorkerEnv) {
   const match = new URL(request.url).pathname.match(organizationRoute);
   if (!match || [
-    "sign-in", "forgot-password", "reset-password", "app", "gatherings", "circles",
+    "sign-in", "check-in", "forgot-password", "reset-password", "app", "gatherings", "circles",
     "prayer", "content", "connections", "signups", "more", "change-password",
     "bible", "devotionals", "challenges", "members", "people", "share-testimony",
     "community", "community-settings", "moderation", "feed",

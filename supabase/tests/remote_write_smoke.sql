@@ -34,6 +34,7 @@ DECLARE
   v_rejected BOOLEAN;
   v_signup_id UUID;
   v_signup_person_id UUID;
+  v_signup_contact_id UUID;
   v_signup_phone TEXT := '+639' || lpad((floor(random() * 1000000000))::BIGINT::TEXT, 9, '0');
   v_organization_slug TEXT;
 BEGIN
@@ -48,7 +49,7 @@ BEGIN
     'Smoke Test',
     'circles-smoke-' || v_suffix || '@example.com',
     '',
-    NULL
+    DATE '1990-01-01'
   );
 
   INSERT INTO public.circle_announcements (
@@ -99,18 +100,15 @@ BEGIN
     NULL
   );
 
-  SELECT signup.id,signup.person_id INTO v_signup_id,v_signup_person_id
+  SELECT signup.id,signup.outreach_contact_id INTO v_signup_id,v_signup_contact_id
   FROM public.circle_group_signups signup
-  JOIN public.people person ON person.id=signup.person_id
-  WHERE signup.organization_id=v_organization_id
-    AND signup.status='unassigned' AND person.phone=v_signup_phone;
+  JOIN public.outreach_contacts contact ON contact.id=signup.outreach_contact_id
+  WHERE signup.organization_id=v_organization_id AND signup.person_id IS NULL
+    AND signup.status='unassigned' AND contact.phone=v_signup_phone
+    AND contact.birthdate=DATE '1998-06-14';
 
-  IF v_signup_id IS NULL OR NOT EXISTS (
-    SELECT 1 FROM public.people
-    WHERE id=v_signup_person_id AND status='Active' AND membership_type='Prospect'
-      AND is_prospect AND evangelism_stage='Small Group' AND birthdate=DATE '1998-06-14'
-  ) THEN
-    RAISE EXCEPTION 'Official signup did not create an unassigned Prospect';
+  IF v_signup_id IS NULL THEN
+    RAISE EXCEPTION 'Official signup did not create an Outreach contact';
   END IF;
 
   -- A repeated exact-contact submission refreshes the same queue item.
@@ -119,7 +117,7 @@ BEGIN
     v_signup_phone,'',true,NULL
   );
   IF (SELECT count(*) FROM public.circle_group_signups
-      WHERE organization_id=v_organization_id AND person_id=v_signup_person_id AND status='unassigned') <> 1 THEN
+      WHERE organization_id=v_organization_id AND outreach_contact_id=v_signup_contact_id AND status='unassigned') <> 1 THEN
     RAISE EXCEPTION 'Repeated official signup created a duplicate queue item';
   END IF;
   IF public.get_circle_group_signup_attention_count(v_organization_id) < 1 OR NOT (
@@ -129,6 +127,8 @@ BEGIN
     RAISE EXCEPTION 'Official signup is missing from the shared leader queue';
   END IF;
 
+  -- Placement waits until SheepCount moves the contact to People.
+  v_signup_person_id := (public.move_outreach_contact_to_people(v_signup_contact_id,NULL,true)->>'person_id')::uuid;
   PERFORM public.place_circle_group_signup(v_signup_id,v_group_id);
   IF NOT EXISTS (
     SELECT 1 FROM public.cell_group_members

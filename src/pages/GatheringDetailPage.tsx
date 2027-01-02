@@ -5,6 +5,7 @@ import {
   Check,
   Copy,
   MapPin,
+  QrCode,
   Share2,
   Trash2,
   UserPlus,
@@ -15,13 +16,11 @@ import { useCircles } from "../AppContext";
 import { GatheringChallenge } from "../components/GatheringChallenge";
 import { Avatar } from "../components/Avatar";
 import { AttendancePersonPickerModal } from "../components/AttendancePersonPickerModal";
+import { CheckinQrModal } from "../components/CheckinQrModal";
 import { GatheringReflections } from "../components/GatheringReflections";
 import { Modal } from "../components/Modal";
 import { DeleteGatheringModal } from "../components/DeleteGatheringModal";
-import {
-  WalkInVisitorModal,
-  type WalkInVisitorInput,
-} from "../components/WalkInVisitorModal";
+import { WalkInVisitorModal } from "../components/WalkInVisitorModal";
 import { getErrorMessage } from "../lib/errors";
 import {
   formatGatheringDateTime,
@@ -36,13 +35,18 @@ import { useStandalone } from "../hooks/useStandalone";
 import { growthChanged } from "../lib/growthEvents";
 import { supabase } from "../lib/supabase";
 import {
+  checkVisitor,
   loadGatheringAttendance,
   saveGatheringCloseout,
 } from "../services/circles";
 import type {
   AttendancePersonSummary,
+  CloseoutNewcomerInput,
   GatheringCloseout,
+  GatheringVisitor,
   RsvpStatus,
+  VisitorDetails,
+  VisitorMatch,
 } from "../types";
 
 const rsvpOptions: { value: RsvpStatus; label: string }[] = [
@@ -53,34 +57,41 @@ const rsvpOptions: { value: RsvpStatus; label: string }[] = [
 
 type GatheringDetailTab = "notes" | "attendance";
 
+type GuestRsvp = {
+  id: string;
+  guest_name: string;
+  status: RsvpStatus;
+  email: string;
+  phone: string;
+  entry_source?: "rsvp" | "walk_in";
+  converted_person_id?: string | null;
+  outreach_contact_id?: string | null;
+  attended_at?: string;
+};
+
+const unique = (ids: string[]) => Array.from(new Set(ids));
+const toggled = (ids: string[], id: string, on: boolean) =>
+  on ? unique([...ids, id]) : ids.filter((item) => item !== id);
+
 export function GatheringDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { data, demoMode, refresh, setRsvp } = useCircles();
   const standalone = useStandalone();
-  const [guests, setGuests] = useState<
-    {
-      id: string;
-      guest_name: string;
-      status: RsvpStatus;
-      email: string;
-      phone: string;
-      entry_source?: "rsvp" | "walk_in";
-      converted_person_id?: string;
-      attended_at?: string;
-    }[]
-  >([]);
+  const [guests, setGuests] = useState<GuestRsvp[]>([]);
+  const [visitors, setVisitors] = useState<GatheringVisitor[]>([]);
+  const [visitorSelected, setVisitorSelected] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [guestSelected, setGuestSelected] = useState<string[]>([]);
   const [walkInOpen, setWalkInOpen] = useState(false);
+  const [walkInGuest, setWalkInGuest] = useState<GuestRsvp | null>(null);
+  const [checkinOpen, setCheckinOpen] = useState(false);
   const [memberPickerOpen, setMemberPickerOpen] = useState(false);
   const [additionalPeople, setAdditionalPeople] = useState<
     AttendancePersonSummary[]
   >([]);
-  const [walkInBusy, setWalkInBusy] = useState(false);
-  const [walkInError, setWalkInError] = useState("");
   const [walkInNotice, setWalkInNotice] = useState("");
-  const [newcomers, setNewcomers] = useState<WalkInVisitorInput[]>([]);
+  const [newcomers, setNewcomers] = useState<CloseoutNewcomerInput[]>([]);
   const [closeoutNotes, setCloseoutNotes] = useState("");
   const [closeout, setCloseout] = useState<GatheringCloseout | null>(null);
   const [saved, setSaved] = useState(false);
@@ -98,6 +109,8 @@ export function GatheringDetailPage() {
   const notesTabRef = useRef<HTMLButtonElement>(null);
   const attendanceTabRef = useRef<HTMLButtonElement>(null);
   const attendanceInitializedFor = useRef<string>();
+  /** Attendance this page has already shown, to notice later QR check-ins. */
+  const knownAttendance = useRef<Set<string>>(new Set());
   const meeting = (data?.accessibleMeetings ?? data?.meetings)?.find((item) => item.id === id);
   const accessLevel = meeting?.accessLevel ??
     ((meeting?.canManage ?? data?.currentUser.role !== "member")
@@ -120,6 +133,9 @@ export function GatheringDetailPage() {
     attendanceInitializedFor.current = meeting.id;
     setSelected([]);
     setGuestSelected([]);
+    setVisitors([]);
+    setVisitorSelected([]);
+    knownAttendance.current = new Set();
     setNewcomers([]);
     setAdditionalPeople([]);
     setCloseoutNotes("");
@@ -127,46 +143,55 @@ export function GatheringDetailPage() {
     setSaved(false);
     setDetailTab("notes");
   }, [meeting]);
+  const applyAttendance = (attendance: GatheringCloseout) => {
+    // Responses from before Outreach visitors carry no visitors list.
+    const attended = attendance.visitors ?? [];
+    const visitorIds = attended.map((visitor) => visitor.contactId);
+    knownAttendance.current = new Set([...attendance.personIds, ...visitorIds]);
+    setCloseout(attendance);
+    setSelected(attendance.personIds);
+    setGuestSelected(attendance.guestRsvpIds);
+    setVisitorSelected(visitorIds);
+    setVisitors((items) => [
+      ...items.filter((item) => !visitorIds.includes(item.contactId)),
+      ...attended,
+    ]);
+    setAdditionalPeople((items) => {
+      const attendeeIds = attendance.attendees.map((person) => person.personId);
+      return [
+        ...items.filter((item) => !attendeeIds.includes(item.id)),
+        ...attendance.attendees.map((person) => ({
+          id: person.personId,
+          fullName: person.fullName,
+          email: "",
+        })),
+      ];
+    });
+  };
+  const loadGuests = async (meetingId: string) => {
+    const { data: rows, error } = await supabase!
+      .from("circle_guest_rsvps")
+      .select("id,guest_name,status,email,phone,entry_source,converted_person_id,outreach_contact_id,attended_at")
+      .eq("gathering_id", meetingId);
+    if (error) throw error;
+    return (rows ?? []) as GuestRsvp[];
+  };
+  const meetingId = meeting?.id;
   useEffect(() => {
-    if (!meeting || demoMode || !supabase || !canLead) return;
+    if (!meetingId || demoMode || !supabase || !canLead) return;
     let active = true;
     setGuestLoadError("");
     void Promise.all([
-      loadGatheringAttendance(supabase, meeting.id),
-      supabase
-        .from("circle_guest_rsvps")
-        .select("id,guest_name,status,email,phone,entry_source,converted_person_id,attended_at")
-        .eq("gathering_id", meeting.id),
+      loadGatheringAttendance(supabase, meetingId),
+      loadGuests(meetingId),
     ])
-        .then(([attendance, { data: rows, error }]) => {
+        .then(([attendance, rows]) => {
           if (!active) return;
-          if (error) {
-            setGuestLoadError(getErrorMessage(error, "Guest RSVPs could not be loaded."));
-            return;
-          }
-          setGuests(rows ?? []);
-          setCloseout(attendance);
+          setGuests(rows);
           setCloseoutNotes(attendance.notes);
-          if (attendance.saved) {
-            setSelected(attendance.personIds);
-            setGuestSelected(attendance.guestRsvpIds);
-            const rosterIds = new Set(
-              (meeting.scope === "organization"
-                ? data?.organizationMembers ?? []
-                : data?.members ?? []
-              ).map((member) => member.id),
-            );
-            setAdditionalPeople(
-              attendance.attendees
-                .filter((person) => !rosterIds.has(person.personId))
-                .map((person) => ({
-                  id: person.personId,
-                  fullName: person.fullName,
-                  email: "",
-                })),
-            );
-            setSaved(true);
-          }
+          // QR check-ins exist before a leader saves for the first time.
+          applyAttendance(attendance);
+          setSaved(attendance.saved);
         })
         .catch((cause) => {
           if (active)
@@ -177,7 +202,7 @@ export function GatheringDetailPage() {
     return () => {
       active = false;
     };
-  }, [meeting, canLead, demoMode, data?.members, data?.organizationMembers]);
+  }, [meetingId, canLead, demoMode]);
   if (!data) return null;
   const base = "";
   if (!meeting)
@@ -219,10 +244,23 @@ export function GatheringDetailPage() {
     setAttendanceError("");
     setSaved(false);
     try {
+      let personIds = selected;
+      let contactIds = visitorSelected;
+      if (!demoMode && supabase) {
+        // Keep guests who checked in by QR after this page was loaded.
+        const latest = await loadGatheringAttendance(supabase, meeting.id);
+        const arrived = (attendeeId: string) => !knownAttendance.current.has(attendeeId);
+        personIds = unique([...selected, ...latest.personIds.filter(arrived)]);
+        contactIds = unique([
+          ...visitorSelected,
+          ...(latest.visitors ?? []).map((visitor) => visitor.contactId).filter(arrived),
+        ]);
+      }
       const result = !demoMode && supabase
         ? await saveGatheringCloseout(supabase, meeting.id, {
-            personIds: selected,
+            personIds,
             guestRsvpIds: guestSelected,
+            contactIds,
             newcomers,
             notes: closeoutNotes,
             complete,
@@ -232,11 +270,14 @@ export function GatheringDetailPage() {
             status: complete ? "completed" : meeting.status,
             personIds: selected,
             guestRsvpIds: guestSelected,
-            attendees: newcomers.map((person) => ({
-              personId: crypto.randomUUID(),
-              fullName: `${person.firstName} ${person.lastName}`,
-              isProspect: true,
-            })),
+            attendees: [],
+            visitors: [
+              ...visitors.filter((visitor) => visitorSelected.includes(visitor.contactId)),
+              ...newcomers.map((person) => ({
+                contactId: crypto.randomUUID(),
+                fullName: `${person.firstName} ${person.lastName}`,
+              })),
+            ],
             notes: closeoutNotes,
             finalizedAt: complete ? new Date().toISOString() : undefined,
             editableUntil: complete
@@ -244,10 +285,11 @@ export function GatheringDetailPage() {
               : undefined,
             canEdit: true,
           } satisfies GatheringCloseout;
-      setCloseout(result);
-      setSelected(result.personIds);
-      setGuestSelected(result.guestRsvpIds);
+      const completedGuests = newcomers.some((person) => person.guestRsvpId);
+      applyAttendance(result);
       setNewcomers([]);
+      setWalkInNotice("");
+      if (completedGuests && !demoMode && supabase) setGuests(await loadGuests(meeting.id));
       setSaved(true);
       growthChanged();
       if (complete) {
@@ -290,26 +332,63 @@ export function GatheringDetailPage() {
       setCompletionBusy(false);
     }
   };
-  const addWalkIn = async (input: WalkInVisitorInput) => {
-    setWalkInBusy(true);
-    setWalkInError("");
-    try {
-      const fullName = `${input.firstName} ${input.lastName}`;
-      setNewcomers((items) => [...items, input]);
-      setSaved(false);
-      setWalkInNotice(
-        `${fullName} is staged. Save the closeout to match or create their Prospect record.`,
+  const addExisting = (person: AttendancePersonSummary) => {
+    setSaved(false);
+    if (person.kind === "visitor") {
+      setVisitors((items) =>
+        items.some((item) => item.contactId === person.id)
+          ? items
+          : [...items, { contactId: person.id, fullName: person.fullName }],
       );
-      return true;
-    } catch (cause) {
-      setWalkInError(
-        getErrorMessage(cause, "The newcomer could not be staged."),
-      );
-      return false;
-    } finally {
-      setWalkInBusy(false);
+      setVisitorSelected((ids) => unique([...ids, person.id]));
+      return;
     }
+    setAdditionalPeople((people) =>
+      people.some((item) => item.id === person.id) ? people : [...people, person],
+    );
+    setSelected((ids) => unique([...ids, person.id]));
   };
+  const addWalkIn = async (input: VisitorDetails, match?: VisitorMatch) => {
+    const fullName = `${input.firstName} ${input.lastName}`;
+    setSaved(false);
+    if (match?.personId && !walkInGuest) {
+      addExisting({ id: match.personId, fullName: match.name, email: "" });
+      setWalkInNotice(`${match.name} is already in People and was added to attendance. Save to record it.`);
+      return true;
+    }
+    setNewcomers((items) => [
+      // Entering the same recorded visitor twice keeps one row.
+      ...items.filter((item) => !match?.contactId || item.contactId !== match.contactId),
+      {
+        ...input,
+        personId: match?.personId ?? undefined,
+        contactId: match?.personId ? undefined : match?.contactId ?? undefined,
+        guestRsvpId: walkInGuest?.id,
+        email: walkInGuest?.email || undefined,
+      },
+    ]);
+    setWalkInNotice(
+      match?.personId
+        ? `${match.name} is already in People. Save to record their attendance.`
+        : match
+          ? `${match.name} is already in Outreach. Save to record their attendance.`
+          : `${fullName} is ready. Save to add them to Outreach and record their attendance.`,
+    );
+    return true;
+  };
+  const openWalkIn = (guest: GuestRsvp | null) => {
+    setWalkInGuest(guest);
+    setWalkInOpen(true);
+  };
+  const rosterIds = new Set(attendanceMembers.map((member) => member.id));
+  const otherPeople = additionalPeople.filter((person) => !rosterIds.has(person.id));
+  const guestContactIds = new Set(guests.map((guest) => guest.outreach_contact_id));
+  const otherVisitors = visitors.filter((visitor) => !guestContactIds.has(visitor.contactId));
+  const stagedContactIds = new Set(newcomers.map((person) => person.contactId));
+  const stagedGuestIds = new Set(newcomers.map((person) => person.guestRsvpId));
+  // Guests arrive early, so check-in can open up to two hours before the start.
+  const canOpenCheckin = meeting.status === "scheduled" && meeting.scope !== "organization" &&
+    new Date(meeting.meetingDate).getTime() - Date.now() < 2 * 60 * 60 * 1000;
   const invitationUrl = meeting.slug
     ? gatheringShareUrl(data.organization.slug, meeting.slug)
     : "";
@@ -589,8 +668,8 @@ export function GatheringDetailPage() {
                 RSVPs and attendance
               </h2>
               <p className="mt-2 text-sm text-muted">
-                Known people are recorded in SheepCount attendance. Unconverted
-                guests remain staged in Circles.
+                People are recorded in SheepCount attendance. New visitors are
+                saved to Outreach until SheepCount moves them to People.
               </p>
             </div>
             {saved && meeting.status !== "completed" && (
@@ -604,23 +683,26 @@ export function GatheringDetailPage() {
             <div>
               <div className="flex items-center justify-between gap-3">
                 <h3 className="font-medium">People</h3>
-                {attendanceEditable && (
+                {(attendanceEditable || canOpenCheckin) && (
                   <div className="flex flex-wrap justify-end gap-x-4 gap-y-2">
-                    <button
-                      className="text-link"
-                      onClick={() => setMemberPickerOpen(true)}
-                    >
-                      <UserPlus size={15} /> Add existing member
-                    </button>
-                    <button
-                      className="text-link"
-                      onClick={() => {
-                        setWalkInError("");
-                        setWalkInOpen(true);
-                      }}
-                    >
-                      <UserPlus size={15} /> Add newcomer
-                    </button>
+                    {attendanceEditable && (
+                      <>
+                        <button
+                          className="text-link"
+                          onClick={() => setMemberPickerOpen(true)}
+                        >
+                          <UserPlus size={15} /> Add existing person
+                        </button>
+                        <button className="text-link" onClick={() => openWalkIn(null)}>
+                          <UserPlus size={15} /> Add newcomer
+                        </button>
+                      </>
+                    )}
+                    {canOpenCheckin && (
+                      <button className="text-link" onClick={() => setCheckinOpen(true)}>
+                        <QrCode size={15} /> QR check-in
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -650,7 +732,7 @@ export function GatheringDetailPage() {
                     </span>
                   </label>
                 ))}
-                {additionalPeople.map((person) => (
+                {otherPeople.map((person) => (
                   <label
                     key={person.id}
                     className="flex items-center gap-3 rounded-xl border border-line p-3 text-sm"
@@ -674,52 +756,95 @@ export function GatheringDetailPage() {
                     </span>
                   </label>
                 ))}
-                {newcomers.map((person, index) => (
-                  <div
-                    key={`${person.firstName}-${person.lastName}-${person.birthdate}-${index}`}
-                    className="flex items-center gap-3 rounded-xl border border-line p-3 text-sm"
-                  >
-                    <span>{person.firstName} {person.lastName}</span>
-                    <span className="ml-auto text-xs text-muted">Staged newcomer</span>
-                  </div>
-                ))}
               </div>
             </div>
             <div>
               <h3 className="font-medium">Visitors and guest RSVPs</h3>
               <div className="mt-3 space-y-2">
+                {newcomers.map((person, index) => (
+                  <div
+                    key={`${person.firstName}-${person.lastName}-${person.birthdate}-${index}`}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line p-3 text-sm"
+                  >
+                    <span className="min-w-0 basis-full break-words sm:basis-auto sm:flex-1">{person.firstName} {person.lastName}</span>
+                    <span className="mr-auto shrink-0 sm:mr-0 text-xs text-muted">
+                      {person.personId ? "In People" : person.contactId ? "In Outreach" : "New visitor"} · not saved
+                    </span>
+                    <button
+                      type="button"
+                      className="text-link shrink-0"
+                      aria-label={`Remove ${person.firstName} ${person.lastName}`}
+                      onClick={() => {
+                        setNewcomers((items) => items.filter((item) => item !== person));
+                        setWalkInNotice("");
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+                {otherVisitors.filter((visitor) => !stagedContactIds.has(visitor.contactId)).map((visitor) => (
+                  <label
+                    key={visitor.contactId}
+                    className="flex items-center gap-3 rounded-xl border border-line p-3 text-sm"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={visitorSelected.includes(visitor.contactId)}
+                      disabled={!attendanceEditable}
+                      onChange={(event) => {
+                        setSaved(false);
+                        setVisitorSelected(toggled(visitorSelected, visitor.contactId, event.target.checked));
+                      }}
+                    />
+                    <span className="min-w-0 break-words">{visitor.fullName}</span>
+                    <span className="ml-auto shrink-0 text-xs text-muted">In Outreach</span>
+                  </label>
+                ))}
                 {guestLoadError ? (
                   <p className="form-error" role="alert">{guestLoadError}</p>
                 ) : guests.length ? (
-                  guests.map((guest) => (
-                    <label
+                  guests.filter((guest) => !stagedGuestIds.has(guest.id)).map((guest) => (
+                    <div
                       key={guest.id}
                       className="flex items-center gap-3 rounded-xl border border-line p-3 text-sm"
                     >
-                      <input
-                        type="checkbox"
-                        checked={guestSelected.includes(guest.id)}
-                        disabled={!attendanceEditable}
-                        onChange={(event) => {
-                          setSaved(false);
-                          setGuestSelected(
-                            event.target.checked
-                              ? [...guestSelected, guest.id]
-                              : guestSelected.filter((id) => id !== guest.id),
-                          );
-                        }}
-                      />
-                      <span>{guest.guest_name}</span>
-                      <span className="ml-auto text-xs text-muted">
-                        {guest.entry_source === "walk_in"
-                          ? "Visitor"
-                          : guest.converted_person_id
+                      <label className="flex min-w-0 flex-1 items-center gap-3">
+                        <input
+                          type="checkbox"
+                          checked={guestSelected.includes(guest.id)}
+                          disabled={!attendanceEditable}
+                          onChange={(event) => {
+                            setSaved(false);
+                            setGuestSelected(toggled(guestSelected, guest.id, event.target.checked));
+                            if (guest.outreach_contact_id)
+                              setVisitorSelected(toggled(visitorSelected, guest.outreach_contact_id, event.target.checked));
+                          }}
+                        />
+                        <span className="min-w-0 break-words">{guest.guest_name}</span>
+                        <span className="ml-auto shrink-0 text-xs text-muted">
+                          {guest.converted_person_id
                             ? "Matched"
-                            : rsvpLabel(guest.status)}
-                      </span>
-                    </label>
+                            : guest.outreach_contact_id
+                              ? "In Outreach"
+                              : guest.entry_source === "walk_in"
+                                ? "Visitor"
+                                : rsvpLabel(guest.status)}
+                        </span>
+                      </label>
+                      {attendanceEditable && !guest.converted_person_id && !guest.outreach_contact_id && (
+                        <button
+                          type="button"
+                          className="text-link shrink-0"
+                          aria-label={`Add details for ${guest.guest_name}`}
+                          onClick={() => openWalkIn(guest)}
+                        >
+                          Add details
+                        </button>
+                      )}
+                    </div>
                   ))
-                ) : (
+                ) : newcomers.length || otherVisitors.length ? null : (
                   <p className="text-sm text-muted">No guest RSVPs yet.</p>
                 )}
               </div>
@@ -833,9 +958,21 @@ export function GatheringDetailPage() {
       )}
       {walkInOpen && (
         <WalkInVisitorModal
-          scope={meeting.scope}
-          busy={walkInBusy}
-          error={walkInError}
+          {...(walkInGuest && {
+            title: "Complete guest details",
+            submitLabel: "Save details",
+            allowAnother: false,
+            initial: {
+              firstName: walkInGuest.guest_name.trim().split(/\s+/)[0],
+              lastName: walkInGuest.guest_name.trim().split(/\s+/).slice(1).join(" "),
+              phone: walkInGuest.phone,
+            },
+          })}
+          busy={false}
+          error=""
+          onCheck={demoMode || !supabase
+            ? undefined
+            : (input) => checkVisitor(supabase!, data.organization.id, input, walkInGuest?.email)}
           onAdd={addWalkIn}
           onClose={() => setWalkInOpen(false)}
         />
@@ -846,6 +983,7 @@ export function GatheringDetailPage() {
           existingIds={[
             ...attendanceMembers.map((member) => member.id),
             ...additionalPeople.map((person) => person.id),
+            ...visitors.map((visitor) => visitor.contactId),
           ]}
           fallbackPeople={(data.organizationMembers ?? data.members).map(
             (member) => ({
@@ -854,17 +992,12 @@ export function GatheringDetailPage() {
               email: member.email,
             }),
           )}
-          onAdd={(person) => {
-            setAdditionalPeople((people) =>
-              people.some((item) => item.id === person.id)
-                ? people
-                : [...people, person],
-            );
-            setSelected((ids) => Array.from(new Set([...ids, person.id])));
-            setSaved(false);
-          }}
+          onAdd={addExisting}
           onClose={() => setMemberPickerOpen(false)}
         />
+      )}
+      {checkinOpen && (
+        <CheckinQrModal meeting={meeting} onClose={() => setCheckinOpen(false)} />
       )}
     </div>
   );

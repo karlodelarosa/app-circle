@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Save new people entered through Circles to SheepCount's Outreach instead of People: gathering newcomers, QR guest check-in, registered visitors, guest connections and Cell Group signups. Anyone already in People or Outreach is reused, and a possible match asks the leader first. Signups can be placed in a Circle once SheepCount moves them to People. Requires `20270103020000_circle_visitors_to_outreach.sql` before the app is deployed.
+
+- Ask for first name, last name and birthdate for every newcomer, and warn when there is no mobile number or Facebook link for follow-up.
+
+- Add QR check-in for Circle gatherings, and keep guests who check in when a leader saves attendance.
+
 - Redesign the Profile page with a cover, level card, milestone rewards, achievement badges, weekly challenge progress, and Posts, Achievements, Rewards and Activity Log tabs.
 
 - Add member levels, XP and recognition rewards, off by default; organization administrators switch it on in Community settings. XP is derived from challenges, attendance, reflections, Bible highlights and posts with weekly limits. Only the member sees their XP. A small toast announces new XP or a new level once.

@@ -1691,11 +1691,11 @@ describe("Circles MVP", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Add newcomer" }));
     expect(
       await screen.findByText(
-        "Jamie Walkin is staged. Save the closeout to match or create their Prospect record.",
+        "Jamie Walkin is ready. Save to add them to Outreach and record their attendance.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Jamie Walkin")).toBeInTheDocument();
-    expect(screen.getByText("Staged newcomer")).toBeInTheDocument();
+    expect(screen.getByText("New visitor · not saved")).toBeInTheDocument();
   });
 
   it("adds an organization member without changing the Circle roster", async () => {
@@ -1721,12 +1721,12 @@ describe("Circles MVP", () => {
     renderWithData("/gatherings/meeting-1", data);
     expect(screen.queryByText("Ruth Navarro")).not.toBeInTheDocument();
     fireEvent.click(
-      await screen.findByRole("button", { name: "Add existing member" }),
+      await screen.findByRole("button", { name: "Add existing person" }),
     );
     const dialog = screen.getByRole("dialog", {
-      name: "Add an existing member",
+      name: "Add an existing person",
     });
-    fireEvent.change(within(dialog).getByLabelText("Search organization members"), {
+    fireEvent.change(within(dialog).getByLabelText("Search people and visitors"), {
       target: { value: "Ruth" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Search" }));
@@ -1765,12 +1765,12 @@ describe("Circles MVP", () => {
 
     renderWithData("/gatherings/meeting-1", data);
     fireEvent.click(
-      await screen.findByRole("button", { name: "Add existing member" }),
+      await screen.findByRole("button", { name: "Add existing person" }),
     );
     const dialog = screen.getByRole("dialog", {
-      name: "Add an existing member",
+      name: "Add an existing person",
     });
-    fireEvent.change(within(dialog).getByLabelText("Search organization members"), {
+    fireEvent.change(within(dialog).getByLabelText("Search people and visitors"), {
       target: { value: "Mara" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Search" }));
@@ -1801,7 +1801,7 @@ describe("Circles MVP", () => {
       screen.getByRole("heading", { name: "Add a newcomer" }),
     ).toBeInTheDocument();
     expect(firstName).toHaveValue("");
-    expect(firstName).toHaveFocus();
+    await waitFor(() => expect(firstName).toHaveFocus());
   });
   it("keeps the post-RSVP public journey read-only", async () => {
     renderApp(

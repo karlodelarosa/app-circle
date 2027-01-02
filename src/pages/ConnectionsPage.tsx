@@ -15,12 +15,14 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useCircles } from "../AppContext";
 import { Modal } from "../components/Modal";
+import { emptyVisitor, VisitorFields, VisitorMatchQuestion, visitorReady } from "../components/VisitorFields";
 import { getErrorMessage } from "../lib/errors";
 import { formatDate } from "../lib/format";
 import { createCsv, downloadCsv } from "../lib/csv";
 import { supabase } from "../lib/supabase";
 import { reportSecurityEvent } from "../lib/telemetry";
 import {
+  checkVisitor,
   convertGuestConnectionToSignup,
   loadGuestConnection,
   loadGuestConnections,
@@ -32,6 +34,8 @@ import type {
   ConnectionStatus,
   GuestConnection,
   PersonSearchResult,
+  VisitorDetails,
+  VisitorMatch,
 } from "../types";
 
 type QueueFilter = "attention" | "active" | "connected" | "closed";
@@ -431,6 +435,19 @@ function ConnectionDetail({
       setBusy(false);
     }
   };
+  const joinCircle = async () => {
+    if (!connection?.outreachPersonId || !supabase) return;
+    setBusy(true);
+    setActionError("");
+    try {
+      await resolveGuestConnection(supabase, connection.id, { personId: connection.outreachPersonId });
+      await onChanged(await loadGuestConnection(supabase, connection.id));
+    } catch (cause) {
+      setActionError(getErrorMessage(cause, "This guest could not be added to the Circle."));
+    } finally {
+      setBusy(false);
+    }
+  };
   if (loading) return <p className="text-sm text-muted">Loading connection…</p>;
   if (error || !connection)
     return (
@@ -491,13 +508,22 @@ function ConnectionDetail({
             ) : connection.status !== "connected" ? (
               <button className="secondary-button min-h-11" disabled={busy} onClick={() => void change("close")}>Close</button>
             ) : null}
-            {connection.status !== "connected" && connection.groupId && (
+            {connection.status !== "connected" && connection.groupId && (connection.outreachPersonId ? (
+              <button className="primary-button min-h-11" disabled={busy} onClick={() => void joinCircle()}><UserPlus size={16} /> Add to Circle</button>
+            ) : !connection.outreachContactId && (
               <button className="primary-button min-h-11" onClick={() => setConvertOpen(true)}><UserPlus size={16} /> Connect to SheepCount</button>
-            )}
+            ))}
             {connection.status !== "connected" && (
               <button className="secondary-button min-h-11" onClick={() => setSignupConvertOpen(true)}><UsersRound size={16} /> Convert to Cell Group signup</button>
             )}
           </div>
+          {connection.status !== "connected" && connection.outreachContactId && (
+            <p className="mt-5 text-sm leading-6 text-muted" role="note">
+              {connection.outreachPersonId
+                ? "SheepCount moved this guest to People. They can now join the Circle."
+                : "Saved in Outreach. Once SheepCount moves them to People, you can add them to the Circle."}
+            </p>
+          )}
           {actionError && <p className="form-error mt-5" role="alert">{actionError}</p>}
           <form
             className="mt-8 border-y border-line py-6"
@@ -560,7 +586,7 @@ function ConnectionDetail({
           onClose={() => setConvertOpen(false)}
           onConverted={async () => {
             const next = demoMode || !supabase
-              ? { ...connection, status: "connected" as const, convertedPersonId: "demo-person" }
+              ? { ...connection, outreachContactId: "demo-contact" }
               : await loadGuestConnection(supabase, connection.id);
             setConvertOpen(false);
             await onChanged(next);
@@ -618,7 +644,7 @@ function ConvertToSignupModal({ connection, demoMode, onClose, onConverted }: {
     }
   };
   return <Modal title="Convert to Cell Group signup" onClose={onClose}>
-    <p className="text-sm leading-6 text-muted">This creates or matches a SheepCount Prospect and adds them to the unassigned placement list. It does not place them in this Circle.</p>
+    <p className="text-sm leading-6 text-muted">This adds them to the signup list and, if they are new, to Outreach in SheepCount. They can be placed in a Circle once SheepCount moves them to People.</p>
     <form className="mt-5 space-y-4" onSubmit={(event) => void submit(event)}>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="field-label">First name<input className="field" required maxLength={80} value={form.firstName} onChange={(event) => setForm({ ...form, firstName: event.target.value })} /></label>
@@ -646,7 +672,8 @@ function ConvertConnectionModal({ connection, organizationId, demoMode, onClose,
   const nameParts = connection.name.trim().split(/\s+/);
   const [query, setQuery] = useState(connection.email || connection.phone || connection.name);
   const [results, setResults] = useState<PersonSearchResult[]>([]);
-  const [form, setForm] = useState({ firstName: nameParts[0] || "", lastName: nameParts.slice(1).join(" "), email: connection.email, phone: connection.phone });
+  const [form, setForm] = useState<VisitorDetails>({ ...emptyVisitor, firstName: nameParts[0] || "", lastName: nameParts.slice(1).join(" "), phone: connection.phone, followUp: connection.followUpOptIn });
+  const [matches, setMatches] = useState<VisitorMatch[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const findMatches = async (event?: FormEvent) => {
@@ -658,37 +685,44 @@ function ConvertConnectionModal({ connection, organizationId, demoMode, onClose,
     } catch (cause) { setError(getErrorMessage(cause, "People search failed.")); }
     finally { setBusy(false); }
   };
-  const resolve = async (personId?: string) => {
+  const resolve = async (match?: { personId?: string | null; contactId?: string | null }, checked = false) => {
     setBusy(true); setError("");
     try {
-      if (!demoMode && supabase) await resolveGuestConnection(supabase, connection.id, personId ? { personId } : form);
+      if (!demoMode && supabase) {
+        if (!match && !checked) {
+          const result = await checkVisitor(supabase, organizationId, form, connection.email);
+          if (result.status === "possible") { setMatches(result.matches); return; }
+        }
+        await resolveGuestConnection(supabase, connection.id, match?.personId ? { personId: match.personId } : { contactId: match?.contactId, details: form, email: connection.email });
+      }
       await onConverted();
     } catch (cause) { setError(getErrorMessage(cause, "This guest could not be connected.")); }
     finally { setBusy(false); }
   };
+  if (matches.length) return (
+    <Modal title="Connect to SheepCount" onClose={onClose}>
+      <VisitorMatchQuestion name={`${form.firstName} ${form.lastName}`.trim()} matches={matches} busy={busy} onSelect={(match) => void resolve(match)} onDifferent={() => void resolve(undefined, true)} onBack={() => setMatches([])} />
+      {error && <p className="form-error mt-4" role="alert">{error}</p>}
+    </Modal>
+  );
   return (
     <Modal title="Connect to SheepCount" onClose={onClose}>
-      <p className="text-sm leading-6 text-muted">Search first. Choose an existing person when possible; create a visitor only when there is no match.</p>
+      <p className="text-sm leading-6 text-muted">Search People first. Someone already in People joins this Circle; anyone new is saved to Outreach.</p>
       <form className="mt-5 flex gap-2" onSubmit={(event) => void findMatches(event)}>
         <input className="field mt-0" aria-label="Search SheepCount People" value={query} onChange={(event) => setQuery(event.target.value)} />
         <button className="secondary-button min-h-12" disabled={busy || query.trim().length < 2}><Search size={16} /><span className="sr-only">Search</span></button>
       </form>
       {!!results.length && <div className="mt-4 space-y-2">{results.map((person) => (
-        <button key={person.id} type="button" className="flex min-h-14 w-full items-center justify-between rounded-xl border border-line p-3 text-left" disabled={busy} onClick={() => void resolve(person.id)}>
+        <button key={person.id} type="button" className="flex min-h-14 w-full items-center justify-between rounded-xl border border-line p-3 text-left" disabled={busy} onClick={() => void resolve({ personId: person.id })}>
           <span><strong className="block text-sm">{person.fullName}</strong><span className="text-xs text-muted">{person.email || person.phone}</span></span>
           <span className="text-xs text-olive">{person.alreadyInGroup ? "Already in Circle" : "Use person"}</span>
         </button>
       ))}</div>}
       <div className="my-6 flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />No match found<span className="h-px flex-1 bg-line" /></div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="field-label">First name<input className="field" required value={form.firstName} onChange={(event) => setForm({ ...form, firstName: event.target.value })} /></label>
-        <label className="field-label">Last name<input className="field" required value={form.lastName} onChange={(event) => setForm({ ...form, lastName: event.target.value })} /></label>
-        <label className="field-label">Email<input className="field" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></label>
-        <label className="field-label">Phone<input className="field" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} /></label>
-      </div>
+      <VisitorFields value={form} onChange={setForm} />
       {error && <p className="form-error mt-4" role="alert">{error}</p>}
-      <button className="primary-button mt-5 min-h-11 w-full" disabled={busy || !form.firstName || !form.lastName || (!form.email && !form.phone)} onClick={() => void resolve()}>
-        <UserPlus size={16} /> {busy ? "Checking…" : "Register visitor and add to Circle"}
+      <button className="primary-button mt-5 min-h-11 w-full" disabled={busy || !visitorReady(form)} onClick={() => void resolve()}>
+        <UserPlus size={16} /> {busy ? "Checking…" : "Save to Outreach"}
       </button>
     </Modal>
   );

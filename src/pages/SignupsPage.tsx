@@ -12,6 +12,12 @@ const demoSignups: CellGroupSignup[] = [{
   birthdate: "1998-06-14", phone: "+63 917 555 0198",
   facebookContact: "facebook.com/jamie.rivera", status: "unassigned", source: "public",
   consentedAt: new Date().toISOString(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+}, {
+  id: "demo-signup-outreach", organizationId: "demo-org", personId: null,
+  firstName: "Noel", lastName: "Garcia", fullName: "Noel Garcia",
+  birthdate: "2001-02-20", phone: "+63 917 555 0177",
+  facebookContact: "", status: "unassigned", source: "public",
+  consentedAt: new Date().toISOString(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
 }];
 
 const ageOn = (birthdate: string) => {
@@ -75,7 +81,7 @@ export function SignupsPage() {
       if (!demoMode && supabase) await placeCellGroupSignup(supabase, signup.id, groupId);
       const groupName = manageableGroups.find((group) => group.id === groupId)?.name || "the Circle";
       setSignups((items) => items.filter((item) => item.id !== signup.id));
-      setMessage(`${signup.fullName} was placed in ${groupName}. Their SheepCount classification remains Prospect.`);
+      setMessage(`${signup.fullName} was placed in ${groupName}.`);
       if (!demoMode) await refresh();
     } catch (cause) {
       setError(getErrorMessage(cause, "This signup could not be placed."));
@@ -85,7 +91,7 @@ export function SignupsPage() {
   };
 
   return <div>
-    <div className="page-heading"><div><p className="page-kicker">A shared next step</p><h1>Cell Group signups</h1><p>Place official, unassigned Prospects into a Circle you lead.</p></div></div>
+    <div className="page-heading"><div><p className="page-kicker">A shared next step</p><h1>Cell Group signups</h1><p>New signups wait in Outreach. Once SheepCount moves them to People, place them in a Circle you lead.</p></div></div>
     {message && <p className="mt-6 rounded-xl bg-sage/20 p-4 text-sm text-olive" role="status">{message}</p>}
     {error && <p className="form-error mt-6" role="alert">{error}</p>}
     {loading ? <div className="mt-8 space-y-3" aria-busy="true" aria-label="Loading Cell Group signups"><div className="h-28 animate-pulse rounded-2xl bg-paper" /><div className="h-28 animate-pulse rounded-2xl bg-paper" /></div>
@@ -94,8 +100,9 @@ export function SignupsPage() {
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted"><span className="inline-flex items-center gap-2"><Cake size={15} /> {signup.birthdate} · age {ageOn(signup.birthdate)}</span>{signup.phone && <a className="inline-flex items-center gap-2 hover:text-olive" href={`tel:${signup.phone}`}><Phone size={15} /> {signup.phone}</a>}{signup.facebookContact && <a className="inline-flex items-center gap-2 hover:text-olive" href={facebookHref(signup.facebookContact)} target="_blank" rel="noreferrer"><Facebook size={15} /> {signup.facebookContact}</a>}</div>
           {signup.birthdateDiscrepancy && <p className="mt-3 text-sm text-amber-800" role="note">Submitted birthday {signup.birthdateDiscrepancy} differs from the existing People record. Review it before placement.</p>}
           <p className="mt-3 text-xs text-muted">Received {new Date(signup.createdAt).toLocaleDateString()}</p></div>
-        <div className="grid gap-3 sm:grid-cols-[minmax(13rem,1fr)_auto] lg:min-w-[25rem]"><label className="field-label">Place {signup.fullName} in<select className="field" aria-label={`Place ${signup.fullName} in`} value={destinations[signup.id] ?? ""} onChange={(event) => setDestinations({ ...destinations, [signup.id]: event.target.value })}><option value="">Choose a Circle</option>{manageableGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}</select></label>
-          <button className="primary-button self-end" disabled={busyId === signup.id || !destinations[signup.id]} onClick={() => void place(signup)}><UserRoundCheck size={16} /> {busyId === signup.id ? "Placing…" : "Place in Circle"}</button></div>
+        {!signup.personId ? <p className="text-sm leading-6 text-muted lg:max-w-[25rem]" role="note"><strong className="block font-medium text-ink">In Outreach</strong>Ask a SheepCount administrator to move {signup.firstName} to People before placing them in a Circle.</p>
+          : <div className="grid gap-3 sm:grid-cols-[minmax(13rem,1fr)_auto] lg:min-w-[25rem]"><label className="field-label">Place {signup.fullName} in<select className="field" aria-label={`Place ${signup.fullName} in`} value={destinations[signup.id] ?? ""} onChange={(event) => setDestinations({ ...destinations, [signup.id]: event.target.value })}><option value="">Choose a Circle</option>{manageableGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}</select></label>
+          <button className="primary-button self-end" disabled={busyId === signup.id || !destinations[signup.id]} onClick={() => void place(signup)}><UserRoundCheck size={16} /> {busyId === signup.id ? "Placing…" : "Place in Circle"}</button></div>}
       </article>)}</div>
       : <div className="empty-state mt-8 border-y border-line" role="status"><UsersRound /><h2>No unassigned signups</h2><p>New official Cell Group signups will appear here.</p></div>}
   </div>;

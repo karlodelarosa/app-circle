@@ -3,12 +3,14 @@ import { Search, UserPlus, UsersRound } from "lucide-react";
 import { useCircles } from "../AppContext";
 import { supabase } from "../lib/supabase";
 import { getErrorMessage } from "../lib/errors";
+import { WalkInVisitorModal } from "../components/WalkInVisitorModal";
 import {
   addPersonToGroup,
+  checkVisitor,
   registerVisitor,
   searchPeople,
 } from "../services/circles";
-import type { PersonSearchResult } from "../types";
+import type { PersonSearchResult, VisitorDetails, VisitorMatch } from "../types";
 
 export function PeoplePage({ compact = false }: { compact?: boolean }) {
   const { data, demoMode, refresh } = useCircles();
@@ -17,12 +19,7 @@ export function PeoplePage({ compact = false }: { compact?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [visitor, setVisitor] = useState(false);
-  const [form, setForm] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    phone: "",
-  });
+  const [visitorError, setVisitorError] = useState("");
   if (!data?.group)
     return (
       <div className="empty-state">
@@ -91,24 +88,33 @@ export function PeoplePage({ compact = false }: { compact?: boolean }) {
       setBusy(false);
     }
   };
-  const create = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
+  const register = async (input: VisitorDetails, match?: VisitorMatch) => {
+    setVisitorError("");
+    const fullName = match?.name ?? `${input.firstName} ${input.lastName}`;
     try {
-      if (!demoMode && supabase)
-        await registerVisitor(supabase, group.id, form);
-      setMessage(
-        demoMode
-          ? `${form.firstName} was added to this demo session only.`
-          : `${form.firstName} was registered as a visitor and added to ${group.name}.`,
-      );
-      setVisitor(false);
-      setForm({ firstName: "", lastName: "", email: "", phone: "" });
-      if (!demoMode) await refresh();
+      const inPeople = demoMode || !supabase
+        ? Boolean(match?.personId)
+        : Boolean(match?.personId ??
+            (await registerVisitor(supabase, group.id, input, match?.contactId)).personId);
+      if (inPeople) {
+        // Only people in People can become Circle members, so offer them here.
+        setQuery(fullName);
+        if (!demoMode && supabase) {
+          const found = await searchPeople(supabase, data.organization.id, group.id, input.lastName);
+          setResults(found.filter((person) => !match?.personId || person.id === match.personId));
+        }
+        setMessage(`${fullName} is already in People. Add them to the Circle below.`);
+      } else {
+        setMessage(
+          demoMode
+            ? `${fullName} was added to this demo session only.`
+            : `${fullName} is saved in Outreach. Once SheepCount moves them to People, you can add them to ${group.name}.`,
+        );
+      }
+      return true;
     } catch (c) {
-      setMessage(getErrorMessage(c, "Visitor could not be registered."));
-    } finally {
-      setBusy(false);
+      setVisitorError(getErrorMessage(c, "Visitor could not be registered."));
+      return false;
     }
   };
   return (
@@ -133,64 +139,24 @@ export function PeoplePage({ compact = false }: { compact?: boolean }) {
             SheepCount.
           </p>
         </div>
-        <button className="primary-button" onClick={() => setVisitor(!visitor)}>
+        <button className="primary-button" onClick={() => { setVisitorError(""); setVisitor(true); }}>
           <UserPlus size={17} /> Register visitor
         </button>
       </div>
       {visitor && (
-        <form
-          onSubmit={create}
-          className="mt-6 grid gap-4 rounded-2xl border border-line bg-parchment p-5 sm:grid-cols-2"
-        >
-          <h2 className="font-display text-3xl sm:col-span-2">
-            Register a visitor
-          </h2>
-          <label className="field-label">
-            First name
-            <input
-              className="field"
-              required
-              value={form.firstName}
-              onChange={(e) => setForm({ ...form, firstName: e.target.value })}
-            />
-          </label>
-          <label className="field-label">
-            Last name
-            <input
-              className="field"
-              required
-              value={form.lastName}
-              onChange={(e) => setForm({ ...form, lastName: e.target.value })}
-            />
-          </label>
-          <label className="field-label">
-            Email
-            <input
-              className="field"
-              type="email"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-            />
-          </label>
-          <label className="field-label">
-            Phone
-            <input
-              className="field"
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-            />
-          </label>
-          <p className="text-xs leading-5 text-muted sm:col-span-2">
-            Email or phone is required. Existing matches are returned instead of
-            creating a duplicate.
-          </p>
-          <button
-            className="primary-button sm:col-span-2"
-            disabled={busy || (!form.email && !form.phone)}
-          >
-            Check and register
-          </button>
-        </form>
+        <WalkInVisitorModal
+          title="Register a visitor"
+          intro="Visitors are saved to Outreach in SheepCount. They can join this Circle once SheepCount moves them to People."
+          submitLabel="Register visitor"
+          allowAnother={false}
+          busy={false}
+          error={visitorError}
+          onCheck={demoMode || !supabase
+            ? undefined
+            : (input) => checkVisitor(supabase!, data.organization.id, input)}
+          onAdd={register}
+          onClose={() => setVisitor(false)}
+        />
       )}
       <form onSubmit={runSearch} className="mt-6 flex gap-3">
         <label className="relative flex-1">

@@ -50,7 +50,7 @@ export function AttendancePersonPickerModal({
     } catch (cause) {
       setResults([]);
       setError(
-        getErrorMessage(cause, "Organization members could not be searched."),
+        getErrorMessage(cause, "People and visitors could not be searched."),
       );
     } finally {
       setBusy(false);
@@ -58,7 +58,7 @@ export function AttendancePersonPickerModal({
   };
 
   return (
-    <Modal title="Add an existing member" onClose={onClose}>
+    <Modal title="Add an existing person" onClose={onClose}>
       <form
         className="flex flex-col gap-3 sm:flex-row"
         onSubmit={(event) => {
@@ -67,7 +67,7 @@ export function AttendancePersonPickerModal({
         }}
       >
         <label className="field-label min-w-0 flex-1">
-          Search organization members
+          Search people and visitors
           <input
             className="field"
             type="search"
@@ -99,8 +99,10 @@ export function AttendancePersonPickerModal({
             >
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">{person.fullName}</p>
-                {person.email && (
-                  <p className="truncate text-xs text-muted">{person.email}</p>
+                {(person.kind === "visitor" || person.email) && (
+                  <p className="truncate text-xs text-muted">
+                    {person.kind === "visitor" ? "Visitor in Outreach" : person.email}
+                  </p>
                 )}
               </div>
               <button
@@ -121,7 +123,7 @@ export function AttendancePersonPickerModal({
           );
         })}
         {searched && !busy && !error && results.length === 0 && (
-          <p className="text-sm text-muted">No active organization members found.</p>
+          <p className="text-sm text-muted">No people or visitors found.</p>
         )}
       </div>
     </Modal>

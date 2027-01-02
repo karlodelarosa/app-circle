@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { handleRequest } from "./index";
 afterEach(() => vi.unstubAllGlobals());
-it.each(["bible", "devotionals", "challenges", "members", "community", "community-settings", "moderation"])("serves the %s app shell without querying a public organization", async (route) => {
+it.each(["bible", "devotionals", "challenges", "members", "community", "community-settings", "moderation", "check-in"])("serves the %s app shell without querying a public organization", async (route) => {
   const upstream = vi.fn(); vi.stubGlobal("fetch", upstream);
   const response = await handleRequest(new Request(`https://circles.test/${route}`), {
     ASSETS: { fetch: async () => new Response("app shell") },

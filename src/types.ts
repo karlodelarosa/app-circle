@@ -81,6 +81,8 @@ export interface AttendancePersonSummary {
   id: string;
   fullName: string;
   email: string;
+  /** A visitor is an Outreach contact who is not in People yet. */
+  kind?: "person" | "visitor";
 }
 
 export interface CirclePublicListing {
@@ -121,6 +123,9 @@ export interface GuestConnection {
   claimedByPersonId?: string;
   claimedByName?: string;
   convertedPersonId?: string;
+  outreachContactId?: string | null;
+  /** Set once the Outreach contact was moved to People. */
+  outreachPersonId?: string | null;
   lastActivityAt: string;
   rsvpCount: number;
   interestCount: number;
@@ -145,7 +150,8 @@ export interface GuestConnection {
 export interface CellGroupSignup {
   id: string;
   organizationId: string;
-  personId: string;
+  /** Empty while the person is still in Outreach. */
+  personId: string | null;
   firstName: string;
   lastName: string;
   fullName: string;
@@ -422,10 +428,40 @@ export interface FeedNotificationPage {
   nextCursor?: FeedCursor;
 }
 
-export interface CloseoutNewcomerInput {
+export interface VisitorDetails {
   firstName: string;
   lastName: string;
   birthdate: string;
+  phone: string;
+  socialContact: string;
+  followUp: boolean;
+}
+
+export interface VisitorMatch {
+  personId: string | null;
+  contactId: string | null;
+  name: string;
+  reasons: ("phone" | "email" | "social" | "name")[];
+}
+
+/** "match" is certainly the same person; "possible" needs the leader's answer. */
+export interface VisitorCheck {
+  status: "match" | "possible" | "new";
+  matches: VisitorMatch[];
+}
+
+export interface CloseoutNewcomerInput extends VisitorDetails {
+  /** Set when the newcomer was recognized as someone already recorded. */
+  personId?: string;
+  contactId?: string;
+  /** The guest RSVP these details complete, and the email it was sent with. */
+  guestRsvpId?: string;
+  email?: string;
+}
+
+export interface GatheringVisitor {
+  contactId: string;
+  fullName: string;
 }
 
 export interface GatheringCloseoutAttendee {
@@ -440,6 +476,8 @@ export interface GatheringCloseout {
   personIds: string[];
   guestRsvpIds: string[];
   attendees: GatheringCloseoutAttendee[];
+  /** Attended, but still in Outreach rather than People. */
+  visitors: GatheringVisitor[];
   notes: string;
   finalizedAt?: string;
   editableUntil?: string;

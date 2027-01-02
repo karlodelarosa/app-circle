@@ -24,6 +24,8 @@ import type {
   CircleDetailsInput,
   AttendancePersonSummary,
   FeedAudience,
+  VisitorCheck,
+  VisitorDetails,
 } from "../types";
 import { optimizeGatheringCover, publicStoragePath } from "../lib/images";
 
@@ -903,19 +905,22 @@ export async function guestCheckin(
     code: string;
     firstName: string;
     lastName: string;
+    birthdate: string;
     phone: string;
     socialContact: string;
+    followUp: boolean;
   },
 ) {
-  const { data, error } = await client.rpc("guest_circle_checkin", {
+  const { error } = await client.rpc("guest_circle_checkin", {
     p_code: input.code,
     p_first_name: input.firstName,
     p_last_name: input.lastName,
     p_phone: input.phone,
     p_social_contact: input.socialContact,
+    p_birthdate: input.birthdate,
+    p_follow_up: input.followUp,
   });
   if (error) throw error;
-  return data as { ok: boolean; alreadyRecorded: boolean };
 }
 
 export async function searchPeople(
@@ -948,24 +953,44 @@ export async function addPersonToGroup(
 export async function registerVisitor(
   client: SupabaseClient,
   groupId: string,
-  input: {
-    firstName: string;
-    lastName: string;
-    email: string;
-    phone: string;
-    guestRsvpId?: string;
-  },
+  input: VisitorDetails,
+  contactId?: string | null,
 ) {
   const { data, error } = await client.rpc("register_circle_visitor", {
     p_cell_group_id: groupId,
     p_first_name: input.firstName,
     p_last_name: input.lastName,
-    p_email: input.email,
     p_phone: input.phone,
-    p_guest_rsvp_id: input.guestRsvpId ?? null,
+    p_birthdate: input.birthdate,
+    p_social_contact: input.socialContact,
+    p_follow_up: input.followUp,
+    p_contact_id: contactId ?? null,
   });
   if (error) throw error;
-  return data as { personId: string; matchedExisting: boolean };
+  return data as {
+    personId: string | null;
+    contactId: string | null;
+    matchedExisting: boolean;
+  };
+}
+
+export async function checkVisitor(
+  client: SupabaseClient,
+  organizationId: string,
+  input: VisitorDetails,
+  email = "",
+) {
+  const { data, error } = await client.rpc("check_circle_visitor", {
+    p_organization_id: organizationId,
+    p_first_name: input.firstName,
+    p_last_name: input.lastName,
+    p_birthdate: input.birthdate,
+    p_phone: input.phone,
+    p_email: email,
+    p_social_contact: input.socialContact,
+  });
+  if (error) throw error;
+  return data as VisitorCheck;
 }
 
 export async function recordAttendance(
@@ -1006,6 +1031,7 @@ export async function searchGatheringAttendancePeople(
     {
       p_gathering_id: gatheringId,
       p_query: value,
+      p_include_visitors: true,
     },
   );
   if (error) throw error;
@@ -1018,6 +1044,7 @@ export async function saveGatheringCloseout(
   input: {
     personIds: string[];
     guestRsvpIds: string[];
+    contactIds: string[];
     newcomers: CloseoutNewcomerInput[];
     notes: string;
     complete: boolean;
@@ -1028,12 +1055,13 @@ export async function saveGatheringCloseout(
     p_person_ids: input.personIds,
     p_guest_rsvp_ids: input.guestRsvpIds,
     p_newcomers: input.newcomers.map((newcomer) => ({
+      ...newcomer,
       firstName: newcomer.firstName.trim(),
       lastName: newcomer.lastName.trim(),
-      birthdate: newcomer.birthdate,
     })),
     p_notes: input.notes.trim(),
     p_complete: input.complete,
+    p_contact_ids: input.contactIds,
   });
   if (error) throw error;
   return data as GatheringCloseout;
@@ -1164,25 +1192,28 @@ export async function resolveGuestConnection(
   client: SupabaseClient,
   connectionId: string,
   input: {
-    personId?: string;
-    firstName?: string;
-    lastName?: string;
+    personId?: string | null;
+    contactId?: string | null;
+    details?: VisitorDetails;
     email?: string;
-    phone?: string;
   },
 ) {
   const { data, error } = await client.rpc("resolve_circle_connection", {
     p_connection_id: connectionId,
     p_person_id: input.personId ?? null,
-    p_first_name: input.firstName ?? "",
-    p_last_name: input.lastName ?? "",
+    p_first_name: input.details?.firstName ?? "",
+    p_last_name: input.details?.lastName ?? "",
     p_email: input.email ?? "",
-    p_phone: input.phone ?? "",
+    p_phone: input.details?.phone ?? "",
+    p_birthdate: input.details?.birthdate || null,
+    p_social_contact: input.details?.socialContact ?? "",
+    p_contact_id: input.contactId ?? null,
+    p_follow_up: input.details?.followUp ?? false,
   });
   if (error) throw error;
   return data as {
-    personId: string;
-    created: boolean;
+    personId: string | null;
+    contactId?: string | null;
     alreadyConnected: boolean;
   };
 }
