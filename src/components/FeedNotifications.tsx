@@ -1,4 +1,4 @@
-import { Bell, Heart, MessageCircle, ShieldCheck, Sparkles } from "lucide-react";
+import { Bell, CircleCheck, Heart, MessageCircle, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useCircles } from "../AppContext";
@@ -13,11 +13,13 @@ const activityLabel = (notice: FeedNotification) => {
   if (notice.kind === "pray") return `${notice.actorName}${others} prayed for your request`;
   if (notice.kind === "prayer_update") return `${notice.actorName}${others} updated a prayer you follow`;
   if (notice.kind === "report_resolved") return `${notice.actorName} reviewed your community report`;
+  if (notice.kind === "challenge_rejected") return `Your ${notice.challengeTitle ? `“${notice.challengeTitle}”` : "challenge"} submission wasn’t accepted. See why and submit again`;
+  if (notice.kind === "challenge_restored") return `Your ${notice.challengeTitle ? `“${notice.challengeTitle}”` : "challenge"} submission is accepted again`;
   if (notice.kind === "reaction") return `${notice.actorName}${others} reacted to your post`;
   return `${notice.actorName}${others} liked your post`;
 };
 
-const noticeHref = (notice: FeedNotification) => `/feed/${notice.feedItemId}${notice.targetCommentId ? `#comment-${notice.targetCommentId}` : notice.prayerUpdateId ? `#prayer-update-${notice.prayerUpdateId}` : ""}`;
+const noticeHref = (notice: FeedNotification) => notice.kind === "challenge_rejected" ? (notice.challengeId ? `/challenges/${notice.challengeId}` : "/challenges") : `/feed/${notice.feedItemId}${notice.targetCommentId ? `#comment-${notice.targetCommentId}` : notice.prayerUpdateId ? `#prayer-update-${notice.prayerUpdateId}` : ""}`;
 
 export function FeedNotifications() {
   const { demoMode } = useCircles();
@@ -64,7 +66,7 @@ export function FeedNotifications() {
           <div className="border-b border-line px-4 py-3"><h2 className="font-display text-2xl">Activity</h2></div>
           {notices.length ? <div className="activity-list max-h-96 divide-y divide-line overflow-y-auto">
             {notices.map((notice) => <Link key={notice.id} to={noticeHref(notice)} role="menuitem" onClick={() => setOpen(false)} className="flex min-h-14 gap-3 px-4 py-3 hover:bg-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-olive">
-              {notice.kind === "comment" ? <MessageCircle size={16} className="mt-1 shrink-0 text-olive" /> : notice.kind === "prayer_update" ? <Sparkles size={16} className="mt-1 shrink-0 text-olive" /> : notice.kind === "report_resolved" ? <ShieldCheck size={16} className="mt-1 shrink-0 text-olive" /> : <Heart size={16} className="mt-1 shrink-0 text-olive" />}
+              {notice.kind === "comment" ? <MessageCircle size={16} className="mt-1 shrink-0 text-olive" /> : notice.kind === "prayer_update" ? <Sparkles size={16} className="mt-1 shrink-0 text-olive" /> : notice.kind === "report_resolved" ? <ShieldCheck size={16} className="mt-1 shrink-0 text-olive" /> : notice.kind === "challenge_rejected" ? <RotateCcw size={16} className="mt-1 shrink-0 text-olive" /> : notice.kind === "challenge_restored" ? <CircleCheck size={16} className="mt-1 shrink-0 text-olive" /> : <Heart size={16} className="mt-1 shrink-0 text-olive" />}
               <div><p className="text-sm leading-5">{activityLabel(notice)}</p><p className="mt-1 text-xs text-muted">{relativeDate(notice.createdAt)}</p></div>
             </Link>)}
           </div> : <p className="px-4 py-8 text-center text-sm text-muted">No activity yet.</p>}

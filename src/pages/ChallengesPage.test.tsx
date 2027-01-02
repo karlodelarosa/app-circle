@@ -4,8 +4,9 @@ import { ChallengesPage, ChallengeDetailPage } from "./ChallengesPage";
 import { demoChallenges } from "../data/challenges";
 
 const state = vi.hoisted(() => ({ enabled: true, loading: false, error: "", now: Date.parse("2026-12-19T00:00:00Z"), reload: vi.fn(), challenges: [] as unknown[] }));
+const participation = vi.hoisted(() => ({ rejection: null as null | { reason: string; note: string; rejectedAt: string } }));
 vi.mock("../components/ChallengeCircleProgress", () => ({ ChallengeCircleProgress: () => null }));
-vi.mock("../hooks/useChallengeContext", () => ({ useChallengeContext: () => ({ context: { circles: [{id:"circle",name:"Our Circle"}], completion: null, submissions: [] }, loading: false, refresh: vi.fn() }) }));
+vi.mock("../hooks/useChallengeContext", () => ({ useChallengeContext: () => ({ context: { circles: [{id:"circle",name:"Our Circle"}], completion: null, rejection: participation.rejection, submissions: [] }, loading: false, refresh: vi.fn() }) }));
 vi.mock("../hooks/useChallengeSchedule", () => ({ useChallengeSchedule: () => state }));
 function open(path = "/challenges") {
   return render(<MemoryRouter initialEntries={[path]}><Routes>
@@ -16,7 +17,17 @@ function open(path = "/challenges") {
 
 describe("weekly challenge viewing", () => {
   beforeEach(() => { Object.assign(state, { enabled: true, loading: false, error: "", now: Date.parse("2026-12-19T00:00:00Z"), challenges: demoChallenges("org") }); });
-  afterEach(() => vi.clearAllMocks());
+  afterEach(() => { vi.clearAllMocks(); participation.rejection = null; });
+
+  it("explains a rejected submission and offers another try", () => {
+    state.now = Date.parse("2026-12-22T00:00Z");
+    participation.rejection = { reason: "Photo doesn't match the challenge", note: "Please show your Circle", rejectedAt: "2026-12-22T00:00Z" };
+    open("/challenges/demo-challenge-1");
+    expect(screen.getByText("Needs another try")).toBeVisible();
+    expect(screen.getByText("Photo doesn't match the challenge")).toBeVisible();
+    expect(screen.getByText("Please show your Circle")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Submit again" })).toBeEnabled();
+  });
 
   it("shows five missions, correct release count, and an upcoming preview", () => {
     open();

@@ -9,9 +9,16 @@ export interface ChallengeCompletion {
   hiddenByMe?: boolean;
   late: boolean;
 }
+export interface ChallengeRejection {
+  reason: string;
+  note: string;
+  rejectedAt: string;
+}
 export interface ChallengeContext {
   circles: Array<{ id: string; name: string }>;
   completion: ChallengeCompletion | null;
+  /** Why the latest submission was not accepted; cleared once a new one is sent. */
+  rejection?: ChallengeRejection | null;
   submissions: CommunityFeedItem[];
 }
 export interface ChallengeSubmission {

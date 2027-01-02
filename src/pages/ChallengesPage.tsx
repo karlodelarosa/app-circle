@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ChallengeArtwork, ChallengeBadge, ChallengeWeek, WeeklyChallengeCard } from "../components/WeeklyChallengeCard";
 import { useChallengeContext } from "../hooks/useChallengeContext";
 import { ChallengeSubmissionButton } from "../components/ChallengeSubmissionButton";
+import { ChallengeRejectionNotice } from "../components/ChallengeRejectionNotice";
 import { ChallengeCircleProgress } from "../components/ChallengeCircleProgress";
 import { FeedCard } from "../components/FeedCard";
 import { useChallengeSchedule } from "../hooks/useChallengeSchedule";
@@ -56,10 +57,11 @@ export function ChallengeDetailPage() {
   const opens = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric" }).format(new Date(challenge.startsAt));
   return <article className="mx-auto max-w-2xl">
     <Link to="/challenges" className="mb-5 inline-flex min-h-11 items-center gap-3 text-sm font-medium text-olive hover:underline"><ArrowLeft size={18} aria-hidden="true" />Weekly challenges</Link>
+    {context?.rejection && !context.completion && <div className="mb-4"><ChallengeRejectionNotice rejection={context.rejection} /></div>}
     <div className="paper-panel overflow-hidden shadow-sm">
       <header className="bg-parchment/50 p-5 sm:p-7">
         <div className="flex items-start justify-between gap-3"><div className="min-w-0"><ChallengeWeek challenge={challenge} /><h1 className="mt-4 font-display text-4xl leading-tight sm:text-5xl">{challenge.title}</h1><p className="mt-3 max-w-md text-sm leading-6">{challenge.mission}</p></div><ChallengeArtwork challenge={challenge} /></div>
-        <div className="mt-6 flex items-start gap-3 rounded-2xl border border-line bg-paper p-4"><Target size={21} className="mt-0.5 shrink-0 text-olive" aria-hidden="true" /><div><p className="text-xs font-semibold">Your status</p><p className="mt-1 text-sm text-olive">{state === "upcoming" ? "Locked · Upcoming challenge" : context?.completion ? context.completion.suspended ? "Submission under review" : context.completion.late ? "Completed later" : "Completed" : "Not completed"}</p></div></div>
+        <div className="mt-6 flex items-start gap-3 rounded-2xl border border-line bg-paper p-4"><Target size={21} className="mt-0.5 shrink-0 text-olive" aria-hidden="true" /><div><p className="text-xs font-semibold">Your status</p><p className="mt-1 text-sm text-olive">{state === "upcoming" ? "Locked · Upcoming challenge" : context?.completion ? context.completion.suspended ? "Submission under review" : context.completion.late ? "Completed later" : "Completed" : context?.rejection ? "Needs another try" : "Not completed"}</p></div></div>
       </header>
       <div className="px-5 pb-6 sm:px-7">
         <ChallengeCircleProgress challengeId={challenge.id} circleId={filterCircle??undefined}/>
@@ -68,7 +70,7 @@ export function ChallengeDetailPage() {
       </div>
     </div>
     <div className="mt-5">
-      <ChallengeSubmissionButton challengeId={challenge.id} completion={context?.completion} disabled={state === "upcoming" || contextLoading || Boolean(contextError) || Boolean(context?.completion?.suspended) || (!context?.completion && !context?.circles.length)} />
+      <ChallengeSubmissionButton challengeId={challenge.id} completion={context?.completion} resubmit={Boolean(context?.rejection)} disabled={state === "upcoming" || contextLoading || Boolean(contextError) || Boolean(context?.completion?.suspended) || (!context?.completion && !context?.circles.length)} />
       {contextError && <div role="alert" className="mt-3 text-sm"><p>{contextError}</p><button className="secondary-button mt-2" onClick={refresh}>Try again</button></div>}
       <p id="challenge-availability" className="mt-3 flex items-center justify-center gap-2 text-center text-xs leading-5 text-muted"><CalendarDays size={14} className="shrink-0" aria-hidden="true" />{state === "upcoming" ? `Opens ${opens} · Manila time` : contextLoading ? "Loading participation…" : context?.completion?.suspended ? "A leader is reviewing your submission." : !context?.circles.length ? "Join an active Circle to share your challenge story." : context?.completion && !context.completion.feedItemId ? "This submission is no longer visible to your account." : context?.completion?.hiddenByMe ? "You hid this story. Open it to show it again." : context?.completion ? "Your story is part of this challenge." : "Share your story to complete this challenge."}</p>
       {state === "past" && <p className="mt-2 text-center text-xs text-olive">Past challenge · Catch up anytime</p>}

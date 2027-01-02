@@ -406,13 +406,15 @@ export interface CommunityFeedPage {
 export interface FeedNotification {
   id: string;
   feedItemId: string;
-  kind: "comment" | "like" | "pray" | "reaction" | "prayer_update" | "report_resolved";
+  kind: "comment" | "like" | "pray" | "reaction" | "prayer_update" | "report_resolved" | "challenge_rejected" | "challenge_restored";
   actorCount: number;
   actorName: string;
   readAt?: string;
   createdAt: string;
   targetCommentId?: string;
   prayerUpdateId?: string;
+  challengeId?: string;
+  challengeTitle?: string;
 }
 
 export interface FeedNotificationPage {
