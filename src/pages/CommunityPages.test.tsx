@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AppProvider } from "../AppContext";
 import { demoData } from "../data/demo";
@@ -24,8 +24,26 @@ describe("community identity and deep-link pages", () => {
     renderPage("/members/demo-user", "/members/:personId", <MemberProfilePage />);
     expect(await screen.findByRole("heading", { name: "Karlo de la Rosa" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Edit profile" }));
-    expect(screen.getByLabelText("Community bio")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Edit profile" })).toContainElement(screen.getByLabelText("Community bio"));
     expect(screen.getByLabelText("Who can see your bio")).toHaveValue("organization");
+  });
+
+  it("saves profile edits from the modal and discards cancelled ones", async () => {
+    renderPage("/members/demo-user", "/members/:personId", <MemberProfilePage />);
+    const edit = await screen.findByRole("button", { name: "Edit profile" });
+    fireEvent.click(edit);
+    fireEvent.change(screen.getByLabelText("Community bio"), { target: { value: "Saved bio" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByText("Saved bio")).toBeInTheDocument();
+
+    fireEvent.click(edit);
+    fireEvent.change(screen.getByLabelText("Community bio"), { target: { value: "Abandoned draft" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText("Saved bio")).toBeInTheDocument();
+    fireEvent.click(edit);
+    expect(screen.getByLabelText("Community bio")).toHaveValue("Saved bio");
   });
 
   it("keeps change password inside the owner's profile settings", async () => {
@@ -33,7 +51,10 @@ describe("community identity and deep-link pages", () => {
     const settings = await screen.findByRole("button", { name: "Profile settings" });
     expect(screen.queryByRole("link", { name: "Change password" })).not.toBeInTheDocument();
     fireEvent.click(settings);
+    expect(screen.getByRole("dialog", { name: "Profile settings" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Change password" })).toHaveAttribute("href", "/change-password");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("does not show settings on another member's profile", async () => {

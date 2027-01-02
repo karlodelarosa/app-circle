@@ -155,6 +155,16 @@ export function MemberProfilePage() {
     finally { setSaving(false); }
   };
 
+  const openEditor = () => {
+    if (!profile) return;
+    setBio(profile.bio ?? ""); setBioVisibility(profile.bioVisibility); setJoinVisibility(profile.joinDateVisibility);
+    setError(""); setEditing(true);
+  };
+  const closeEditor = () => {
+    if (saving) return;
+    setError(""); setEditing(false);
+  };
+
   const updatePosts = (change: (items: CommunityFeedItem[]) => CommunityFeedItem[]) =>
     setProfile((current) => current && { ...current, recentItems: change(current.recentItems) });
 
@@ -167,12 +177,11 @@ export function MemberProfilePage() {
       <div className="profile-cover" />
       <div className="profile-identity">
         <div className="profile-avatar"><Avatar person={{ id: profile.personId, fullName: profile.fullName, avatarUrl: profile.avatarUrl }} /></div>
-        {profile.canEdit && <div className="profile-actions"><button type="button" className="secondary-button" onClick={() => setEditing((value) => !value)}>{editing ? "Cancel" : "Edit profile"}</button>{isOwnProfile && <button type="button" className="secondary-button min-w-11 px-3" aria-label="Profile settings" title="Profile settings" aria-expanded={settingsOpen} aria-controls="profile-settings" onClick={() => setSettingsOpen((value) => !value)}><Settings size={18} aria-hidden="true" /></button>}</div>}
+        {profile.canEdit && <div className="profile-actions"><button type="button" className="secondary-button" aria-haspopup="dialog" onClick={openEditor}>Edit profile</button>{isOwnProfile && <button type="button" className="secondary-button min-w-11 px-3" aria-label="Profile settings" title="Profile settings" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}><Settings size={18} aria-hidden="true" /></button>}</div>}
         <h1 className="mt-6 font-display text-3xl [overflow-wrap:anywhere] sm:mt-3 sm:pr-48 sm:text-5xl">{profile.fullName}</h1>
         {profile.circles.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{profile.circles.map((circle) => <span key={circle.id} className="profile-chip">{circle.name}{circle.role ? ` · ${circle.role}` : ""}</span>)}</div>}
-        {isOwnProfile && settingsOpen && <section id="profile-settings" aria-label="Profile settings" className="mt-6 border-t border-line pt-5"><h2 className="font-display text-2xl">Settings</h2><Link to="/change-password" className="mt-2 flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive"><KeyRound size={16} aria-hidden="true" />Change password</Link></section>}
-        {editing ? <div className="mt-6 grid gap-4 border-t border-line pt-5"><label className="field-label">Community bio<textarea aria-label="Community bio" className="field min-h-28 resize-y" maxLength={500} value={bio} onChange={(event) => setBio(event.target.value)} /></label><div className="grid gap-4 sm:grid-cols-2"><label className="field-label">Who can see your bio<select className="field" value={bioVisibility} onChange={(event) => setBioVisibility(event.target.value as CommunityProfileVisibility)}><VisibilityOptions /></select></label><label className="field-label">Who can see your join date<select className="field" value={joinVisibility} onChange={(event) => setJoinVisibility(event.target.value as CommunityProfileVisibility)}><VisibilityOptions /></select></label></div><button type="button" className="primary-button justify-self-start" disabled={saving} onClick={() => void save()}>{saving ? "Saving…" : "Save profile"}</button></div> : <div className="mt-4 space-y-1 text-sm text-[#45483F] sm:text-base">{profile.bio ? <p className="max-w-2xl whitespace-pre-line leading-7">{profile.bio}</p> : <p>No community bio shared.</p>}{profile.joinDate && <p>Part of this community since {formatDate(profile.joinDate)}.</p>}</div>}
-        {error && <p className="form-error mt-4" role="alert">{error}</p>}
+        <div className="mt-4 space-y-1 text-sm text-[#45483F] sm:text-base">{profile.bio ? <p className="max-w-2xl whitespace-pre-line leading-7">{profile.bio}</p> : <p>No community bio shared.</p>}{profile.joinDate && <p>Part of this community since {formatDate(profile.joinDate)}.</p>}</div>
+        {error && !editing && <p className="form-error mt-4" role="alert">{error}</p>}
       </div>
     </header>
     {growth && <ProfileLevelCard growth={growth} />}
@@ -192,6 +201,23 @@ export function MemberProfilePage() {
         {isOwnProfile && <div className="mb-4"><FeedComposer onCreated={(item) => { if (item) updatePosts((items) => [item, ...items]); else void refreshPosts(); }} onPrayer={() => setPrayerOpen(true)} /></div>}
         {profile.recentItems.length ? <div className="space-y-4">{profile.recentItems.map((item) => <FeedCard key={item.id} item={item} onUpdate={(next) => updatePosts((items) => items.map((current) => current.id === next.id ? next : current))} onRemove={() => updatePosts((items) => items.filter((current) => current.id !== item.id))} />)}</div> : <PageState>No recent activity is visible to you.</PageState>}
       </div>}
+    {profile.canEdit && editing && <Modal title="Edit profile" onClose={closeEditor}>
+      <div className="grid gap-4">
+        <label className="field-label">Community bio<textarea aria-label="Community bio" className="field min-h-28 resize-y" maxLength={500} value={bio} onChange={(event) => setBio(event.target.value)} /></label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="field-label">Who can see your bio<select className="field" value={bioVisibility} onChange={(event) => setBioVisibility(event.target.value as CommunityProfileVisibility)}><VisibilityOptions /></select></label>
+          <label className="field-label">Who can see your join date<select className="field" value={joinVisibility} onChange={(event) => setJoinVisibility(event.target.value as CommunityProfileVisibility)}><VisibilityOptions /></select></label>
+        </div>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="flex justify-end gap-3">
+          <button type="button" className="secondary-button" disabled={saving} onClick={closeEditor}>Cancel</button>
+          <button type="button" className="primary-button" disabled={saving} onClick={() => void save()}>{saving ? "Saving…" : "Save profile"}</button>
+        </div>
+      </div>
+    </Modal>}
+    {isOwnProfile && settingsOpen && <Modal title="Profile settings" onClose={() => setSettingsOpen(false)}>
+      <Link to="/change-password" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive"><KeyRound size={16} aria-hidden="true" />Change password</Link>
+    </Modal>}
     {prayerOpen && <Modal title="Prayer Request" subtitle="Let’s pray together." wide onClose={() => setPrayerOpen(false)}><PrayerForm onDone={() => { setPrayerOpen(false); void refreshPosts(); }} /></Modal>}
   </section>;
 }
